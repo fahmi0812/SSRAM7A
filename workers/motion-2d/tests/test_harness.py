@@ -34,9 +34,13 @@ class HarnessTests(unittest.TestCase):
         self.assertTrue(gate4(tl)["ok"])
 
     def test_five_gate_render(self):
+        old_data = os.environ.get("SSRAM_DATA_DIR")
+        old_tmp = os.environ.get("TMPDIR")
         data = tempfile.mkdtemp(prefix="ssram-motion-test-")
         os.environ["TMPDIR"] = str(Path(data) / "tmp")
         os.environ["SSRAM_DATA_DIR"] = data
+        self.addCleanup(lambda: os.environ.__setitem__("SSRAM_DATA_DIR", old_data) if old_data is not None else os.environ.pop("SSRAM_DATA_DIR", None))
+        self.addCleanup(lambda: os.environ.__setitem__("TMPDIR", old_tmp) if old_tmp is not None else os.environ.pop("TMPDIR", None))
         out = Path(data) / "out"
         tl = build_timeline("3A", width=480, height=270, fps=8)
         report = run_harness(tl, out)

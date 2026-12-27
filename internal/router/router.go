@@ -198,6 +198,9 @@ func skillAllowed(s Skill, pack, harness string) bool {
 	if h == "muse" && !s.MuseEligible && len(s.Harnesses) > 0 {
 		return false
 	}
+	if h == "grokbot" {
+		return true
+	}
 	if len(s.Harnesses) == 0 {
 		return true
 	}

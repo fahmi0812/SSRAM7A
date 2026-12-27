@@ -245,6 +245,50 @@ func TestRenderFailClosedWithoutAudioAndAcceptsMasterWAV(t *testing.T) {
 	}
 }
 
+func TestHTMLMotionEngineFailClosedAndReceipt(t *testing.T) {
+	root := findRoot(t)
+	t.Setenv("SSRAM_ROOT", root)
+	data := t.TempDir()
+	t.Setenv("SSRAM_DATA_DIR", data)
+	store, err := ledger.Open(filepath.Join(data, "ssram.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	silent := t.TempDir()
+	silentOut := filepath.Join(silent, "silent.mp4")
+	payload, err := Run(store, Options{Mode: "ugc", Engine: "html-motion", Style: "launch", Project: silent, RunID: "html-silent", Output: silentOut})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := payload["ok"].(bool); ok {
+		t.Fatalf("html-motion without audio must fail closed: %v", payload)
+	}
+
+	good := t.TempDir()
+	master := filepath.Join(good, "master.wav")
+	writeWAV(t, master, 220, 3.2)
+	goodOut := filepath.Join(good, "good.mp4")
+	payload, err = Run(store, Options{Mode: "ugc", Engine: "html-motion", Style: "vox", Project: good, RunID: "html-good", Output: goodOut, Audio: master})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := payload["ok"].(bool); !ok {
+		t.Fatalf("html-motion render must pass: %v", payload)
+	}
+	if payload["engine"] != "html-motion" {
+		t.Fatalf("engine=%v", payload["engine"])
+	}
+	rec, err := store.FindReceiptByPath(goodOut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Engine != "html-motion" {
+		t.Fatalf("receipt engine=%q", rec.Engine)
+	}
+}
+
 func findRoot(t *testing.T) string {
 	t.Helper()
 	wd, err := os.Getwd()

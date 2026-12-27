@@ -25,6 +25,8 @@ type RenderAudio struct {
 	AudioMode             string
 	SourceURL             string
 	AudioTitle            string
+	Engine                string
+	Style                 string
 }
 
 // RenderProject runs the official engines/studio storyboard renderer.

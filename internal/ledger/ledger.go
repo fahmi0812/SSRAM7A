@@ -218,6 +218,9 @@ func (s *Store) migrate() error {
 	if err := s.ensureColumn("render_receipts", "audio_mode", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
 	}
+	if err := s.ensureColumn("render_receipts", "engine", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
 	return nil
 }
 

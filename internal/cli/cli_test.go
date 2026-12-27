@@ -365,6 +365,30 @@ with wave.open(path, "w") as wf:
 	}
 }
 
+func TestInstallHarnessGrokbotAndMuseUntouched(t *testing.T) {
+	testEnv(t)
+	base := t.TempDir()
+	grok := filepath.Join(base, "grokbot")
+	code, out, errb := run(t, "install", "--harness", "grokbot", "--target", grok, "--pack", "creator")
+	if code != 0 {
+		t.Fatalf("grokbot install: %s %s", out, errb)
+	}
+	if _, err := os.Stat(filepath.Join(grok, "grokbot.json")); err != nil {
+		t.Fatal("grokbot.json missing")
+	}
+	if _, err := os.Stat(filepath.Join(grok, "skills", "html-motion-studio", "SKILL.md")); err != nil {
+		t.Fatal("html-motion-studio missing from grokbot install")
+	}
+	muse := filepath.Join(base, "muse")
+	code, out, errb = run(t, "install", "--target", "muse", "--dir", muse, "--pack", "creator")
+	if code != 0 {
+		t.Fatalf("muse install: %s %s", out, errb)
+	}
+	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "html-motion-studio", "SKILL.md")); err == nil {
+		t.Fatal("muse install must skip grokbot-only skills")
+	}
+}
+
 func TestBrainSmokeSeedSlopAndRefresh(t *testing.T) {
 	dir := testEnv(t)
 	code, out, errb := run(t, "brain", "seed", "visual", "--json")

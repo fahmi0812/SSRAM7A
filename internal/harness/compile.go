@@ -11,7 +11,7 @@ import (
 	"github.com/fahmi0812/SSRAM7A/internal/router"
 )
 
-var Targets = []string{"muse", "antigravity", "claude", "cursor", "codex", "opencode", "gemini"}
+var Targets = []string{"muse", "antigravity", "claude", "cursor", "codex", "opencode", "gemini", "grokbot"}
 var Packs = []string{"creator", "dev", "3d", "trend", "full"}
 
 func ValidTarget(t string) bool {
@@ -221,6 +221,56 @@ func antigravityPlugin(pack string) string {
   "skills_dir": "skills",
   "pstack": "pstack.json",
   "route": "ssram route"
+}
+`, pack)
+}
+
+func grokbotRules(pack string) string {
+	roles, _ := json.MarshalIndent(pstack.MultiModelRoles("grokbot"), "", "  ")
+	return fmt.Sprintf(`# SSRAM7A Grok Bot
+
+Full-box harness. No Muse 1600 B AGENTS.md cap and no 235 MiB starvation envelope.
+
+Route before loading skills:
+
+    ssram route "<task>" --pack %s --harness grokbot --top 5
+
+Unified commands: start, make, trend, check, ship, update, render, decompile, fetch-ref, brain.
+
+Production engines (pick explicitly; photo-motion is optional, never the forced default):
+1. ai-video — Pakai Kredit ElevenLabs / Video Gen. Creative Flows, Templates, GenerateVideo, talking avatars, lip-sync, UGC + Voice/Music/SFX.
+2. html-motion — Gratis Lokal. HTML/CSS/GSAP/Canvas + Playwright or honest Pillow fallback -> 1-thread FFmpeg. Styles: launch, vox, kurzgesagt, fern, 3b1b.
+3. motion-2d — Gratis Lokal. FK stickman, 31 expressions, onetake, hand-drawn whiteboard, ply2d.
+4. photo-motion — Gratis Lokal / Ultra-Ringan. Still-pose / comic panels.
+
+ElevenLabs Creative Studio MCP: user-Elevenlabs (Flows/Templates/Video/Image/Voice/Music/SFX) plus native GenerateImage/GenerateVideo. Always say Gratis Lokal vs Pakai Kredit ElevenLabs before paid jobs.
+
+Brain: ssram brain seed|move. Anti-generic gates BRAIN-01/02. Remake audio: ssram fetch-ref, reference_audio, sync_for_platform.
+
+Render: always ssram render --engine <ai-video|html-motion|motion-2d|photo-motion>. Fail-closed without real audio. SQLite render_receipt required. MOTION-01/02 anti-rewind. 1-thread FFmpeg. TMPDIR=$SSRAM_DATA_DIR/tmp. 0 B to /tmp.
+
+pstack roles:
+%s
+
+Always finish with verification evidence. Stop only on DONE or BLOCKED.
+`, pack, string(roles))
+}
+
+func grokbotConfig(pack string) string {
+	return fmt.Sprintf(`{
+  "harness": "grokbot",
+  "pack": %q,
+  "full_box": true,
+  "muse_agents_md_limit": false,
+  "muse_rss_starvation": false,
+  "engines": ["ai-video", "html-motion", "motion-2d", "photo-motion"],
+  "default_engine": "html-motion",
+  "photo_motion_forced_default": false,
+  "elevenlabs_mcp": "user-Elevenlabs",
+  "native_generate": ["GenerateImage", "GenerateVideo"],
+  "brain": true,
+  "remake_audio": ["fetch-ref", "reference_audio", "sync_for_platform", "original_3layer"],
+  "credit_labels": ["Gratis Lokal", "Pakai Kredit ElevenLabs"]
 }
 `, pack)
 }
