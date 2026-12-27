@@ -94,6 +94,35 @@ class LintTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertTrue(any(i["code"] == "invalid_prop" for i in result["issues"]))
 
+    def test_motion01_02_rejects_abab_022(self):
+        bad = copy.deepcopy(self.ok)
+        beat = bad["scenes"][0]["beats"][0]
+        beat["end"] = beat["start"] + 0.88
+        beat["dialogue"] = ""
+        beat["visemes"] = []
+        beat["pose_sequence"] = [
+            {"id": "A", "hold_sec": 0.22},
+            {"id": "B", "hold_sec": 0.22},
+            {"id": "A", "hold_sec": 0.22},
+            {"id": "B", "hold_sec": 0.22},
+        ]
+        result = lint_timeline(bad)
+        self.assertFalse(result["ok"], result)
+        codes = {i["code"] for i in result["issues"]}
+        self.assertTrue("MOTION-01" in codes or "MOTION-02" in codes, result)
+
+    def test_monotonic_forward_holds_pass(self):
+        good = copy.deepcopy(self.ok)
+        beat = good["scenes"][0]["beats"][0]
+        beat["pose_sequence"] = [
+            {"id": "prep", "role": "prep", "hold_sec": 0.60},
+            {"id": "action", "role": "action", "hold_sec": 0.60},
+            {"id": "peak", "role": "peak", "hold_sec": 0.60},
+            {"id": "settle", "role": "settle", "hold_sec": 0.60},
+        ]
+        result = lint_timeline(good)
+        self.assertTrue(result["ok"], result)
+
 
 if __name__ == "__main__":
     unittest.main()

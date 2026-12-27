@@ -16,14 +16,14 @@ import (
 
 // HealthReport is workers/motion-2d health.
 type HealthReport struct {
-	OK      bool           `json:"ok"`
-	Worker  string         `json:"worker"`
-	Props   int            `json:"props"`
-	Linter  bool           `json:"linter"`
-	Modes   []string       `json:"modes"`
-	FK      map[string]any `json:"fk_self_test"`
-	Issues  []string       `json:"issues,omitempty"`
-	Raw     map[string]any `json:"-"`
+	OK     bool           `json:"ok"`
+	Worker string         `json:"worker"`
+	Props  int            `json:"props"`
+	Linter bool           `json:"linter"`
+	Modes  []string       `json:"modes"`
+	FK     map[string]any `json:"fk_self_test"`
+	Issues []string       `json:"issues,omitempty"`
+	Raw    map[string]any `json:"-"`
 }
 
 // Options for kartun preview/render.
@@ -39,6 +39,7 @@ type Options struct {
 	Render     bool
 	OutDir     string
 	FromTrend  string
+	Timeline   string
 }
 
 func WorkerDir(root string) string {
@@ -208,7 +209,12 @@ func Render(opt Options) (map[string]any, error) {
 		out = filepath.Join(paths.DataDir(), "tmp", "motion-render")
 	}
 	_ = os.MkdirAll(out, 0o755)
-	args := []string{"harness.py", "--demo", "--mode", normalizeSubmode(opt.Submode), "--prompt", opt.Prompt, "--out", out}
+	args := []string{"harness.py", "--mode", normalizeSubmode(opt.Submode), "--prompt", opt.Prompt, "--out", out}
+	if strings.TrimSpace(opt.Timeline) != "" {
+		args = append(args, "--timeline", opt.Timeline)
+	} else {
+		args = append(args, "--demo")
+	}
 	args = append(args, improveArgs(opt)...)
 	payload, stderr, err := runPython(90*time.Second, args...)
 	if err != nil {

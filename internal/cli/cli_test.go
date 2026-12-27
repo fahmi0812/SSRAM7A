@@ -239,3 +239,29 @@ func TestMotionLintDemo(t *testing.T) {
 		t.Fatalf("motion lint: %s %s", out, errb)
 	}
 }
+
+func TestPstackVerifyAndShipRequireReceipt(t *testing.T) {
+	dir := testEnv(t)
+	mp4 := filepath.Join(dir, "adhoc.mp4")
+	if err := os.WriteFile(mp4, []byte("adhoc-render"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errb := run(t, "pstack", "start", "--run", "ship1", "--harness", "muse")
+	if code != 0 {
+		t.Fatalf("start: %s %s", out, errb)
+	}
+	for _, ev := range []string{"plan", "build", "critic"} {
+		code, out, errb = run(t, "pstack", "advance", "--run", "ship1", "--evidence", ev)
+		if code != 0 {
+			t.Fatalf("advance: %s %s", out, errb)
+		}
+	}
+	code, out, errb = run(t, "pstack", "verify", "--run", "ship1", "--evidence", "ok", "--output", mp4)
+	if code == 0 {
+		t.Fatalf("verify without receipt must fail: %s %s", out, errb)
+	}
+	code, out, errb = run(t, "ship", "--output", mp4)
+	if code == 0 {
+		t.Fatalf("ship without receipt must fail: %s %s", out, errb)
+	}
+}

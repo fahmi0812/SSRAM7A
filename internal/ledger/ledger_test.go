@@ -44,4 +44,17 @@ func TestWALPrefsRunsAndFTS(t *testing.T) {
 	if len(hits) == 0 {
 		t.Fatal("fts miss")
 	}
+	if err := s.SaveRenderReceipt(RenderReceipt{
+		ReceiptID: "rr_1", RunID: "demo", Mode: "komik", Engine: "engines/studio",
+		OutputPath: "/tmp/demo.mp4", SHA256: "abc", VideoQAOK: true, AntiRewindOK: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	gotR, err := s.FindReceiptByPath("/tmp/demo.mp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotR.SHA256 != "abc" || !gotR.VideoQAOK || !gotR.AntiRewindOK {
+		t.Fatalf("%+v", gotR)
+	}
 }

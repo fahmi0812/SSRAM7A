@@ -1,0 +1,181 @@
+package render
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+
+	"github.com/fahmi0812/SSRAM7A/internal/ledger"
+)
+
+func TestVerifyReceiptFailClosed(t *testing.T) {
+	store, err := ledger.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	mp4 := filepath.Join(t.TempDir(), "adhoc.mp4")
+	if err := os.WriteFile(mp4, []byte("not-a-real-mp4"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := VerifyReceipt(store, mp4, ""); err == nil {
+		t.Fatal("adhoc mp4 without receipt must fail closed")
+	}
+}
+
+func TestVerifyReceiptSHAMismatch(t *testing.T) {
+	store, err := ledger.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	mp4 := filepath.Join(t.TempDir(), "out.mp4")
+	if err := os.WriteFile(mp4, []byte("original-bytes"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sum, err := FileSHA256(mp4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveRenderReceipt(ledger.RenderReceipt{
+		ReceiptID: "rr_test", RunID: "r1", Mode: "komik", Engine: "engines/studio",
+		OutputPath: mp4, SHA256: sum, VideoQAOK: true, AntiRewindOK: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := VerifyReceipt(store, mp4, "r1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(mp4, []byte("tampered-bytes"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := VerifyReceipt(store, mp4, "r1"); err == nil {
+		t.Fatal("tampered sha must fail closed")
+	}
+}
+
+func writePNG(t *testing.T, path string, r, g, b byte) {
+	t.Helper()
+	// Minimal unique PNG via python3/Pillow so studio render can load cels.
+	cmd := exec.Command("python3", "-c", `
+from PIL import Image, ImageDraw
+import sys
+img = Image.new("RGB", (360, 640), (int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])))
+d = ImageDraw.Draw(img)
+d.rectangle((30, 60, 180, 220), fill=(255, 255, 255))
+img.save(sys.argv[1])
+`, path, itoa(r), itoa(g), itoa(b))
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("png: %v %s", err, out)
+	}
+}
+
+func itoa(v byte) string {
+	return string([]byte{'0' + v/100, '0' + (v/10)%10, '0' + v%10})
+}
+
+func writeStoryboard(t *testing.T, dir string, pingpong bool) {
+	t.Helper()
+	cels := filepath.Join(dir, "cels")
+	if err := os.MkdirAll(cels, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	type pose struct {
+		id, role string
+		rgb      [3]byte
+		hold     float64
+	}
+	var poses []pose
+	if pingpong {
+		poses = []pose{
+			{"A", "", [3]byte{220, 20, 20}, 0.22},
+			{"B", "", [3]byte{20, 20, 220}, 0.22},
+			{"A", "", [3]byte{220, 20, 20}, 0.22},
+			{"B", "", [3]byte{20, 20, 220}, 0.22},
+		}
+	} else {
+		poses = []pose{
+			{"prep", "prep", [3]byte{30, 30, 30}, 0.60},
+			{"action", "action", [3]byte{30, 160, 30}, 0.60},
+			{"peak", "peak", [3]byte{200, 180, 20}, 0.60},
+			{"settle", "settle", [3]byte{30, 30, 180}, 0.60},
+		}
+	}
+	rows := []map[string]any{}
+	for _, p := range poses {
+		rel := filepath.Join("cels", p.id+".png")
+		writePNG(t, filepath.Join(dir, rel), p.rgb[0], p.rgb[1], p.rgb[2])
+		row := map[string]any{"id": p.id, "path": rel, "hold_sec": p.hold}
+		if p.role != "" {
+			row["role"] = p.role
+		}
+		rows = append(rows, row)
+	}
+	board := map[string]any{
+		"width": 360, "height": 640, "fps": 24, "transition_sec": 0.26,
+		"shots": []map[string]any{{"id": "s1", "poses": rows}},
+	}
+	raw, _ := json.Marshal(board)
+	if err := os.WriteFile(filepath.Join(dir, "storyboard.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRenderRejectsPingPongAndWritesReceiptOnForward(t *testing.T) {
+	root := findRoot(t)
+	t.Setenv("SSRAM_ROOT", root)
+	data := t.TempDir()
+	t.Setenv("SSRAM_DATA_DIR", data)
+	store, err := ledger.Open(filepath.Join(data, "ssram.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	bad := t.TempDir()
+	writeStoryboard(t, bad, true)
+	badOut := filepath.Join(bad, "bad.mp4")
+	payload, err := Run(store, Options{Mode: "komik", Project: bad, RunID: "bad", Output: badOut})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := payload["ok"].(bool); ok {
+		t.Fatalf("ping-pong render must fail: %v", payload)
+	}
+	if written, _ := payload["receipt_written"].(bool); written {
+		t.Fatal("receipt must not be written on failed gates")
+	}
+
+	good := t.TempDir()
+	writeStoryboard(t, good, false)
+	goodOut := filepath.Join(good, "good.mp4")
+	payload, err = Run(store, Options{Mode: "komik", Project: good, RunID: "good", Output: goodOut})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := payload["ok"].(bool); !ok {
+		t.Fatalf("forward render must pass: %v", payload)
+	}
+	if err := VerifyReceipt(store, goodOut, "good"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func findRoot(t *testing.T) string {
+	t.Helper()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := wd
+	for i := 0; i < 6; i++ {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir
+		}
+		dir = filepath.Dir(dir)
+	}
+	t.Fatal("root not found")
+	return ""
+}

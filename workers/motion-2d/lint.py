@@ -18,6 +18,9 @@ from rig import VISEMES, continuity_errors, pose_angles, solve  # noqa: E402
 SCHEMA_PATH = ROOT / "timeline_schema.json"
 MIN_DIALOGUE_LINT = 1.8
 CALM_SHAKE_MAX = 0.35
+MIN_POSE_HOLD = 0.55
+STROBE_HOLD = 0.45
+ROLE_ORDER = {"prep": 0, "action": 1, "peak": 2, "settle": 3}
 
 
 def load_timeline(path: str | Path) -> dict:
@@ -46,6 +49,120 @@ def _beats(timeline: dict) -> list[dict]:
             item["_scene"] = scene.get("id")
             beats.append(item)
     return beats
+
+
+def _pose_id(item) -> str:
+    if isinstance(item, dict):
+        for key in ("id", "pose", "pose_id", "name"):
+            if item.get(key):
+                return str(item[key])
+        return ""
+    return str(item)
+
+
+def _hold_sec(item, default: float) -> float:
+    if not isinstance(item, dict):
+        return float(default)
+    for key in ("hold_sec", "duration_sec", "hold", "duration"):
+        if item.get(key) is not None:
+            try:
+                return float(item[key])
+            except (TypeError, ValueError):
+                return float(default)
+    return float(default)
+
+
+def _rewind(ids: list[str]) -> bool:
+    for i in range(len(ids) - 2):
+        if ids[i] and ids[i] == ids[i + 2] and ids[i] != ids[i + 1]:
+            return True
+    seen = {}
+    for i, pid in enumerate(ids):
+        if pid in seen and i > 0 and ids[i - 1] != pid:
+            return True
+        if pid:
+            seen[pid] = i
+    return False
+
+
+def _role_rewind(poses: list) -> bool:
+    last = -1
+    for item in poses:
+        if not isinstance(item, dict):
+            continue
+        role = str(item.get("role") or item.get("phase") or "").strip().lower()
+        if role not in ROLE_ORDER:
+            continue
+        rank = ROLE_ORDER[role]
+        if rank < last:
+            return True
+        last = rank
+    return False
+
+
+def _lint_beat_poses(beat: dict, bid: str, dur: float) -> list[dict]:
+    issues: list[dict] = []
+    seq = beat.get("pose_sequence") or beat.get("cels") or beat.get("poses")
+    cyclic = bool(beat.get("allow_cyclic"))
+    if seq:
+        ids = [_pose_id(p) for p in seq]
+        if _rewind(ids) and not cyclic:
+            issues.append(
+                _issue(
+                    "MOTION-01",
+                    f"beat {bid} ping-pong/rewind pose sequence {' -> '.join(ids)}",
+                    beat=bid,
+                )
+            )
+        if _role_rewind(list(seq)) and not cyclic:
+            issues.append(_issue("MOTION-01", f"beat {bid} role order rewound", beat=bid))
+        for idx, pose in enumerate(seq):
+            hold = _hold_sec(pose, default=dur / max(len(seq), 1))
+            if hold + 1e-9 < MIN_POSE_HOLD or hold + 1e-9 < STROBE_HOLD:
+                issues.append(
+                    _issue(
+                        "MOTION-02",
+                        f"beat {bid} pose {_pose_id(pose) or idx} hold {hold:.2f}s < {MIN_POSE_HOLD:.2f}s",
+                        beat=bid,
+                        hold_sec=hold,
+                    )
+                )
+    elif dur + 1e-9 < MIN_POSE_HOLD:
+        issues.append(
+            _issue(
+                "MOTION-02",
+                f"beat {bid} pose hold {dur:.2f}s < {MIN_POSE_HOLD:.2f}s",
+                beat=bid,
+                hold_sec=dur,
+            )
+        )
+    return issues
+
+
+def _lint_scene_pose_progression(timeline: dict) -> list[dict]:
+    issues: list[dict] = []
+    for scene in timeline.get("scenes") or []:
+        ids: list[str] = []
+        cyclic = bool(scene.get("allow_cyclic"))
+        for beat in scene.get("beats") or []:
+            if beat.get("allow_cyclic"):
+                cyclic = True
+            seq = beat.get("pose_sequence") or beat.get("cels") or beat.get("poses")
+            if seq:
+                ids.extend(_pose_id(p) for p in seq)
+                continue
+            actors = beat.get("actors") or []
+            if actors:
+                ids.append(str(actors[0].get("pose") or "idle"))
+        if ids and _rewind(ids) and not cyclic:
+            issues.append(
+                _issue(
+                    "MOTION-01",
+                    f"scene {scene.get('id', '?')} ping-pong/rewind {' -> '.join(ids)}",
+                    scene=scene.get("id"),
+                )
+            )
+    return issues
 
 
 def lint_timeline(timeline: dict, viewport: tuple[int, int] | None = None) -> dict:
@@ -178,6 +295,10 @@ def lint_timeline(timeline: dict, viewport: tuple[int, int] | None = None) -> di
             pid = prop.get("id") if isinstance(prop, dict) else prop
             if pid not in known_props:
                 issues.append(_issue("invalid_prop", f"invalid prop id {pid}", beat=bid, prop=pid))
+
+        issues.extend(_lint_beat_poses(beat, bid, dur))
+
+    issues.extend(_lint_scene_pose_progression(timeline))
 
     return {
         "ok": len(issues) == 0,
