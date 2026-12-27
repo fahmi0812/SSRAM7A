@@ -19,6 +19,7 @@ import (
 	"github.com/fahmi0812/SSRAM7A/internal/pstack"
 	"github.com/fahmi0812/SSRAM7A/internal/router"
 	"github.com/fahmi0812/SSRAM7A/internal/studio"
+	"github.com/fahmi0812/SSRAM7A/internal/trend"
 )
 
 // Run is the unified CLI entry. args excludes argv[0].
@@ -101,7 +102,7 @@ func printHelp(w io.Writer) {
 Commands:
   start   /mulai     Step 0 + 2-level menu
   make    /buat      ugc|komik|kartun|remake|clip|sosmed
-  trend   /riset     tren|bedah|ide
+  trend   /riset     today|bedah|ide|serve
   check   /cek       doctor + Muse budgets + pstack + studio
   ship    /kirim     export / deliver / backup
   update  /update    pull, rebuild, re-sync harnesses
@@ -215,11 +216,53 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 }
 
 func cmdMake(args []string, stdout, stderr io.Writer) int {
+	fromTrend := ""
+	filtered := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--from-trend" && i+1 < len(args) {
+			fromTrend = args[i+1]
+			i++
+			continue
+		}
+		if strings.HasPrefix(a, "--from-trend=") {
+			fromTrend = strings.TrimPrefix(a, "--from-trend=")
+			continue
+		}
+		filtered = append(filtered, a)
+	}
+	args = filtered
+	var handoff *trend.Handoff
+	if fromTrend != "" {
+		store, err := openLedger()
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		eng, err := trend.Open(paths.Root(), store)
+		if err != nil {
+			_ = store.Close()
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		h, err := eng.LoadHandoff(fromTrend)
+		if err != nil {
+			_ = store.Close()
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		handoff = &h
+		_ = eng.Store.MarkHandoffConsumed(h.ID)
+		_ = store.Close()
+	}
 	mode := ""
 	promptParts := []string{}
 	if len(args) > 0 {
 		mode = strings.ToLower(strings.TrimPrefix(args[0], "/"))
 		promptParts = args[1:]
+	}
+	if mode == "" && handoff != nil {
+		mode = handoff.Mode
 	}
 	switch mode {
 	case "ugc", "iklan", "produk":
@@ -235,7 +278,7 @@ func cmdMake(args []string, stdout, stderr io.Writer) int {
 	case "sosmed", "social":
 		mode = "sosmed"
 	case "":
-		fmt.Fprintln(stderr, "usage: ssram make <ugc|komik|kartun|remake|clip|sosmed> [prompt]")
+		fmt.Fprintln(stderr, "usage: ssram make <ugc|komik|kartun|remake|clip|sosmed> [prompt] [--from-trend <id>]")
 		return 2
 	default:
 		joined := strings.Join(args, " ")
@@ -248,6 +291,18 @@ func cmdMake(args []string, stdout, stderr io.Writer) int {
 		promptParts = args
 	}
 	prompt := strings.Join(promptParts, " ")
+	if handoff != nil {
+		brief := fmt.Sprintf("from-trend %s | menu %s | formula %s | preset %s | topic %s | shots %s",
+			handoff.ID, handoff.MenuCode, handoff.HookFormula, handoff.Preset, handoff.Topic, handoff.ShotBrief)
+		if prompt == "" {
+			prompt = brief
+		} else {
+			prompt = brief + " | " + prompt
+		}
+		if mode == "" {
+			mode = handoff.Mode
+		}
+	}
 	out, code, err := studio.Make(mode, prompt, nil)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -261,35 +316,162 @@ func cmdMake(args []string, stdout, stderr io.Writer) int {
 }
 
 func cmdTrend(args []string, stdout, stderr io.Writer) int {
-	mode := "tren"
-	if len(args) > 0 {
+	mode := "today"
+	rest := args
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		mode = strings.ToLower(strings.TrimPrefix(args[0], "/"))
+		rest = args[1:]
 	}
 	switch mode {
-	case "tren", "trend", "hari":
-		mode = "tren"
-	case "bedah", "formula":
+	case "tren", "trend", "hari", "today", "6a":
+		mode = "today"
+	case "bedah", "formula", "6b":
 		mode = "bedah"
-	case "ide", "jadwal":
+	case "ide", "jadwal", "6c":
 		mode = "ide"
+	case "serve":
+		mode = "serve"
 	}
-	payload := map[string]any{
-		"status":   "READY",
-		"phase":    4,
-		"engine":   "TrendRadar",
-		"mode":     mode,
-		"formulas": []string{"F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08", "F09", "F10", "F11", "F12"},
-		"note":     "Phase 4 interface ready for TrendRadar integration. Studio trend sync remains available via engines/studio.",
+
+	store, err := openLedger()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
 	}
-	if studio.Available() {
-		if out, code, err := studio.Run("trend", "formulas", "--json"); err == nil && code == 0 {
-			payload["studio_formulas"] = json.RawMessage(out)
+	defer store.Close()
+	eng, err := trend.Open(paths.Root(), store)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+
+	switch mode {
+	case "today":
+		fs := flag.NewFlagSet("trend today", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		niche := fs.String("niche", "", "niche filter")
+		limit := fs.Int("limit", 10, "max items")
+		asJSON := fs.Bool("json", false, "JSON output")
+		if err := fs.Parse(rest); err != nil {
+			return 2
 		}
+		items, source, err := eng.Today(*niche, *limit)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		payload := map[string]any{
+			"ok": true, "status": "READY", "engine": "TrendRadar", "runtime": "go",
+			"mode": "6A", "source": source, "niche": *niche, "items": items,
+		}
+		_ = store.RecordRun("trend", "6A", fmt.Sprintf("%v", payload["source"]))
+		if *asJSON {
+			return encodeJSON(stdout, payload)
+		}
+		fmt.Fprintf(stdout, "TrendRadar tren hari ini (%s) — %d item\n", source, len(items))
+		for i, it := range items {
+			fmt.Fprintf(stdout, "%d. [%s/%s] %s\n", i+1, it.Platform, it.Niche, it.Title)
+		}
+		return 0
+	case "bedah":
+		fs := flag.NewFlagSet("trend bedah", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		deep := fs.Bool("deep-ml", false, "invoke workers/bedah-ml")
+		asJSON := fs.Bool("json", false, "JSON output")
+		flags, positional := splitFlags(rest)
+		if err := fs.Parse(flags); err != nil {
+			return 2
+		}
+		input := strings.TrimSpace(strings.Join(positional, " "))
+		if input == "" {
+			payload := map[string]any{
+				"ok": true, "status": "READY", "engine": "TrendRadar", "mode": "6B",
+				"formulas": formulaIDs(eng), "findings": findingIDs(eng),
+				"usage": "ssram trend bedah <url|file|text> [--deep-ml] [--json]",
+			}
+			return encodeJSON(stdout, payload)
+		}
+		res, err := eng.Bedah(input, *deep)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		_ = store.RecordRun("trend", "6B", res.Formula.ID)
+		if *asJSON || true {
+			return encodeJSON(stdout, res)
+		}
+	case "ide":
+		fs := flag.NewFlagSet("trend ide", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		niche := fs.String("niche", "", "niche")
+		formula := fs.String("formula", "", "F01-F12 or K01-K05")
+		makeMode := fs.String("mode", "", "1-5 or ugc|komik|kartun|remake|clip")
+		handoff := fs.Bool("handoff", false, "save trend_handoffs row")
+		asJSON := fs.Bool("json", false, "JSON output")
+		if err := fs.Parse(rest); err != nil {
+			return 2
+		}
+		ideas, hands, err := eng.Ide(*niche, *formula, *makeMode, *handoff)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		payload := map[string]any{
+			"ok": true, "engine": "TrendRadar", "mode": "6C",
+			"ideas": ideas, "handoffs": hands,
+		}
+		_ = store.RecordRun("trend", "6C", *niche)
+		if *asJSON {
+			return encodeJSON(stdout, payload)
+		}
+		for i, idea := range ideas {
+			fmt.Fprintf(stdout, "%d. %s [%s %s] %s\n", i+1, idea.FormulaID, idea.Mode, idea.MenuCode, idea.Title)
+			if *handoff && i < len(hands) {
+				fmt.Fprintf(stdout, "   handoff %s -> ssram make %s --from-trend %s\n", hands[i].ID, idea.Mode, hands[i].ID)
+			}
+		}
+		return 0
+	case "serve":
+		fs := flag.NewFlagSet("trend serve", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		addr := fs.String("addr", ":8787", "listen address")
+		if err := fs.Parse(rest); err != nil {
+			return 2
+		}
+		fmt.Fprintf(stdout, "ssram trend serve %s\n", *addr)
+		if err := eng.Serve(*addr); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		return 0
+	default:
+		fmt.Fprintf(stderr, "unknown trend mode %q\n", mode)
+		return 2
 	}
-	enc := json.NewEncoder(stdout)
-	enc.SetIndent("", "  ")
-	_ = enc.Encode(payload)
 	return 0
+}
+
+func encodeJSON(w io.Writer, v any) int {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	_ = enc.Encode(v)
+	return 0
+}
+
+func formulaIDs(eng *trend.Engine) []string {
+	var ids []string
+	for _, f := range eng.Library.Formulas {
+		ids = append(ids, f.ID)
+	}
+	return ids
+}
+
+func findingIDs(eng *trend.Engine) []string {
+	var ids []string
+	for _, f := range eng.Library.Findings {
+		ids = append(ids, f.ID)
+	}
+	return ids
 }
 
 func cmdCheck(args []string, stdout, stderr io.Writer) int {
@@ -354,6 +536,11 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 		fail("binaries", err)
 	} else {
 		report["no_binaries"] = true
+	}
+	formRep := guard.CheckFormulas(root)
+	report["formulas"] = formRep
+	if !formRep.OK {
+		report["ok"] = false
 	}
 
 	roles := pstack.MultiModelRoles("cursor")
@@ -443,7 +630,7 @@ func splitFlags(args []string) (flags []string, rest []string) {
 			if !strings.Contains(a, "=") && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
 				// boolean flags have no value
 				switch strings.TrimLeft(a, "-") {
-				case "json", "dry-run", "gas":
+				case "json", "dry-run", "gas", "deep-ml", "handoff":
 				default:
 					i++
 					flags = append(flags, args[i])

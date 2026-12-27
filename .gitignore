@@ -14,9 +14,14 @@ __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+workers/bedah-ml/.venv/
+workers/bedah-ml/**/stems/
+workers/bedah-ml/**/*.onnx
 
 # Runtime data
 data/
+!workers/bedah-ml/bedah/data/
+!workers/bedah-ml/bedah/data/**
 *.db
 *.db-wal
 *.db-shm

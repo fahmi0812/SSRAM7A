@@ -1,0 +1,130 @@
+package trend
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/fahmi0812/SSRAM7A/internal/ledger"
+	"github.com/fahmi0812/SSRAM7A/internal/paths"
+)
+
+// Engine is the Go TrendRadar core.
+type Engine struct {
+	Root    string
+	Library *Library
+	Ledger  *ledger.Store
+	Store   *Store
+	Fetcher Fetcher
+}
+
+// Open loads formulas and the shared ledger.
+func Open(root string, led *ledger.Store) (*Engine, error) {
+	if root == "" {
+		root = paths.Root()
+	}
+	lib, err := LoadFormulas(DefaultFormulasPath(root))
+	if err != nil {
+		return nil, err
+	}
+	offline := os.Getenv("SSRAM_TREND_OFFLINE") == "1"
+	var fetcher Fetcher = FallbackFetcher{}
+	if offline {
+		fetcher = SeedFetcher{}
+	}
+	return &Engine{
+		Root:    root,
+		Library: lib,
+		Ledger:  led,
+		Store:   NewStore(led),
+		Fetcher: fetcher,
+	}, nil
+}
+
+// Today ingests live/cached/seed trends.
+func (e *Engine) Today(niche string, limit int) ([]Item, string, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	items, err := e.Fetcher.Fetch(ctx, niche, limit)
+	source := "live"
+	if err != nil || len(items) == 0 {
+		items, err = SeedFetcher{}.Fetch(ctx, niche, limit)
+		source = "seed"
+		if err != nil {
+			return nil, "", err
+		}
+	} else if len(items) > 0 && items[0].Source == "seed" {
+		source = "seed"
+	}
+	if err := e.Store.UpsertItems(items); err != nil {
+		return nil, "", err
+	}
+	cached, err := e.Store.ListItems(niche, limit)
+	if err != nil {
+		return items, source, nil
+	}
+	if len(cached) > 0 {
+		return cached, source, nil
+	}
+	return items, source, nil
+}
+
+// Bedah runs the deterministic matcher and optional deep ML.
+func (e *Engine) Bedah(input string, deepML bool) (BedahResult, error) {
+	input = strings.TrimSpace(input)
+	if input == "" {
+		return BedahResult{}, fmt.Errorf("usage: ssram trend bedah <url|file|text>")
+	}
+	res := AnalyzeBedah(e.Library, input)
+	res.ID = "bd_" + randID()
+	if deepML {
+		res.DeepML = InvokeDeepML(e.Root, input)
+	}
+	if err := e.Store.SaveBedah(res); err != nil {
+		return res, err
+	}
+	return res, nil
+}
+
+// Ide generates ideas and optional handoffs.
+func (e *Engine) Ide(niche, formula, mode string, handoff bool) ([]Idea, []Handoff, error) {
+	trends, _, _ := e.Today(niche, 5)
+	ideas := GenerateIdeas(e.Library, niche, formula, mode, trends)
+	var hands []Handoff
+	for i := range ideas {
+		ideas[i].ID = "idea_" + randID()
+		if err := e.Store.SaveIdea(ideas[i]); err != nil {
+			return nil, nil, err
+		}
+		if handoff {
+			h := HandoffFromIdea(ideas[i])
+			h.ID = "th_" + randID()
+			h.CreatedAt = time.Now().UTC().Format(time.RFC3339)
+			if err := e.Store.SaveHandoff(h); err != nil {
+				return nil, nil, err
+			}
+			hands = append(hands, h)
+		}
+	}
+	return ideas, hands, nil
+}
+
+// LoadHandoff returns a saved brief for make --from-trend.
+func (e *Engine) LoadHandoff(id string) (Handoff, error) {
+	return e.Store.GetHandoff(id)
+}
+
+func randID() string {
+	var b [6]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return fmt.Sprintf("%d", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(b[:])
+}

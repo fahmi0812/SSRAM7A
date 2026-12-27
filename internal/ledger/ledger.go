@@ -90,6 +90,62 @@ func (s *Store) migrate() error {
 			body,
 			tokenize = 'porter'
 		);`,
+		`CREATE TABLE IF NOT EXISTS trend_items (
+			id TEXT PRIMARY KEY,
+			source TEXT NOT NULL,
+			niche TEXT NOT NULL DEFAULT '',
+			title TEXT NOT NULL,
+			topic TEXT NOT NULL DEFAULT '',
+			country TEXT NOT NULL DEFAULT '',
+			platform TEXT NOT NULL DEFAULT '',
+			rank INTEGER NOT NULL DEFAULT 0,
+			score REAL NOT NULL DEFAULT 0,
+			url TEXT NOT NULL DEFAULT '',
+			observed_on TEXT NOT NULL DEFAULT '',
+			payload TEXT NOT NULL DEFAULT '{}'
+		);`,
+		`CREATE VIRTUAL TABLE IF NOT EXISTS trend_fts USING fts5(
+			item_id,
+			title,
+			topic,
+			niche,
+			tokenize = 'porter'
+		);`,
+		`CREATE TABLE IF NOT EXISTS trend_bedah (
+			id TEXT PRIMARY KEY,
+			created_at TEXT NOT NULL,
+			input TEXT NOT NULL,
+			input_kind TEXT NOT NULL,
+			formula_id TEXT NOT NULL,
+			finding_ids TEXT NOT NULL DEFAULT '[]',
+			hook TEXT NOT NULL DEFAULT '',
+			pacing TEXT NOT NULL DEFAULT '',
+			cta TEXT NOT NULL DEFAULT '',
+			result_json TEXT NOT NULL
+		);`,
+		`CREATE TABLE IF NOT EXISTS trend_ideas (
+			id TEXT PRIMARY KEY,
+			created_at TEXT NOT NULL,
+			niche TEXT NOT NULL DEFAULT '',
+			formula_id TEXT NOT NULL DEFAULT '',
+			mode TEXT NOT NULL DEFAULT '',
+			title TEXT NOT NULL,
+			brief TEXT NOT NULL,
+			payload TEXT NOT NULL DEFAULT '{}'
+		);`,
+		`CREATE TABLE IF NOT EXISTS trend_handoffs (
+			id TEXT PRIMARY KEY,
+			created_at TEXT NOT NULL,
+			idea_id TEXT NOT NULL DEFAULT '',
+			mode TEXT NOT NULL,
+			menu_code TEXT NOT NULL DEFAULT '',
+			topic TEXT NOT NULL,
+			hook_formula TEXT NOT NULL DEFAULT '',
+			preset TEXT NOT NULL DEFAULT '',
+			shot_brief TEXT NOT NULL DEFAULT '',
+			payload TEXT NOT NULL DEFAULT '{}',
+			consumed_at TEXT NOT NULL DEFAULT ''
+		);`,
 	}
 	for _, q := range stmts {
 		if _, err := s.db.Exec(q); err != nil {
@@ -231,4 +287,12 @@ func (s *Store) JournalMode() (string, error) {
 	var mode string
 	err := s.db.QueryRow(`PRAGMA journal_mode;`).Scan(&mode)
 	return mode, err
+}
+
+// SQL exposes the underlying database for trend ledger tables.
+func (s *Store) SQL() *sql.DB {
+	if s == nil {
+		return nil
+	}
+	return s.db
 }

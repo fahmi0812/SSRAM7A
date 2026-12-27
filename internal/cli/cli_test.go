@@ -16,6 +16,7 @@ func testEnv(t *testing.T) string {
 	dir := t.TempDir()
 	t.Setenv("SSRAM_DATA_DIR", dir)
 	t.Setenv("SSRAM_ROOT", findRoot(t))
+	t.Setenv("SSRAM_TREND_OFFLINE", "1")
 	return dir
 }
 
@@ -122,6 +123,43 @@ func TestStep0PictureAndTextAndMenuCodes(t *testing.T) {
 		if payload["approved"] != true {
 			t.Fatalf("gas approval missing for %s", c)
 		}
+	}
+}
+
+func TestTrendBedahIdeAndFromTrendHandoff(t *testing.T) {
+	testEnv(t)
+	t.Setenv("SSRAM_TREND_OFFLINE", "1")
+	code, out, errb := run(t, "trend", "bedah", "Rahasia edit video viral dalam 3 detik")
+	if code != 0 {
+		t.Fatalf("bedah: %s %s", out, errb)
+	}
+	if !strings.Contains(out, `"formula"`) || !strings.Contains(out, "go-deterministic") {
+		t.Fatalf("bedah output: %s", out)
+	}
+	code, out, errb = run(t, "trend", "ide", "--niche", "tech", "--handoff", "--json")
+	if code != 0 {
+		t.Fatalf("ide: %s %s", out, errb)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal([]byte(out), &payload); err != nil {
+		t.Fatal(err)
+	}
+	hands, _ := payload["handoffs"].([]any)
+	if len(hands) == 0 {
+		t.Fatalf("no handoffs: %s", out)
+	}
+	first, _ := hands[0].(map[string]any)
+	id, _ := first["id"].(string)
+	mode, _ := first["mode"].(string)
+	if id == "" || mode == "" {
+		t.Fatalf("handoff missing id/mode: %v", first)
+	}
+	code, out, errb = run(t, "make", mode, "--from-trend", id)
+	if code != 0 {
+		t.Fatalf("make from-trend: %s %s", out, errb)
+	}
+	if !strings.Contains(out, "from-trend") && !strings.Contains(out, id) && !strings.Contains(strings.ToLower(out), mode) {
+		t.Fatalf("make output missing handoff context: %s", out)
 	}
 }
 
