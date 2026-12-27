@@ -102,6 +102,19 @@ var ImprovePresets = []ImprovePreset{
 		"google-omni (Kredit API, $0.07/s 720p)",
 		"google-veo (Kredit API, $0.05–$0.40/s)",
 		"google-flow-free (Gratis Kuota Harian/Promo)",
+		"google-browser (Gratis Kuota Harian/Promo (Browser))",
+	}},
+	{Key: "browser_app", Label: "Browser App", Default: "google-flow (labs.google/fx/tools/flow)", Options: []string{
+		"google-flow (labs.google/fx/tools/flow, 50 credits/day = 5x Veo 3.1 Lite)",
+		"google-vids (vids.new, 25 free AI videos promo through 2027-01-31)",
+	}},
+	{Key: "browser_target", Label: "Browser Target", Default: "1. Browser Laptop (Extension)", Options: []string{
+		"1. Browser Laptop (Extension)",
+		"2. Browser VM",
+	}},
+	{Key: "browser_finish", Label: "Browser Finish", Default: "hybrid (clips/ then ssram render)", Options: []string{
+		"hybrid (clips/ then ssram render)",
+		"full-vids (export edited MP4/GIF from Google Vids)",
 	}},
 }
 
@@ -213,7 +226,7 @@ func NormalizeImprove(key, raw string) string {
 		}
 		return "clean_vector"
 	case "engine":
-		if strings.Contains(s, "ai-video") || strings.Contains(s, "elevenlabs") || strings.Contains(s, "video gen") || strings.Contains(s, "google-omni") || strings.Contains(s, "google-veo") || strings.Contains(s, "google-flow") {
+		if strings.Contains(s, "ai-video") || strings.Contains(s, "elevenlabs") || strings.Contains(s, "video gen") || strings.Contains(s, "google-omni") || strings.Contains(s, "google-veo") || strings.Contains(s, "google-flow") || strings.Contains(s, "google-browser") {
 			return "ai-video"
 		}
 		if strings.Contains(s, "html-motion") || strings.Contains(s, "hyperframes") || strings.Contains(s, "vox") {
@@ -227,6 +240,9 @@ func NormalizeImprove(key, raw string) string {
 		}
 		return "html-motion"
 	case "provider":
+		if strings.Contains(s, "google-browser") || strings.Contains(s, "browser") {
+			return "google-browser"
+		}
 		if strings.Contains(s, "google-omni") || strings.Contains(s, "omni") {
 			return "google-omni"
 		}
@@ -237,6 +253,21 @@ func NormalizeImprove(key, raw string) string {
 			return "google-flow-free"
 		}
 		return "elevenlabs"
+	case "browser_app":
+		if strings.Contains(s, "vids") {
+			return "google-vids"
+		}
+		return "google-flow"
+	case "browser_target":
+		if strings.Contains(s, "vm") || strings.HasPrefix(s, "2") {
+			return "vm"
+		}
+		return "extension"
+	case "browser_finish":
+		if strings.Contains(s, "full") {
+			return "full-vids"
+		}
+		return "hybrid"
 	}
 	return s
 }
@@ -287,15 +318,17 @@ func RenderText(setup string, previewDir string) string {
 		}
 	}
 	b.WriteString("\nProduction engines\n")
-	b.WriteString("  1. ai-video     multi-provider — elevenlabs | google-omni | google-veo | google-flow-free\n")
+	b.WriteString("  1. ai-video     multi-provider — elevenlabs | google-omni | google-veo | google-flow-free | google-browser\n")
 	b.WriteString("  2. html-motion  Gratis Lokal — HTML/CSS/GSAP/Canvas launch films + Vox/Kurzgesagt/Fern/3Blue1Brown\n")
 	b.WriteString("  3. motion-2d    Gratis Lokal — FK stickman, 31 expressions, onetake, whiteboard, ply2d\n")
 	b.WriteString("  4. photo-motion Gratis Lokal / Ultra-Ringan — still-pose / comic panels (optional, not grokbot default)\n")
 	b.WriteString("\nCost classes (state before any paid API generation)\n")
 	b.WriteString("  Gratis Lokal                 html-motion, motion-2d, photo-motion\n")
 	b.WriteString("  Gratis Kuota Harian/Promo    google-flow-free — Flow 50 credits/day + Vids 25 promo through 2027-01-31\n")
+	b.WriteString("  Gratis Kuota Harian/Promo (Browser)  google-browser — Flow/Vids in Browser Laptop (Extension) or Browser VM\n")
 	b.WriteString("  Kredit API                   elevenlabs (Pakai Kredit ElevenLabs) | google-omni $0.07/s 720p | google-veo $0.05–$0.40/s\n")
-	b.WriteString("  --provider elevenlabs|google-omni|google-veo|google-flow-free\n")
+	b.WriteString("  --provider elevenlabs|google-omni|google-veo|google-flow-free|google-browser\n")
+	b.WriteString("  google-browser: --browser-app google-flow|google-vids  --browser-target extension|vm  --browser-finish hybrid|full-vids\n")
 	b.WriteString("\nImprove Presets (defaults)\n")
 	for _, p := range ImprovePresets {
 		b.WriteString(fmt.Sprintf("  %s: %s  [%s]\n", p.Label, p.Default, strings.Join(p.Options, " / ")))
@@ -317,6 +350,11 @@ func PreRenderSummary(code, prompt string) string {
 
 // PreRenderSummaryBrain surfaces Default avoided + Fresh angle before gas.
 func PreRenderSummaryBrain(code, prompt, avoided, angle string) string {
+	return PreRenderSummaryRun(code, prompt, avoided, angle, "", "", "", "", "")
+}
+
+// PreRenderSummaryRun adds Engine -> Provider (and google-browser options) after 1A-5C.
+func PreRenderSummaryRun(code, prompt, avoided, angle, engine, provider, browserApp, browserTarget, browserFinish string) string {
 	top, sub, ok := Lookup(code)
 	if !ok {
 		return "Pre-render: pilih kode menu 1A-6C dulu.\nKetik gas untuk lanjut setelah ringkasan tampil."
@@ -342,6 +380,57 @@ func PreRenderSummaryBrain(code, prompt, avoided, angle string) string {
 	case sub.Code == "3D" || sub.Code == "3C" || sub.Code == "2C" || sub.Code == "1C" || sub.Code == "3A" || sub.Code == "3B" || sub.Code == "2A" || sub.Code == "2B":
 		extra = "Camera: Standard / OneTake Continuous. Visual: Clean Vector / Hand-Drawn Whiteboard / 2.5D Sprite-Stack (ply2d).\n"
 	}
+	if isProductionSubMode(sub.Code) {
+		extra += engineProviderBlock(engine, provider, browserApp, browserTarget, browserFinish)
+	}
 	return fmt.Sprintf("Pre-render check\nMode: %s %s / %s\nPrompt: %s\nDefault avoided: %s\nFresh angle/seed: %s\nShotlist/angle: hook 0-3s, bukti, payoff; 9:16; improve defaults aktif.\n%sKetik gas untuk 1-step approval.\n",
 		sub.Code, top.Title, sub.Title, prompt, avoided, angle, extra)
+}
+
+func isProductionSubMode(code string) bool {
+	if code == "" {
+		return false
+	}
+	return code[0] >= '1' && code[0] <= '5'
+}
+
+func engineProviderBlock(engine, provider, browserApp, browserTarget, browserFinish string) string {
+	var b strings.Builder
+	b.WriteString("Engine -> Provider: ai-video -> elevenlabs | google-omni | google-veo | google-flow-free | google-browser (Gratis Kuota Harian/Promo (Browser))\n")
+	prov := NormalizeImprove("provider", provider)
+	if provider == "" {
+		prov = ""
+	}
+	if engine != "" {
+		b.WriteString("Selected engine: " + NormalizeImprove("engine", engine) + "\n")
+	}
+	if prov != "" {
+		b.WriteString("Selected provider: " + prov + "\n")
+	}
+	if prov == "google-browser" {
+		app := NormalizeImprove("browser_app", browserApp)
+		if browserApp == "" {
+			app = "google-flow"
+		}
+		target := NormalizeImprove("browser_target", browserTarget)
+		if browserTarget == "" {
+			target = "extension"
+		}
+		finish := NormalizeImprove("browser_finish", browserFinish)
+		if browserFinish == "" {
+			finish = "hybrid"
+		}
+		targetLabel := "1. Browser Laptop (Extension)"
+		if target == "vm" {
+			targetLabel = "2. Browser VM"
+		}
+		b.WriteString("Browser App: " + app + " (google-flow https://labs.google/fx/tools/flow | google-vids https://vids.new)\n")
+		b.WriteString("Browser Target: " + targetLabel + " — pilih 1. Browser Laptop (Extension) atau 2. Browser VM\n")
+		if finish == "full-vids" {
+			b.WriteString("Finish: full-vids — export edited MP4/GIF from Google Vids, still record render_receipt/checks.\n")
+		} else {
+			b.WriteString("Finish: hybrid — download hero MP4 clips to clips/, then ssram render (MOTION-01/02, -16 LUFS, Remake Viral Audio, render_receipt).\n")
+		}
+	}
+	return b.String()
 }

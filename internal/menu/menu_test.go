@@ -90,16 +90,55 @@ func TestProductionEnginesMenu(t *testing.T) {
 		t.Fatal("photo-motion normalize")
 	}
 	text := RenderText("text", "")
-	for _, want := range []string{"ai-video", "html-motion", "motion-2d", "photo-motion", "Pakai Kredit ElevenLabs", "Gratis Lokal", "Gratis Kuota Harian/Promo", "Kredit API", "google-omni", "google-veo", "google-flow-free"} {
+	for _, want := range []string{"ai-video", "html-motion", "motion-2d", "photo-motion", "Pakai Kredit ElevenLabs", "Gratis Lokal", "Gratis Kuota Harian/Promo", "Kredit API", "google-omni", "google-veo", "google-flow-free", "google-browser"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("menu missing %s\n%s", want, text)
 		}
+	}
+	if strings.Contains(text, "7. ") || strings.Contains(text, "Menu 7") {
+		t.Fatal("catalog must stay Menu 1-6; no Menu 7")
 	}
 	if NormalizeImprove("provider", "google-omni (Kredit API, $0.07/s 720p)") != "google-omni" {
 		t.Fatal("google-omni provider normalize")
 	}
 	if NormalizeImprove("provider", "google-flow-free (Gratis Kuota Harian/Promo)") != "google-flow-free" {
 		t.Fatal("google-flow-free provider normalize")
+	}
+	if NormalizeImprove("provider", "google-browser (Gratis Kuota Harian/Promo (Browser))") != "google-browser" {
+		t.Fatal("google-browser provider normalize")
+	}
+	if NormalizeImprove("browser_app", "google-vids (vids.new)") != "google-vids" {
+		t.Fatal("browser_app vids normalize")
+	}
+	if NormalizeImprove("browser_target", "2. Browser VM") != "vm" {
+		t.Fatal("browser_target vm normalize")
+	}
+	if NormalizeImprove("browser_finish", "full-vids (export edited MP4/GIF from Google Vids)") != "full-vids" {
+		t.Fatal("browser_finish full-vids normalize")
+	}
+}
+
+func TestPreRenderGoogleBrowserAfterSubMenu(t *testing.T) {
+	summary := PreRenderSummary("1A", "review kopi")
+	if !strings.Contains(summary, "Engine -> Provider") || !strings.Contains(summary, "google-browser") {
+		t.Fatalf("1A must surface google-browser in Engine -> Provider:\n%s", summary)
+	}
+	if strings.Contains(summary, "Menu 7") {
+		t.Fatal("must not introduce Menu 7")
+	}
+	chosen := PreRenderSummaryRun("5C", "highlight", "", "", "ai-video", "google-browser", "google-vids", "vm", "hybrid")
+	for _, want := range []string{"google-browser", "google-vids", "2. Browser VM", "hybrid", "ssram render", "clips/"} {
+		if !strings.Contains(chosen, want) {
+			t.Fatalf("google-browser summary missing %s\n%s", want, chosen)
+		}
+	}
+	research := PreRenderSummary("6A", "tren")
+	if strings.Contains(research, "Engine -> Provider") {
+		t.Fatalf("6A is research, not production Engine -> Provider:\n%s", research)
+	}
+	codes := AllCodes()
+	if len(codes) != 24 {
+		t.Fatalf("want 24 codes, got %d", len(codes))
 	}
 }
 

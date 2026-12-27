@@ -16,9 +16,23 @@ import (
 
 // Cost class labels surfaced before any paid generation.
 const (
-	CostGratisLokal = "Gratis Lokal"
-	CostGratisKuota = "Gratis Kuota Harian/Promo"
-	CostKreditAPI   = "Kredit API"
+	CostGratisLokal        = "Gratis Lokal"
+	CostGratisKuota        = "Gratis Kuota Harian/Promo"
+	CostGratisKuotaBrowser = "Gratis Kuota Harian/Promo (Browser)"
+	CostKreditAPI          = "Kredit API"
+)
+
+// Browser option tokens for --provider google-browser.
+const (
+	BrowserAppFlow         = "google-flow"
+	BrowserAppVids         = "google-vids"
+	BrowserTargetExtension = "extension"
+	BrowserTargetVM        = "vm"
+	BrowserFinishHybrid    = "hybrid"
+	BrowserFinishFullVids  = "full-vids"
+	BrowserFlowURL         = "https://labs.google/fx/tools/flow"
+	BrowserVidsURL         = "https://vids.new"
+	BrowserVidsDocsURL     = "https://docs.google.com/videos/"
 )
 
 // Provider is one ai-video backend.
@@ -48,6 +62,19 @@ var Providers = []Provider{
 		ID: "google-flow-free", CostClass: CostGratisKuota,
 		CostNote: "Google Flow 50 credits/day + Google Vids 25 free AI videos promo through 2027-01-31; import MP4s from clips/",
 	},
+	{
+		ID: "google-browser", CostClass: CostGratisKuotaBrowser,
+		CostNote: "Synced Muse+Grok Bot browser path: Flow 50 credits/day (5x Veo 3.1 Lite) or Vids 25 promo through 2027-01-31; Extension or VM",
+	},
+}
+
+// BrowserOptions is the structured google-browser run config.
+type BrowserOptions struct {
+	App         string `json:"browser_app"`
+	AppURL      string `json:"browser_app_url"`
+	Target      string `json:"browser_target"`
+	TargetLabel string `json:"browser_target_label"`
+	Finish      string `json:"browser_finish"`
 }
 
 // ProviderIDs returns canonical provider ids.
@@ -61,7 +88,7 @@ func ProviderIDs() []string {
 
 // CostClasses returns the three transparent cost labels.
 func CostClasses() []string {
-	return []string{CostGratisLokal, CostGratisKuota, CostKreditAPI}
+	return []string{CostGratisLokal, CostGratisKuota, CostGratisKuotaBrowser, CostKreditAPI}
 }
 
 // ParseProvider maps user input onto a canonical provider id.
@@ -79,10 +106,97 @@ func ParseProvider(raw string) (Provider, error) {
 		return Providers[1], nil
 	case "google-veo", "veo", "veo-3.1", "vertex", "vertex-ai", "veo-3.1-generate-001", "veo-3.1-lite":
 		return Providers[2], nil
+	case "google-browser", "browser", "google-browser-video", "synced-browser":
+		return Providers[4], nil
 	case "google-flow-free", "google-flow", "flow", "flow-free", "vids", "google-vids":
 		return Providers[3], nil
 	}
 	return Provider{}, fmt.Errorf("unknown ai-video provider %q (use %s)", raw, strings.Join(ProviderIDs(), "|"))
+}
+
+// ParseBrowserApp maps --browser-app onto google-flow|google-vids.
+func ParseBrowserApp(raw string) (string, string, error) {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	s = strings.ReplaceAll(s, "_", "-")
+	if s == "" {
+		return BrowserAppFlow, BrowserFlowURL, nil
+	}
+	switch s {
+	case "google-flow", "flow", "labs.google/fx/tools/flow", "https://labs.google/fx/tools/flow":
+		return BrowserAppFlow, BrowserFlowURL, nil
+	case "google-vids", "vids", "vids.new", "https://vids.new", "docs.google.com/videos", "https://docs.google.com/videos/", "https://docs.google.com/videos":
+		return BrowserAppVids, BrowserVidsURL, nil
+	}
+	return "", "", fmt.Errorf("unknown --browser-app %q (use google-flow|google-vids)", raw)
+}
+
+// ParseBrowserTarget maps --browser-target onto extension|vm.
+func ParseBrowserTarget(raw string) (string, string, error) {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	s = strings.ReplaceAll(s, "_", "-")
+	switch s {
+	case "", "extension", "1", "laptop", "browser-laptop", "browser laptop", "browser laptop (extension)", "1. browser laptop (extension)":
+		return BrowserTargetExtension, "1. Browser Laptop (Extension)", nil
+	case "vm", "2", "browser-vm", "browser vm", "2. browser vm":
+		return BrowserTargetVM, "2. Browser VM", nil
+	}
+	return "", "", fmt.Errorf("unknown --browser-target %q (use extension|vm)", raw)
+}
+
+// ParseBrowserFinish maps --browser-finish onto hybrid|full-vids. Empty defaults to hybrid.
+func ParseBrowserFinish(raw string) (string, error) {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	s = strings.ReplaceAll(s, "_", "-")
+	switch s {
+	case "", "hybrid", "ssram-render", "clips":
+		return BrowserFinishHybrid, nil
+	case "full-vids", "full", "vids-full", "full vids":
+		return BrowserFinishFullVids, nil
+	}
+	return "", fmt.Errorf("unknown --browser-finish %q (use hybrid|full-vids)", raw)
+}
+
+// ResolveBrowserOptions validates and fills defaults for google-browser runs.
+func ResolveBrowserOptions(app, target, finish string) (BrowserOptions, error) {
+	parsedApp, url, err := ParseBrowserApp(app)
+	if err != nil {
+		return BrowserOptions{}, err
+	}
+	parsedTarget, label, err := ParseBrowserTarget(target)
+	if err != nil {
+		return BrowserOptions{}, err
+	}
+	parsedFinish, err := ParseBrowserFinish(finish)
+	if err != nil {
+		return BrowserOptions{}, err
+	}
+	if parsedFinish == BrowserFinishFullVids && parsedApp != BrowserAppVids {
+		return BrowserOptions{}, fmt.Errorf("--browser-finish full-vids requires --browser-app google-vids")
+	}
+	return BrowserOptions{
+		App: parsedApp, AppURL: url,
+		Target: parsedTarget, TargetLabel: label,
+		Finish: parsedFinish,
+	}, nil
+}
+
+// FlowPeakHour reports Google Flow free-account throttling (21:00–00:00 WIB / 14:00–17:00 UTC).
+func FlowPeakHour(t time.Time) bool {
+	h := t.UTC().Hour()
+	return h >= 14 && h < 17
+}
+
+// BrowserBanner is printed when google-browser is selected.
+func BrowserBanner(opt BrowserOptions) string {
+	var b strings.Builder
+	b.WriteString("google-browser (synced Muse + Grok Bot)\n")
+	b.WriteString("  App: google-flow (https://labs.google/fx/tools/flow, 50 credits/day = 5x Veo 3.1 Lite 8s 720p) | google-vids (https://vids.new, 25 free AI videos promo through 2027-01-31)\n")
+	b.WriteString("  Target: 1. Browser Laptop (Extension) — recommended when personal @gmail.com is signed in | 2. Browser VM — background execution\n")
+	b.WriteString("  Finish: hybrid (default: hero MP4s -> clips/ then ssram render) | full-vids (export from Google Vids only when requested)\n")
+	if opt.App != "" {
+		b.WriteString(fmt.Sprintf("  Selected: app=%s target=%s finish=%s\n", opt.App, opt.TargetLabel, opt.Finish))
+	}
+	return b.String()
 }
 
 // ClassifyCost returns the cost class for a provider id.
@@ -100,6 +214,7 @@ func CostBanner() string {
 	b.WriteString("Cost classes (state before any paid API generation)\n")
 	b.WriteString("  Gratis Lokal                 html-motion, motion-2d, photo-motion, local FFmpeg\n")
 	b.WriteString("  Gratis Kuota Harian/Promo    google-flow-free — Flow 50 credits/day + Vids 25 promo through 2027-01-31\n")
+	b.WriteString("  Gratis Kuota Harian/Promo (Browser)  google-browser — synced Flow/Vids in Extension or VM\n")
 	b.WriteString("  Kredit API                   elevenlabs | google-omni ($0.07/s 720p) | google-veo ($0.05–$0.40/s)\n")
 	b.WriteString("Providers (--engine ai-video --provider)\n")
 	for _, p := range Providers {

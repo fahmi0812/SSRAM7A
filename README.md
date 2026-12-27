@@ -58,11 +58,11 @@ Creator renders must go through `ssram render`. `ssram pstack verify --output <m
 
 ## Domain Packs
 
-`registry/catalog.json` is the single skill index. **105** unique skills:
+`registry/catalog.json` is the single skill index. **106** unique skills:
 
 | Pack | Skills | Scope |
 | :--- | ---: | :--- |
-| `creator` | 29 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative + Google Video |
+| `creator` | 30 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative + Google Video, synced Muse+Grok Bot browser Flow/Vids |
 | `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
 | `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz, kartun 3A–3D |
 | `trend` | 4 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |
@@ -187,18 +187,22 @@ ssram render --engine html-motion --mode ugc --project ./html-motion --audio ./m
 ssram render --engine motion-2d --mode kartun --project ./kartun --json
 ssram render --engine photo-motion --mode komik --project ./komik --audio ./mix.wav --json
 ssram render --engine ai-video --provider google-omni --mode ugc --project ./ai-video --audio ./mix.wav --json
+ssram start --setup text --menu 1A --engine ai-video --provider google-browser --browser-app google-flow --browser-target extension --browser-finish hybrid
+ssram render --engine ai-video --provider google-browser --browser-app google-flow --browser-target extension --browser-finish hybrid --mode ugc --project ./ai-video --audio ./mix.wav --json
 python3 workers/html-motion/render_html_motion.py --preflight
 python3 workers/google-video/generate.py --dry-run --provider google-omni --prompt "3s hook" --project ./ai-video
 ```
 
 | Engine | Cost | Path |
 | :--- | :--- | :--- |
-| `ai-video` | `Kredit API` / `Gratis Kuota Harian/Promo` | `--provider elevenlabs\|google-omni\|google-veo\|google-flow-free` |
+| `ai-video` | `Kredit API` / `Gratis Kuota Harian/Promo` / `Gratis Kuota Harian/Promo (Browser)` | `--provider elevenlabs\|google-omni\|google-veo\|google-flow-free\|google-browser` |
 | `html-motion` | Gratis Lokal | `workers/html-motion/` HTML/CSS/Canvas -> FFmpeg |
 | `motion-2d` | Gratis Lokal | `workers/motion-2d/` FK stickman, onetake, whiteboard, ply2d |
 | `photo-motion` | Gratis Lokal / Ultra-Ringan | `engines/studio/` still-pose / comic panels; optional on grokbot |
 
-Cost classes, stated before any paid generation: `Gratis Lokal`, `Gratis Kuota Harian/Promo`, `Kredit API`. Google clips land in `clips/` then go through `ssram render` (MOTION-01/02, `-16 LUFS`, SQLite `render_receipts`). `ssram render` records the engine on SQLite `render_receipts`. Grok Bot-only skills `elevenlabs-creative-ssram`, `html-motion-studio`, and `google-video-studio` are `muse_eligible: false`.
+Cost classes, stated before any paid generation: `Gratis Lokal`, `Gratis Kuota Harian/Promo`, `Gratis Kuota Harian/Promo (Browser)`, `Kredit API`. Google clips land in `clips/` then go through `ssram render` (MOTION-01/02, `-16 LUFS`, SQLite `render_receipts`). `ssram render` records the engine on SQLite `render_receipts`. Grok Bot-only skills `elevenlabs-creative-ssram`, `html-motion-studio`, and `google-video-studio` are `muse_eligible: false`. `browser-video-studio` is `muse_eligible: true` so Muse and Grok Bot share the same synced browser path.
+
+Synced `google-browser` funnel (no Menu `7`): Step 0 -> Sub-Menu `1A–5C` -> `Engine: ai-video` -> `Provider: google-browser` -> `1. Browser Laptop (Extension)` or `2. Browser VM` -> hybrid `ssram render`. `--browser-app google-flow` uses `https://labs.google/fx/tools/flow` (50 credits/day = 5x Veo 3.1 Lite). `--browser-app google-vids` uses `https://vids.new` (25 free AI videos promo through 2027-01-31). Default `--browser-finish hybrid` downloads hero MP4s into `clips/` then finishes in `ssram render`. Use `--browser-finish full-vids` only when the user wants a full Google Vids template export.
 
 ## Studio engine
 
@@ -221,6 +225,7 @@ python3 -m unittest discover -s workers/motion-2d/tests -q
 | **5** | Brain (`internal/brain`), `visualize-explainer`, `ply2d-sprite-stack` |
 | **6** | Grok Bot harness, 4 production engines, `workers/html-motion`, ElevenLabs Creative skills |
 | **7** | Google AI Video multi-provider (`google-omni`, `google-veo`, `google-flow-free`) + `workers/google-video` |
+| **8** | Synced Muse + Grok Bot `google-browser` (Flow/Vids via Extension or VM) after Sub-Menu `1A–5C` |
 
 ## Data directory
 

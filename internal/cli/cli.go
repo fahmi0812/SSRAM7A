@@ -126,7 +126,7 @@ Commands:
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
-  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
+  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
   decompile <video> [--out <dir>] [--mode remake]
   fetch-ref <url|local_video> [--out <dir>]
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
@@ -156,7 +156,10 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 	cameraStyle := fs.String("camera-style", "Standard", "Standard|OneTake Continuous")
 	visualStyle := fs.String("visual-style", "Clean Vector", "Clean Vector|Hand-Drawn Whiteboard|2.5D Sprite-Stack (ply2d)")
 	engine := fs.String("engine", "", "ai-video|html-motion|motion-2d|photo-motion")
-	provider := fs.String("provider", "", "elevenlabs|google-omni|google-veo|google-flow-free")
+	provider := fs.String("provider", "", "elevenlabs|google-omni|google-veo|google-flow-free|google-browser")
+	browserApp := fs.String("browser-app", "", "google-flow|google-vids")
+	browserTarget := fs.String("browser-target", "", "extension|vm")
+	browserFinish := fs.String("browser-finish", "", "hybrid|full-vids")
 	prompt := fs.String("prompt", "", "run prompt")
 	gas := fs.Bool("gas", false, "1-step pre-render approval")
 	asJSON := fs.Bool("json", false, "JSON output")
@@ -214,6 +217,7 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 	resolvedEngine := startEngine(*engine)
 	resolvedProvider := ""
 	costClass := ""
+	var browserOpt aivideo.BrowserOptions
 	if strings.TrimSpace(*provider) != "" {
 		p, perr := aivideo.ParseProvider(*provider)
 		if perr != nil {
@@ -232,6 +236,17 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 	} else if resolvedEngine != "" {
 		costClass = aivideo.CostGratisLokal
 	}
+	if resolvedProvider == "google-browser" {
+		opt, berr := aivideo.ResolveBrowserOptions(*browserApp, *browserTarget, *browserFinish)
+		if berr != nil {
+			fmt.Fprintln(stderr, berr)
+			return 2
+		}
+		browserOpt = opt
+	} else if strings.TrimSpace(*browserApp) != "" || strings.TrimSpace(*browserTarget) != "" || strings.TrimSpace(*browserFinish) != "" {
+		fmt.Fprintln(stderr, "--browser-app/--browser-target/--browser-finish require --provider google-browser")
+		return 2
+	}
 	menuCode := strings.ToUpper(strings.TrimSpace(*code))
 	if menuCode == "" && fs.NArg() > 0 {
 		if _, _, ok := menu.Lookup(fs.Arg(0)); ok {
@@ -240,7 +255,7 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 	}
 	text := menu.RenderText(setupMode, previewDir)
 	avoided, angle, _ := brain.PreRenderLines(store, *prompt, "start-"+menuCode)
-	summary := menu.PreRenderSummaryBrain(menuCode, *prompt, avoided, angle)
+	summary := menu.PreRenderSummaryRun(menuCode, *prompt, avoided, angle, resolvedEngine, resolvedProvider, browserOpt.App, browserOpt.Target, browserOpt.Finish)
 	_ = store.RegisterCreativeRun("start-"+menuCode, menu.MakeModeFor(menuCode))
 	approved := *gas || strings.EqualFold(strings.TrimSpace(*prompt), "gas")
 	if *gas {
@@ -260,6 +275,9 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 		"providers":       aivideo.ProviderIDs(),
 		"cost_class":      costClass,
 		"cost_classes":    aivideo.CostClasses(),
+		"browser_app":     browserOpt.App,
+		"browser_target":  browserOpt.Target,
+		"browser_finish":  browserOpt.Finish,
 	}
 	_ = store.RecordRun("start", menuCode, fmt.Sprintf("%v", payload))
 	if *asJSON {
@@ -278,6 +296,9 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 				fmt.Fprintf(stdout, " (provider %s)", resolvedProvider)
 			}
 			fmt.Fprintln(stdout)
+		}
+		if resolvedProvider == "google-browser" {
+			fmt.Fprint(stdout, aivideo.BrowserBanner(browserOpt))
 		}
 	}
 	if approved {
@@ -809,17 +830,21 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	sourceURL := fs.String("source-url", "", "original viral source URL for sound_link.txt")
 	audioTitle := fs.String("audio-title", "", "viral audio title for sound_link.txt")
 	engine := fs.String("engine", "", "ai-video|html-motion|motion-2d|photo-motion")
-	provider := fs.String("provider", "", "elevenlabs|google-omni|google-veo|google-flow-free")
+	provider := fs.String("provider", "", "elevenlabs|google-omni|google-veo|google-flow-free|google-browser")
+	browserApp := fs.String("browser-app", "", "google-flow|google-vids")
+	browserTarget := fs.String("browser-target", "", "extension|vm")
+	browserFinish := fs.String("browser-finish", "", "hybrid|full-vids")
 	style := fs.String("style", "", "html-motion style vox|kurzgesagt|fern|3b1b|launch")
 	asJSON := fs.Bool("json", false, "JSON output")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *mode == "" || *project == "" {
-		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--allow-placeholder-audio] [--json]")
+		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--allow-placeholder-audio] [--json]")
 		return 2
 	}
 	resolvedProvider := ""
+	var browserOpt aivideo.BrowserOptions
 	if strings.TrimSpace(*provider) != "" {
 		p, perr := aivideo.ParseProvider(*provider)
 		if perr != nil {
@@ -830,6 +855,17 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 		if strings.TrimSpace(*engine) == "" {
 			*engine = "ai-video"
 		}
+	}
+	if resolvedProvider == "google-browser" {
+		opt, berr := aivideo.ResolveBrowserOptions(*browserApp, *browserTarget, *browserFinish)
+		if berr != nil {
+			fmt.Fprintln(stderr, berr)
+			return 2
+		}
+		browserOpt = opt
+	} else if strings.TrimSpace(*browserApp) != "" || strings.TrimSpace(*browserTarget) != "" || strings.TrimSpace(*browserFinish) != "" {
+		fmt.Fprintln(stderr, "--browser-app/--browser-target/--browser-finish require --provider google-browser")
+		return 2
 	}
 	store, err := openLedger()
 	if err != nil {
@@ -846,6 +882,7 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 		ReferenceAudio: *referenceAudio, AudioMode: *audioMode,
 		SourceURL: *sourceURL, AudioTitle: *audioTitle,
 		Engine: *engine, Style: *style, Provider: resolvedProvider,
+		BrowserApp: browserOpt.App, BrowserTarget: browserOpt.Target, BrowserFinish: browserOpt.Finish,
 	})
 	if err != nil {
 		fmt.Fprintln(stderr, err)

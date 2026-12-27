@@ -382,6 +382,9 @@ func TestInstallHarnessGrokbotAndMuseUntouched(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(grok, "skills", "google-video-studio", "SKILL.md")); err != nil {
 		t.Fatal("google-video-studio missing from grokbot install")
 	}
+	if _, err := os.Stat(filepath.Join(grok, "skills", "browser-video-studio", "SKILL.md")); err != nil {
+		t.Fatal("browser-video-studio missing from grokbot install")
+	}
 	muse := filepath.Join(base, "muse")
 	code, out, errb = run(t, "install", "--target", "muse", "--dir", muse, "--pack", "creator")
 	if code != 0 {
@@ -392,6 +395,16 @@ func TestInstallHarnessGrokbotAndMuseUntouched(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "google-video-studio", "SKILL.md")); err == nil {
 		t.Fatal("muse install must skip grokbot-only google-video skill")
+	}
+	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "browser-video-studio", "SKILL.md")); err != nil {
+		t.Fatal("muse install must include muse-eligible browser-video-studio")
+	}
+	agents, err := os.ReadFile(filepath.Join(muse, "AGENTS.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(agents) != 1527 {
+		t.Fatalf("AGENTS.md %d B, want 1527", len(agents))
 	}
 }
 
@@ -425,8 +438,33 @@ func TestAIVideoProviderParsingAndCostClasses(t *testing.T) {
 	if code == 0 {
 		t.Fatal("invalid provider must fail")
 	}
-	if !strings.Contains(errb, "google-omni") || !strings.Contains(errb, "google-flow-free") {
+	if !strings.Contains(errb, "google-omni") || !strings.Contains(errb, "google-flow-free") || !strings.Contains(errb, "google-browser") {
 		t.Fatalf("invalid provider error missing options: %s %s", out, errb)
+	}
+	code, out, errb = run(t, "start", "--setup", "text", "--menu", "1A", "--provider", "google-browser", "--browser-app", "google-vids", "--browser-target", "vm", "--browser-finish", "hybrid", "--json")
+	if code != 0 {
+		t.Fatalf("start google-browser: %s %s", out, errb)
+	}
+	if err := json.Unmarshal([]byte(out), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload["provider"] != "google-browser" || payload["cost_class"] != "Gratis Kuota Harian/Promo (Browser)" {
+		t.Fatalf("google-browser payload=%s", out)
+	}
+	if payload["browser_app"] != "google-vids" || payload["browser_target"] != "vm" || payload["browser_finish"] != "hybrid" {
+		t.Fatalf("browser options payload=%s", out)
+	}
+	code, out, errb = run(t, "start", "--setup", "text", "--provider", "google-browser", "--browser-app", "google-flow", "--browser-finish", "full-vids", "--json")
+	if code == 0 {
+		t.Fatal("full-vids with google-flow must fail")
+	}
+	code, out, errb = run(t, "start", "--setup", "text", "--provider", "elevenlabs", "--browser-app", "google-flow", "--json")
+	if code == 0 {
+		t.Fatal("browser flags without google-browser must fail")
+	}
+	code, out, errb = run(t, "start", "--setup", "text", "--provider", "google-flow-free", "--json")
+	if code != 0 {
+		t.Fatalf("backward compatible google-flow-free: %s %s", out, errb)
 	}
 	code, _, errb = run(t, "render", "--mode", "ugc", "--project", t.TempDir(), "--provider", "not-a-provider")
 	if code == 0 {
