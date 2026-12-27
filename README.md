@@ -1,6 +1,6 @@
 # SSRAM7A
 
-Unified multi-harness creator, trend, and agentic studio. Phase 2 migrates Agikit-Wonder skills into four Domain Packs, upgrades the offline BM25 router, adds Antigravity multi-profile sync, and installs MCP binaries on demand.
+Unified multi-harness creator, trend, and agentic studio. Phase 3 ports TrendRadar into the Go core: viral formulas, SQLite trend ledger, `/riset` → `/buat` handoff, and an isolated optional ML worker.
 
 Targets: Muse, Antigravity, Claude Code, Cursor, Codex, OpenCode, Gemini CLI.
 
@@ -33,7 +33,7 @@ ssram update
 | `creator` | 24 | SSRAM commands, UGC/komik/clip/remake, video, writing, office |
 | `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
 | `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz |
-| `trend` | 4 | TrendRadar modes and sosmed drafts |
+| `trend` | 4 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |
 
 Every `SKILL.md` is `<= 24,000 B`. Muse-eligible creator skills stay `< 6,144 B` with compact YAML frontmatter.
 
@@ -52,7 +52,7 @@ The same verbs work in the terminal and in Muse chat.
 | :--- | :--- | :--- |
 | `start` | `/mulai` | Step 0 + 2-level menu + Improve Presets |
 | `make` | `/buat <ugc\|komik\|kartun\|remake\|clip\|sosmed>` | Creator modes via `engines/studio/` (`kartun` is the Phase 5 scaffold) |
-| `trend` | `/riset <tren\|bedah\|ide>` | Phase 4 TrendRadar interface |
+| `trend` | `/riset <tren\|bedah\|ide>` | TrendRadar `6A`/`6B`/`6C` in the Go core |
 | `check` | `/cek` | Go doctor, Muse budgets, catalog integrity, no-binaries, pstack gate, studio verification |
 | `ship` | `/kirim` | Export / deliver / backup |
 | `update` | `/update` | Pull, rebuild, re-sync |
@@ -75,7 +75,7 @@ Then the numbered menu:
 3. Kartun 2D / 2.5D Studio — `3A` Stickman FK-rig, `3B` Storytime/Sketsa, `3C` Motion Infographic, `3D` 2.5D Showcase
 4. Remake Video Viral — `4A` Bedah Formula, `4B` Ganti Karakter/Niche, `4C` Upgrade Sinematik, `4D` Dari Top Tren
 5. Clipper — `5A` Auto-Cari Hook, `5B` Potong + Audio 3-Layer, `5C` Highlight/Montage
-6. Riset Tren & Sosmed — `6A` Tren Hari Ini, `6B` Bedah F01-F12, `6C` Ide & Jadwal
+6. Riset Tren & Sosmed — `6A` Tren Hari Ini, `6B` Bedah F01-F12 + K01-K05, `6C` Ide & Jadwal
 
 Improve Presets (defaults): Kontrol `Auto`, Intensitas `Brutal`, Transisi `Panel Halus`, Pacing `Adem & Kebaca (2.0-3.5s)`, Audio `3-Layer Lengkap`. Pre-render always shows script + shotlist; approve with `gas`.
 
@@ -132,6 +132,33 @@ ssram pstack start --run demo --harness muse
 ssram pstack advance --run demo --evidence "plan written"
 ```
 
+## Riset tren (`/riset` 6A / 6B / 6C)
+
+Canonical formulas live in `registry/formulas.json` (F01–F12 viral recipes + K01–K05 findings). The Go core owns the SQLite WAL + FTS5 trend ledger, deterministic bedah matcher, idea handoff, and `net/http` dashboard. Heavy ML never loads in `ssram`.
+
+```bash
+ssram trend today --niche tech --limit 10 --json     # 6A
+ssram trend bedah "Rahasia edit video viral dalam 3 detik"   # 6B, 0 ML deps
+ssram trend bedah ./clip.mp4 --deep-ml               # optional workers/bedah-ml
+ssram trend ide --niche tech --formula F04 --mode 1 --handoff --json   # 6C
+ssram make ugc --from-trend <handoff_id>
+ssram trend serve --addr :8787
+```
+
+`ssram trend serve` exposes `/`, `/api/health`, `/api/trends`, `/api/formulas`, `/api/bedah`, `/api/ide`, and `/api/handoffs`. `--from-trend` pre-fills topic, hook formula, preset, and shot brief for `/buat` modes `1–5`.
+
+Live fetch is optional. If the public TrendRadar board is unreachable, `ssram trend today` uses the seeded offline store. Set `SSRAM_TREND_OFFLINE=1` to skip the network.
+
+### Isolated ML worker
+
+`workers/bedah-ml/` holds the optional torch / demucs / whisper / librosa / OpenCV / ONNX / yt-dlp / edge-tts pipeline behind a JSON stdin/stdout contract. Probe without installing anything:
+
+```bash
+python3 workers/bedah-ml/worker.py --probe
+```
+
+Setup notes: `workers/bedah-ml/README.md`. If `--deep-ml` is passed and the venv is missing, `ssram` returns a clear install hint and still prints the Go formula match.
+
 ## Studio engine
 
 `engines/studio/` is the wrapped [Muse7-Agensi](https://github.com/fahmi0812/Muse7-Agensi) `main` tree. Existing studio tests stay runnable:
@@ -149,10 +176,10 @@ Studio tests keep the Muse7 layout. A thin `cli/` shim lets `python3 -m cli.muse
 | :--- | :--- |
 | **1** | Go core, 6 commands, Step 0 + menu, ledger, pstack, BM25 router, harness installer, Muse7 wrap |
 | **2** | Agikit-Wonder skill migration, full-catalog BM25 router, Antigravity multi-profile sync, on-demand SHA256 MCP install |
-| **3** | Richer `make` pipelines and improve-preset application inside studio renders |
-| **4** | TrendRadar integration behind `ssram trend` |
+| **3** | TrendRadar Go core: formulas F01–F12 + K01–K05, `/riset` 6A/6B/6C, `--from-trend` handoff, isolated `workers/bedah-ml` |
+| **4** | Richer `make` pipelines and improve-preset application inside studio renders |
 | **5** | Kartun 2D / 2.5D studio (`3A`–`3D`) |
 
 ## Data directory
 
-Default `$SSRAM_DATA_DIR` is `~/.ssram`. SQLite WAL + FTS5 ledger: `$SSRAM_DATA_DIR/ssram.db`. MCP binaries: `$SSRAM_DATA_DIR/bin/`.
+Default `$SSRAM_DATA_DIR` is `~/.ssram`. SQLite WAL + FTS5 ledger: `$SSRAM_DATA_DIR/ssram.db` (includes `trend_items`, `trend_bedah`, `trend_ideas`, `trend_handoffs`). MCP binaries: `$SSRAM_DATA_DIR/bin/`.

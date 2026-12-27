@@ -34,6 +34,16 @@ func TestNoBinariesCommitted(t *testing.T) {
 	}
 }
 
+func TestFormulasRegistry(t *testing.T) {
+	rep := CheckFormulas(root(t))
+	if !rep.OK {
+		t.Fatalf("formulas issues: %v", rep.Issues)
+	}
+	if rep.Formulas != 12 || rep.Findings != 5 {
+		t.Fatalf("formulas=%d findings=%d", rep.Formulas, rep.Findings)
+	}
+}
+
 func TestNoBinariesDetectsELF(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "codebase-memory-mcp")
