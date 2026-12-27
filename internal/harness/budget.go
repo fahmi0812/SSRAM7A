@@ -59,6 +59,42 @@ func frontmatterBytes(raw string) (int, error) {
 	return len([]byte(parts[1])), nil
 }
 
+// SourceBudget measures compiled AGENTS.md and muse-eligible skill frontmatter from the repo.
+func SourceBudget(root string) BudgetReport {
+	rep := BudgetReport{OK: true}
+	rep.AgentsBytes = len([]byte(MuseAgents()))
+	cat, err := loadCatalog(root)
+	if err != nil {
+		rep.OK = false
+		rep.Issues = append(rep.Issues, err.Error())
+		return rep
+	}
+	for _, s := range cat.Skills {
+		if !s.MuseEligible {
+			continue
+		}
+		body, err := readSkill(root, s)
+		if err != nil {
+			rep.OK = false
+			rep.Issues = append(rep.Issues, err.Error())
+			continue
+		}
+		n, err := frontmatterBytes(body)
+		if err != nil {
+			rep.OK = false
+			rep.Issues = append(rep.Issues, s.ID+": "+err.Error())
+			continue
+		}
+		rep.SkillCount++
+		rep.FrontmatterBytes += n
+	}
+	if rep.AgentsBytes > 1550 {
+		rep.OK = false
+		rep.Issues = append(rep.Issues, fmt.Sprintf("AGENTS.md is %d B (limit 1550 B)", rep.AgentsBytes))
+	}
+	return rep
+}
+
 // ValidateMuseDir enforces Muse budgets on an install directory.
 func ValidateMuseDir(dir string) BudgetReport {
 	b := DefaultMuseBudget()

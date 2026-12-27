@@ -28,18 +28,19 @@ type HealthReport struct {
 
 // Options for kartun preview/render.
 type Options struct {
-	Submode    string
-	Prompt     string
-	Improve    string
-	Intensity  string
-	Transition string
-	Pacing     string
-	Audio      string
-	Preview    bool
-	Render     bool
-	OutDir     string
-	FromTrend  string
-	Timeline   string
+	Submode     string
+	Prompt      string
+	Improve     string
+	Intensity   string
+	Transition  string
+	Pacing      string
+	Audio       string
+	VisualLayer string
+	Preview     bool
+	Render      bool
+	OutDir      string
+	FromTrend   string
+	Timeline    string
 }
 
 func WorkerDir(root string) string {
@@ -177,6 +178,7 @@ func improveArgs(opt Options) []string {
 		"--transition", first(opt.Transition, "Panel Halus"),
 		"--pacing", first(opt.Pacing, "Adem & Kebaca (2.0-3.5s)"),
 		"--audio", first(opt.Audio, "3-Layer Lengkap"),
+		"--visual-layer", first(opt.VisualLayer, "Standard"),
 	}
 }
 

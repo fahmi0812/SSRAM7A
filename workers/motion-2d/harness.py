@@ -272,8 +272,21 @@ def gate5(timeline: dict, out_dir: Path, wav_path: Path) -> dict:
     }
 
 
+def maybe_ply2d_stack(timeline: dict, out_dir: Path) -> dict | None:
+    if not timeline.get("ply2d"):
+        return None
+    from ply2d_bridge import convert
+
+    dest = out_dir / "ply2d"
+    payload = convert(None, dest, demo=True, frames=8, span=360.0)
+    if payload.get("angles"):
+        timeline["ply2d_angles"] = payload["angles"]
+    return payload
+
+
 def run_harness(timeline: dict, out_dir: Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
+    ply2d_payload = maybe_ply2d_stack(timeline, out_dir)
     (out_dir / "timeline.json").write_text(json.dumps(timeline, indent=2), encoding="utf-8")
     write_html_timeline(timeline, out_dir / "timeline.html")
     wav_path = out_dir / "bed.wav"
@@ -299,6 +312,18 @@ def run_harness(timeline: dict, out_dir: Path) -> dict:
     extra = {}
     if timeline.get("mode") == "3D":
         extra["blender_handoff"] = blender_handoff_stub(timeline)
+    if ply2d_payload is not None:
+        extra["ply2d"] = {
+            "ok": bool(ply2d_payload.get("ok")),
+            "engine": ply2d_payload.get("engine"),
+            "format": ply2d_payload.get("format"),
+            "strip": ply2d_payload.get("strip"),
+            "frames": ply2d_payload.get("frames"),
+            "angles": ply2d_payload.get("angles"),
+            "monotonic": ply2d_payload.get("monotonic"),
+        }
+        if not ply2d_payload.get("ok"):
+            return _report(timeline, gates, out_dir, ok=False, extra=extra)
     return _report(timeline, gates, out_dir, ok=all(g["ok"] for g in gates), extra=extra)
 
 
@@ -364,6 +389,7 @@ def main(argv=None) -> int:
     parser.add_argument("--transition", default="Panel Halus")
     parser.add_argument("--pacing", default="Adem & Kebaca (2.0-3.5s)")
     parser.add_argument("--audio", default="3-Layer Lengkap")
+    parser.add_argument("--visual-layer", default="Standard")
     args = parser.parse_args(argv)
 
     if args.health:
@@ -377,6 +403,7 @@ def main(argv=None) -> int:
         "transition": args.transition,
         "pacing": args.pacing,
         "audio": args.audio,
+        "visual_layer": args.visual_layer,
     }
 
     if args.preview:

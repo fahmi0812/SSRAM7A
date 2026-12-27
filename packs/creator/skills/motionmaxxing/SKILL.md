@@ -1,6 +1,6 @@
 ---
 name: motionmaxxing
-description: Direct and build professional motion-graphics films (launch videos, product promos, feature reveals, brand stings, kinetic-type pieces, social ads, CTAs) that read as made by a...
+description: Motion-graphics films, launch promos, kinetic type.
 ---
 
 # motionmaxxing

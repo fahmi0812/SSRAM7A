@@ -186,6 +186,7 @@ def lint_timeline(timeline: dict, viewport: tuple[int, int] | None = None) -> di
         issues.append(_issue("schema", "invalid viewport"))
 
     known_props = prop_ids()
+    known_props.update({"ply2d_vehicle", "ply2d_building", "ply2d_product", "ply2d_prop"})
     beats = _beats(timeline)
     if not beats:
         issues.append(_issue("schema", "timeline has no beats"))
@@ -299,6 +300,26 @@ def lint_timeline(timeline: dict, viewport: tuple[int, int] | None = None) -> di
         issues.extend(_lint_beat_poses(beat, bid, dur))
 
     issues.extend(_lint_scene_pose_progression(timeline))
+    angles = timeline.get("ply2d_angles") or timeline.get("turntable_angles")
+    if isinstance(angles, list) and len(angles) >= 2:
+        try:
+            nums = [float(a) for a in angles]
+        except (TypeError, ValueError):
+            issues.append(_issue("MOTION-01", "ply2d turntable angles must be numeric"))
+            nums = []
+        if nums:
+            direction = 0
+            for i in range(1, len(nums)):
+                delta = nums[i] - nums[i - 1]
+                if abs(delta) < 1e-9:
+                    issues.append(_issue("MOTION-02", "ply2d turntable angle stalled"))
+                    break
+                step = 1 if delta > 0 else -1
+                if direction == 0:
+                    direction = step
+                elif step != direction:
+                    issues.append(_issue("MOTION-01", "ply2d ping-pong/rewind rotation"))
+                    break
 
     return {
         "ok": len(issues) == 0,

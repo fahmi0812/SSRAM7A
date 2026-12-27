@@ -63,6 +63,43 @@ func TestMuseFailClosed(t *testing.T) {
 	}
 }
 
+func TestCreativeRunBrainGates(t *testing.T) {
+	e := engine(t)
+	if err := e.Store.RegisterCreativeRun("c1", "ugc"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Start("c1", "muse"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Advance("c1", "plan notes"); err == nil {
+		t.Fatal("creative plan without default_avoided must fail BRAIN-01")
+	}
+	if _, err := e.AdvanceWithMove("c1", "plan notes", CreativeMoveInput{
+		DefaultAvoided: "generic",
+		MoveSummary:    "open on the cracked case at the warung counter",
+		OpeningHook:    "Lihat retak di case ini dulu.",
+	}); err == nil {
+		t.Fatal("vague default_avoided must fail")
+	}
+	if _, err := e.AdvanceWithMove("c1", "plan notes", CreativeMoveInput{
+		DefaultAvoided: "the first safe product demo opener",
+		MoveSummary:    "open on the cracked case at the warung counter",
+		OpeningHook:    "Lihat retak di case ini dulu.",
+		Reason:         "the crack is the only specific defect on this unit",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Advance("c1", "build notes with the warung counter shot"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Advance("c1", "critic: no slop, crack stays in frame"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Verify("c1", "verified receipt and brain gates"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestMultiModelRoles(t *testing.T) {
 	roles := MultiModelRoles("cursor")
 	if len(roles) != 4 {

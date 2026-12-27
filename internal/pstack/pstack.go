@@ -4,8 +4,18 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/fahmi0812/SSRAM7A/internal/brain"
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
 )
+
+// CreativeMoveInput is the BRAIN-01/02 payload recorded at plan.
+type CreativeMoveInput struct {
+	DefaultAvoided string
+	MoveSummary    string
+	OpeningHook    string
+	Reason         string
+	Mode           string
+}
 
 // Phases is the mandatory Persistence Ultrathink order.
 var Phases = []string{"plan", "build", "critic", "verify"}
@@ -87,8 +97,67 @@ func (e *Engine) Status(runID string) (ledger.Checkpoint, error) {
 	return e.Store.LoadCheckpoint(runID)
 }
 
+func (e *Engine) creativeMode(runID string) string {
+	if e == nil || e.Store == nil {
+		return ""
+	}
+	mode, _ := e.Store.CreativeRunMode(runID)
+	return mode
+}
+
+func (e *Engine) enforcePlanBrain(runID string, in CreativeMoveInput) error {
+	mode := e.creativeMode(runID)
+	if mode == "" {
+		return nil
+	}
+	if in.Mode == "" {
+		in.Mode = mode
+	}
+	res := brain.ValidateCreativeMove(e.Store, in.DefaultAvoided, in.MoveSummary, in.OpeningHook, in.MoveSummary)
+	if !res.OK {
+		return fmt.Errorf("%s: %s", res.Gate, strings.Join(res.Issues, "; "))
+	}
+	_, err := e.Store.SaveCreativeMove(ledger.CreativeMove{
+		Mode: in.Mode, DefaultAvoided: in.DefaultAvoided, MoveSummary: in.MoveSummary,
+		OpeningHook: in.OpeningHook, Reason: in.Reason, RunID: runID,
+	})
+	return err
+}
+
+func (e *Engine) enforceCriticBrain(runID, evidence string) error {
+	if e.creativeMode(runID) == "" {
+		return nil
+	}
+	move, err := e.Store.LatestCreativeMoveForRun(runID)
+	if err != nil {
+		return fmt.Errorf("BRAIN-01: creative run missing recorded default_avoided + creative_move")
+	}
+	text := brain.CheckText(evidence)
+	if !text.OK {
+		return fmt.Errorf("%s: %s", text.Gate, strings.Join(text.Issues, "; "))
+	}
+	avoided := brain.CheckDefaultAvoided(move.DefaultAvoided)
+	if !avoided.OK {
+		return fmt.Errorf("%s: %s", avoided.Gate, strings.Join(avoided.Issues, "; "))
+	}
+	summary := brain.CheckMoveSummary(move.MoveSummary)
+	if !summary.OK {
+		return fmt.Errorf("%s: %s", summary.Gate, strings.Join(summary.Issues, "; "))
+	}
+	rep := brain.CheckRepetitionExcept(e.Store, move.OpeningHook, move.MoveSummary, runID)
+	if !rep.OK {
+		return fmt.Errorf("%s: %s", rep.Gate, strings.Join(rep.Issues, "; "))
+	}
+	return nil
+}
+
 // Advance moves exactly one phase forward. Skipping is rejected.
 func (e *Engine) Advance(runID, evidence string) (ledger.Checkpoint, error) {
+	return e.AdvanceWithMove(runID, evidence, CreativeMoveInput{})
+}
+
+// AdvanceWithMove records BRAIN gates for creative runs at plan, then critic.
+func (e *Engine) AdvanceWithMove(runID, evidence string, in CreativeMoveInput) (ledger.Checkpoint, error) {
 	c, err := e.Store.LoadCheckpoint(runID)
 	if err != nil {
 		return c, err
@@ -98,6 +167,16 @@ func (e *Engine) Advance(runID, evidence string) (ledger.Checkpoint, error) {
 	}
 	if strings.TrimSpace(evidence) == "" {
 		return c, fmt.Errorf("advance requires evidence")
+	}
+	if c.Phase == "plan" {
+		if err := e.enforcePlanBrain(runID, in); err != nil {
+			return c, err
+		}
+	}
+	if c.Phase == "critic" {
+		if err := e.enforceCriticBrain(runID, evidence); err != nil {
+			return c, err
+		}
 	}
 	nxt := nextPhase(c.Phase)
 	if nxt == "" {
@@ -136,6 +215,9 @@ func (e *Engine) Verify(runID, evidence string) (ledger.Checkpoint, error) {
 	}
 	if strings.TrimSpace(evidence) == "" {
 		return c, fmt.Errorf("fail-closed: DONE requires verification evidence")
+	}
+	if err := e.enforceCriticBrain(runID, evidence); err != nil {
+		return c, err
 	}
 	c.Status = "DONE"
 	c.Evidence = evidence

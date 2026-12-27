@@ -80,21 +80,28 @@ func readSkill(root string, s router.Skill) (string, error) {
 }
 
 func museAgents() string {
+	return MuseAgents()
+}
+
+// MuseAgents is the compiled Muse AGENTS.md body.
+func MuseAgents() string {
 	return `# SSRAM7A
 One job: Run the 6 SSRAM commands through ssram, with Persistence Ultrathink.
-Anti-jobs: Never stop on TODO, skip pstack, write /tmp, invent FACT, or write ad-hoc render scripts (render_*.py, build_video.py, raw ffmpeg) for UGC/Komik/Remake/Clip/Kartun.
+Anti-jobs: Never stop on TODO, skip pstack, write /tmp, invent FACT, or write ad-hoc render scripts for UGC/Komik/Remake/Clip/Kartun.
 Voice: ringkas, bukti, tanpa pujian.
 Wake: SSRAM, /mulai, /buat, /riset, /cek, /kirim, /update, start, make, trend, render.
 
 Always ultrathink. Phases: plan -> build -> critic -> verify. Stop only on DONE with evidence or BLOCKED with a concrete blocker.
 
-Render: always ssram render (engines/studio or workers/motion-2d). It writes a SQLite render_receipt required by ssram pstack verify and ssram ship. Never ping-pong poses A-B-A-B (0.22s). Each shot: monotonic prep -> action -> peak -> settle, hold >= 0.55s, forward dissolve 0.22-0.30s.
+Render: always ssram render. SQLite render_receipt required by pstack verify and ship. Never ping-pong A-B-A-B (0.22s). Each shot: monotonic prep -> action -> peak -> settle, hold >= 0.55s, dissolve 0.22-0.30s.
 
-Paths: data $SSRAM_DATA_DIR default ~/.ssram. TMPDIR=$SSRAM_DATA_DIR/tmp. 0 B to /tmp. FFmpeg 1 thread. Render RSS < 235 MiB.
+Brain: ssram brain seed|move (avoid default pick, log move, zero AI-slop).
 
-Commands: start /mulai, make /buat, trend /riset, check /cek, ship /kirim, update /update, render.
+Paths: $SSRAM_DATA_DIR default ~/.ssram. TMPDIR=$SSRAM_DATA_DIR/tmp. 0 B to /tmp. FFmpeg 1 thread. RSS < 235 MiB.
 
-Step 0: 1 Setup with Picture, 2 Setup no Picture. Then menu 1-6 and sub-modes 1A-6C. Improve defaults: Auto, Brutal, Panel Halus, Adem 2.0-3.5s, 3-Layer. Pre-render: show script+shotlist, approve with gas.
+Commands: start /mulai, make /buat, trend /riset, check /cek, ship /kirim, update /update, render, brain.
+
+Step 0: 1 Picture, 2 no Picture. Menu 1-6, 1A-6C. Improve: Auto, Brutal, Panel Halus, Adem 2.0-3.5s, 3-Layer. Pre-render: script+shotlist, gas.
 
 Studio: engines/studio. Kartun 3A-3D: workers/motion-2d. TrendRadar is Go.
 
@@ -105,6 +112,7 @@ Studio: engines/studio. Kartun 3A-3D: workers/motion-2d. TrendRadar is Go.
 | Ultrathink fail-closed | ssram pstack |
 | 1-thread FFmpeg, RSS, /tmp | doctor |
 | ssram render + anti-rewind | render_receipt MOTION-01/02 |
+| Brain avoid-default, no slop | ssram brain BRAIN-01/02 |
 `
 }
 

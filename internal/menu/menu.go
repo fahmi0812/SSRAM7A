@@ -34,25 +34,25 @@ var Catalog = []TopMode{
 	{1, "UGC & Iklan Produk", []SubMode{
 		{"1A", "Review/Demo"},
 		{"1B", "Problem-Solusi"},
-		{"1C", "Storytelling/Founder"},
+		{"1C", "Storytelling/Founder + 360 product turntable"},
 		{"1D", "Battle A vs B"},
 		{"1E", "Wild/Eksperimental"},
 	}},
 	{2, "Komik Bergerak & Bersuara", []SubMode{
 		{"2A", "Pilot Episode Baru 8-12 shot"},
 		{"2B", "Lanjut Episode"},
-		{"2C", "Action/Battle"},
+		{"2C", "Action/Battle + mecha/vehicle props"},
 		{"2D", "Slice-of-Life/Komedi/Emosional"},
 		{"2E", "Trailer/Teaser"},
 	}},
 	{3, "Kartun 2D / 2.5D Studio", []SubMode{
 		{"3A", "Stickman Explainer FK-rig"},
 		{"3B", "Storytime/Sketsa 2D"},
-		{"3C", "Motion Infographic"},
-		{"3D", "2.5D Showcase addon"},
+		{"3C", "Motion Infographic + ply2d/Visualize layer"},
+		{"3D", "2.5D Showcase addon + ply2d sprite-stack"},
 	}},
 	{4, "Remake Video Viral", []SubMode{
-		{"4A", "Bedah Formula -> Remake"},
+		{"4A", "Bedah Formula -> Remake + visual PR/diff explainer"},
 		{"4B", "Ganti Karakter/Niche"},
 		{"4C", "Upgrade Sinematik"},
 		{"4D", "Dari Top Tren"},
@@ -65,7 +65,7 @@ var Catalog = []TopMode{
 	{6, "Riset Tren & Sosmed", []SubMode{
 		{"6A", "Tarik Tren Hari Ini"},
 		{"6B", "Bedah Video Viral F01-F12"},
-		{"6C", "Ide & Jadwal Konten -> Menu 1-5"},
+		{"6C", "Ide & Jadwal Konten -> Menu 1-5 + interactive explainer"},
 	}},
 }
 
@@ -83,6 +83,7 @@ var ImprovePresets = []ImprovePreset{
 	{Key: "transition_style", Label: "Transisi", Default: "Panel Halus", Options: []string{"Panel Halus", "Dissolve", "Impact Cepat"}},
 	{Key: "pacing_style", Label: "Pacing", Default: "Adem & Kebaca (2.0-3.5s)", Options: []string{"Adem & Kebaca (2.0-3.5s)", "Seimbang", "Cepat"}},
 	{Key: "audio_mode", Label: "Audio", Default: "3-Layer Lengkap", Options: []string{"3-Layer Lengkap", "Voice + Ambience", "Polos"}},
+	{Key: "visual_layer", Label: "Visual Layer", Default: "Standard", Options: []string{"Standard", "2.5D Sprite-Stack (ply2d)", "Interactive Cutaway (Visualize)"}},
 }
 
 // AllCodes returns every 2-level menu code.
@@ -163,6 +164,14 @@ func NormalizeImprove(key, raw string) string {
 			return "voice_ambience"
 		}
 		return "3layer"
+	case "visual_layer":
+		if strings.Contains(s, "ply2d") || strings.Contains(s, "sprite") || strings.Contains(s, "2.5") {
+			return "ply2d"
+		}
+		if strings.Contains(s, "visualize") || strings.Contains(s, "cutaway") || strings.Contains(s, "interactive") {
+			return "visualize"
+		}
+		return "standard"
 	}
 	return s
 }
@@ -222,6 +231,17 @@ func RenderText(setup string, previewDir string) string {
 
 // PreRenderSummary is the always-on script + shotlist gate.
 func PreRenderSummary(code, prompt string) string {
+	if _, _, ok := Lookup(code); !ok {
+		return "Pre-render: pilih kode menu 1A-6C dulu.\nKetik gas untuk lanjut setelah ringkasan tampil."
+	}
+	if prompt == "" {
+		prompt = "(prompt belum diisi — pakai default mode)"
+	}
+	return PreRenderSummaryBrain(code, prompt, "", "")
+}
+
+// PreRenderSummaryBrain surfaces Default avoided + Fresh angle before gas.
+func PreRenderSummaryBrain(code, prompt, avoided, angle string) string {
 	top, sub, ok := Lookup(code)
 	if !ok {
 		return "Pre-render: pilih kode menu 1A-6C dulu.\nKetik gas untuk lanjut setelah ringkasan tampil."
@@ -229,6 +249,21 @@ func PreRenderSummary(code, prompt string) string {
 	if prompt == "" {
 		prompt = "(prompt belum diisi — pakai default mode)"
 	}
-	return fmt.Sprintf("Pre-render check\nMode: %s %s / %s\nPrompt: %s\nShotlist/angle: hook 0-3s, bukti, payoff; 9:16; improve defaults aktif.\nKetik gas untuk 1-step approval.\n",
-		sub.Code, top.Title, sub.Title, prompt)
+	if avoided == "" {
+		avoided = "the first generic hook any creator would open with"
+	}
+	if angle == "" {
+		angle = "(roll ssram brain seed before gas)"
+	}
+	extra := ""
+	switch {
+	case strings.HasPrefix(sub.Code, "6"):
+		extra = "Skill: visualize-explainer for interactive /riset diagrams.\n"
+	case strings.HasPrefix(sub.Code, "4"):
+		extra = "Skill: visualize-explainer Visual PR/Diff mode (codebase).\n"
+	case sub.Code == "3D" || sub.Code == "3C" || sub.Code == "2C" || sub.Code == "1C":
+		extra = "Visual layer: Standard / 2.5D Sprite-Stack (ply2d) / Interactive Cutaway (Visualize).\n"
+	}
+	return fmt.Sprintf("Pre-render check\nMode: %s %s / %s\nPrompt: %s\nDefault avoided: %s\nFresh angle/seed: %s\nShotlist/angle: hook 0-3s, bukti, payoff; 9:16; improve defaults aktif.\n%sKetik gas untuk 1-step approval.\n",
+		sub.Code, top.Title, sub.Title, prompt, avoided, angle, extra)
 }

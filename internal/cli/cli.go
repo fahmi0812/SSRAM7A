@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/fahmi0812/SSRAM7A/internal/brain"
 	"github.com/fahmi0812/SSRAM7A/internal/guard"
 	"github.com/fahmi0812/SSRAM7A/internal/harness"
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
@@ -71,6 +72,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdMotion(rest, stdout, stderr)
 	case "render":
 		return cmdRender(rest, stdout, stderr)
+	case "brain":
+		return cmdBrain(rest, stdout, stderr)
 	case "help":
 		printHelp(stdout)
 		return 0
@@ -96,7 +99,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "mcp", "motion", "render", "help":
+	case "install", "route", "pstack", "mcp", "motion", "render", "brain", "help":
 		return s, rest
 	}
 	return "", rest
@@ -118,6 +121,7 @@ Commands:
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
   render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--allow-placeholder-audio] [--json]
+  brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
 `)
 }
 
@@ -139,6 +143,7 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 	trans := fs.String("transisi", "Panel Halus", "transition")
 	pacing := fs.String("pacing", "Adem & Kebaca (2.0-3.5s)", "pacing")
 	audio := fs.String("audio", "3-Layer Lengkap", "audio")
+	visual := fs.String("visual-layer", "Standard", "Standard|ply2d|Visualize")
 	prompt := fs.String("prompt", "", "run prompt")
 	gas := fs.Bool("gas", false, "1-step pre-render approval")
 	asJSON := fs.Bool("json", false, "JSON output")
@@ -184,6 +189,7 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 		TransitionStyle:    menu.NormalizeImprove("transition_style", *trans),
 		PacingStyle:        menu.NormalizeImprove("pacing_style", *pacing),
 		AudioMode:          menu.NormalizeImprove("audio_mode", *audio),
+		VisualLayer:        menu.NormalizeImprove("visual_layer", *visual),
 	}
 	if err := store.SavePrefs(prefs); err != nil {
 		fmt.Fprintln(stderr, err)
@@ -196,17 +202,21 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	text := menu.RenderText(setupMode, previewDir)
-	summary := menu.PreRenderSummary(menuCode, *prompt)
+	avoided, angle, _ := brain.PreRenderLines(store, *prompt, "start-"+menuCode)
+	summary := menu.PreRenderSummaryBrain(menuCode, *prompt, avoided, angle)
+	_ = store.RegisterCreativeRun("start-"+menuCode, menu.MakeModeFor(menuCode))
 	approved := *gas || strings.EqualFold(strings.TrimSpace(*prompt), "gas")
 	if *gas {
 		approved = true
 	}
 	payload := map[string]any{
-		"setup_mode": setupMode,
-		"menu":       menuCode,
-		"prefs":      prefs,
-		"approved":   approved,
-		"previews":   previewDir,
+		"setup_mode":      setupMode,
+		"menu":            menuCode,
+		"prefs":           prefs,
+		"approved":        approved,
+		"previews":        previewDir,
+		"default_avoided": avoided,
+		"fresh_angle":     angle,
 	}
 	_ = store.RecordRun("start", menuCode, fmt.Sprintf("%v", payload))
 	if *asJSON {
@@ -279,6 +289,12 @@ func cmdMake(args []string, stdout, stderr io.Writer) int {
 			continue
 		case strings.HasPrefix(a, "--audio="):
 			kartunOpt.Audio = strings.TrimPrefix(a, "--audio=")
+			continue
+		case a == "--visual-layer":
+			_ = take(&kartunOpt.VisualLayer)
+			continue
+		case strings.HasPrefix(a, "--visual-layer="):
+			kartunOpt.VisualLayer = strings.TrimPrefix(a, "--visual-layer=")
 			continue
 		case a == "--preview-only":
 			kartunOpt.Preview = true
@@ -369,6 +385,19 @@ func cmdMake(args []string, stdout, stderr io.Writer) int {
 			mode = handoff.Mode
 		}
 	}
+	storeMake, err := openLedger()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	avoided, angle, seed := brain.PreRenderLines(storeMake, prompt, "make-"+mode)
+	_ = storeMake.RegisterCreativeRun("make-"+mode, mode)
+	if kartunOpt.VisualLayer == "" {
+		if prefs, perr := storeMake.LoadPrefs(); perr == nil {
+			kartunOpt.VisualLayer = prefs.VisualLayer
+		}
+	}
+	_ = storeMake.Close()
 	if mode == "kartun" {
 		kartunOpt.Prompt = prompt
 		if handoff != nil {
@@ -385,9 +414,13 @@ func cmdMake(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}
+		payload["default_avoided"] = avoided
+		payload["fresh_angle"] = angle
+		payload["brain_seed"] = seed
 		_ = encodeJSON(stdout, payload)
 		return code
 	}
+	fmt.Fprintf(stdout, "Default avoided: %s\nFresh angle/seed: %s\nKetik gas setelah ringkasan.\n", avoided, angle)
 	out, code, err := studio.Make(mode, prompt, nil)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -408,7 +441,7 @@ func cmdTrend(args []string, stdout, stderr io.Writer) int {
 		rest = args[1:]
 	}
 	switch mode {
-	case "tren", "trend", "hari", "today", "6a":
+	case "tren", "trend", "hari", "today", "6a", "fetch":
 		mode = "today"
 	case "bedah", "formula", "6b":
 		mode = "bedah"
@@ -579,6 +612,17 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 		_ = store.Close()
 	}
 
+	srcBudget := harness.SourceBudget(root)
+	report["agents_bytes"] = srcBudget.AgentsBytes
+	report["frontmatter_bytes"] = srcBudget.FrontmatterBytes
+	report["agents_headroom"] = 1600 - srcBudget.AgentsBytes
+	if srcBudget.AgentsBytes > 1550 {
+		fail("agents_bytes", fmt.Errorf("AGENTS.md is %d B (need <= 1550)", srcBudget.AgentsBytes))
+	}
+	if 1600-srcBudget.AgentsBytes < 50 {
+		fail("agents_headroom", fmt.Errorf("AGENTS.md headroom %d B < 50", 1600-srcBudget.AgentsBytes))
+	}
+
 	if !studio.Available() {
 		fail("studio", fmt.Errorf("engines/studio missing"))
 	} else {
@@ -742,6 +786,23 @@ func cmdUpdate(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	fmt.Fprintf(stdout, "rebuilt %s\n", bin)
+	store, err := openLedger()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	defer store.Close()
+	eng, err := trend.Open(root, store)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	rep, err := eng.RefreshBrain()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	fmt.Fprintf(stdout, "brain refresh live_atoms=%v pruned=%v\n", rep["live_atoms"], rep["pruned"])
 	return 0
 }
 
@@ -981,6 +1042,29 @@ func cmdMotion(args []string, stdout, stderr io.Writer) int {
 	}
 }
 
+func cmdBrain(args []string, stdout, stderr io.Writer) int {
+	store, err := openLedger()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	defer store.Close()
+	if len(args) > 0 && strings.EqualFold(args[0], "refresh") {
+		eng, err := trend.Open(paths.Root(), store)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		rep, err := eng.RefreshBrain()
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		return encodeJSON(stdout, rep)
+	}
+	return brain.CLI(store, args, stdout, stderr)
+}
+
 func cmdPstack(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprintln(stderr, "usage: ssram pstack <status|start|advance|verify|block>")
@@ -993,6 +1077,10 @@ func cmdPstack(args []string, stdout, stderr io.Writer) int {
 	evidence := fs.String("evidence", "", "evidence")
 	output := fs.String("output", "", "rendered mp4 requiring a matching render_receipt")
 	requireReceipt := fs.Bool("require-receipt", false, "fail closed unless a valid render_receipt exists")
+	avoided := fs.String("default-avoided", "", "BRAIN-01 default pick that was avoided")
+	move := fs.String("move", "", "BRAIN-01 creative move summary")
+	opening := fs.String("opening", "", "opening hook")
+	reason := fs.String("reason", "", "why this move fits")
 	if err := fs.Parse(args[1:]); err != nil {
 		return 2
 	}
@@ -1025,7 +1113,9 @@ func cmdPstack(args []string, stdout, stderr io.Writer) int {
 			return 0
 		}
 	case "advance":
-		cp, err = eng.Advance(*runID, *evidence)
+		cp, err = eng.AdvanceWithMove(*runID, *evidence, pstack.CreativeMoveInput{
+			DefaultAvoided: *avoided, MoveSummary: *move, OpeningHook: *opening, Reason: *reason,
+		})
 	case "verify":
 		if render.RequiresReceipt(store, *runID, *output, *requireReceipt) {
 			if err := render.VerifyReceipt(store, *output, *runID); err != nil {
