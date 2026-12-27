@@ -50,6 +50,27 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 			if !strings.Contains(string(raw), "ssram route") || !strings.Contains(string(raw), "planner") {
 				t.Fatalf("antigravity AGENTS.md missing route/pstack: %s", raw)
 			}
+		} else if target == "grokbot" {
+			if _, err := os.Stat(filepath.Join(dir, "grokbot.json")); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "engines.json")); err != nil {
+				t.Fatal(err)
+			}
+			raw, err := os.ReadFile(filepath.Join(dir, "AGENTS.md"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			body := string(raw)
+			if !strings.Contains(body, "ssram route") || !strings.Contains(body, "html-motion") || !strings.Contains(body, "Pakai Kredit ElevenLabs") {
+				t.Fatalf("grokbot AGENTS.md missing engines/route: %s", raw)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "skills", "elevenlabs-creative-ssram", "SKILL.md")); err != nil {
+				t.Fatal("grokbot missing elevenlabs-creative-ssram")
+			}
+			if _, err := os.Stat(filepath.Join(dir, "skills", "html-motion-studio", "SKILL.md")); err != nil {
+				t.Fatal("grokbot missing html-motion-studio")
+			}
 		} else {
 			if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); err != nil {
 				t.Fatal(err)
@@ -164,6 +185,39 @@ func TestMuseSourceBudgetsAndFrontmatter(t *testing.T) {
 	}
 	if over > 0 && (4800-rep.FrontmatterBytes) < 500 {
 		t.Fatalf("muse frontmatter over 140 B on %d skills and aggregate headroom %d < 500", over, 4800-rep.FrontmatterBytes)
+	}
+}
+
+func TestGrokbotInstallDoesNotAffectMuseBudget(t *testing.T) {
+	r := root(t)
+	base := t.TempDir()
+	grok := filepath.Join(base, "grokbot")
+	muse := filepath.Join(base, "muse")
+	if err := Install(Options{Root: r, Target: "grokbot", Pack: "creator", Dir: grok}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Install(Options{Root: r, Target: "muse", Pack: "creator", Dir: muse}); err != nil {
+		t.Fatal(err)
+	}
+	rep := ValidateMuseDir(muse)
+	if !rep.OK {
+		t.Fatalf("muse budget after grokbot install: %+v", rep)
+	}
+	if rep.AgentsBytes > 1527 {
+		t.Fatalf("AGENTS.md %d > 1527", rep.AgentsBytes)
+	}
+	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "elevenlabs-creative-ssram", "SKILL.md")); err == nil {
+		t.Fatal("muse must not install grokbot-only elevenlabs skill")
+	}
+	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "html-motion-studio", "SKILL.md")); err == nil {
+		t.Fatal("muse must not install grokbot-only html-motion skill")
+	}
+	src := SourceBudget(r)
+	if src.AgentsBytes > 1527 {
+		t.Fatalf("source AGENTS.md %d", src.AgentsBytes)
+	}
+	if src.FrontmatterBytes > 2160 {
+		t.Fatalf("frontmatter %d", src.FrontmatterBytes)
 	}
 }
 

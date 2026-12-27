@@ -40,6 +40,8 @@ func defaultDir(target string) string {
 		return filepath.Join(home, ".opencode", "ssram7a")
 	case "gemini":
 		return filepath.Join(home, ".gemini", "ssram7a")
+	case "grokbot":
+		return filepath.Join(home, ".ssram", "harness", "grokbot")
 	}
 	return filepath.Join(home, ".ssram", "harness", target)
 }
@@ -130,9 +132,44 @@ func Install(opt Options) error {
 		return installMuse(opt, skills, logf)
 	case "antigravity":
 		return installAntigravity(opt, skills, logf)
+	case "grokbot":
+		return installGrokbot(opt, skills, logf)
 	default:
 		return installUniversal(opt, skills, logf)
 	}
+}
+
+func installGrokbot(opt Options, skills []router.Skill, logf func(string, ...any)) error {
+	if err := writeFile(filepath.Join(opt.Dir, "AGENTS.md"), grokbotRules(opt.Pack), opt.DryRun); err != nil {
+		return err
+	}
+	if err := writeFile(filepath.Join(opt.Dir, "grokbot.json"), grokbotConfig(opt.Pack), opt.DryRun); err != nil {
+		return err
+	}
+	roles, _ := json.MarshalIndent(pstack.MultiModelRoles("grokbot"), "", "  ")
+	if err := writeFile(filepath.Join(opt.Dir, "pstack.json"), string(roles)+"\n", opt.DryRun); err != nil {
+		return err
+	}
+	engines := `{
+  "engines": [
+    {"id": "ai-video", "cost": "Pakai Kredit ElevenLabs / Video Gen"},
+    {"id": "html-motion", "cost": "Gratis Lokal"},
+    {"id": "motion-2d", "cost": "Gratis Lokal"},
+    {"id": "photo-motion", "cost": "Gratis Lokal / Ultra-Ringan", "forced_default": false}
+  ]
+}
+`
+	if err := writeFile(filepath.Join(opt.Dir, "engines.json"), engines, opt.DryRun); err != nil {
+		return err
+	}
+	for _, s := range skills {
+		srcDir := filepath.Dir(filepath.Join(opt.Root, s.Path))
+		if err := copyTree(srcDir, filepath.Join(opt.Dir, "skills", s.ID), opt.DryRun); err != nil {
+			return err
+		}
+	}
+	logf("grokbot skills installed: %d\n", len(skills))
+	return nil
 }
 
 func installMuse(opt Options, skills []router.Skill, logf func(string, ...any)) error {

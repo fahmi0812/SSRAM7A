@@ -91,6 +91,12 @@ var ImprovePresets = []ImprovePreset{
 	{Key: "visual_layer", Label: "Visual Layer", Default: "Standard", Options: []string{"Standard", "2.5D Sprite-Stack (ply2d)", "Interactive Cutaway (Visualize)"}},
 	{Key: "camera_style", Label: "Camera", Default: "Standard", Options: []string{"Standard", "OneTake Continuous"}},
 	{Key: "visual_style", Label: "Visual Style", Default: "Clean Vector", Options: []string{"Clean Vector", "Hand-Drawn Whiteboard", "2.5D Sprite-Stack (ply2d)"}},
+	{Key: "engine", Label: "Engine", Default: "Pilih engine (grokbot: photo-motion optional)", Options: []string{
+		"ai-video (Pakai Kredit ElevenLabs / Video Gen)",
+		"html-motion (Gratis Lokal)",
+		"motion-2d (Gratis Lokal)",
+		"photo-motion (Gratis Lokal / Ultra-Ringan)",
+	}},
 }
 
 // AllCodes returns every 2-level menu code.
@@ -200,6 +206,20 @@ func NormalizeImprove(key, raw string) string {
 			return "ply2d"
 		}
 		return "clean_vector"
+	case "engine":
+		if strings.Contains(s, "ai-video") || strings.Contains(s, "elevenlabs") || strings.Contains(s, "video gen") {
+			return "ai-video"
+		}
+		if strings.Contains(s, "html-motion") || strings.Contains(s, "hyperframes") || strings.Contains(s, "vox") {
+			return "html-motion"
+		}
+		if strings.Contains(s, "motion-2d") || strings.Contains(s, "stickman") || strings.Contains(s, "kartun") {
+			return "motion-2d"
+		}
+		if strings.Contains(s, "photo-motion") || strings.Contains(s, "slideshow") || strings.Contains(s, "komik") {
+			return "photo-motion"
+		}
+		return "html-motion"
 	}
 	return s
 }
@@ -249,6 +269,11 @@ func RenderText(setup string, previewDir string) string {
 			}
 		}
 	}
+	b.WriteString("\nProduction engines\n")
+	b.WriteString("  1. ai-video     Pakai Kredit ElevenLabs / Video Gen — clips, templates, avatars, lip-sync, UGC\n")
+	b.WriteString("  2. html-motion  Gratis Lokal — HTML/CSS/GSAP/Canvas launch films + Vox/Kurzgesagt/Fern/3Blue1Brown\n")
+	b.WriteString("  3. motion-2d    Gratis Lokal — FK stickman, 31 expressions, onetake, whiteboard, ply2d\n")
+	b.WriteString("  4. photo-motion Gratis Lokal / Ultra-Ringan — still-pose / comic panels (optional, not grokbot default)\n")
 	b.WriteString("\nImprove Presets (defaults)\n")
 	for _, p := range ImprovePresets {
 		b.WriteString(fmt.Sprintf("  %s: %s  [%s]\n", p.Label, p.Default, strings.Join(p.Options, " / ")))

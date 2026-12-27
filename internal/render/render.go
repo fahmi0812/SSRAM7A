@@ -1,15 +1,18 @@
 package render
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
+	"github.com/fahmi0812/SSRAM7A/internal/htmlmotion"
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
 	"github.com/fahmi0812/SSRAM7A/internal/motion"
 	"github.com/fahmi0812/SSRAM7A/internal/paths"
@@ -37,6 +40,8 @@ type Options struct {
 	AudioMode             string
 	SourceURL             string
 	AudioTitle            string
+	Engine                string
+	Style                 string
 }
 
 func FileSHA256(path string) (string, error) {
@@ -97,30 +102,43 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 	out = absPath(out)
 	_ = os.MkdirAll(filepath.Dir(out), 0o755)
 
-	engine := "engines/studio"
+	engine := resolveEngine(opt.Engine, mode)
 	var payload map[string]any
 	var err error
-	if mode == "kartun" {
-		engine = "workers/motion-2d"
+	switch engine {
+	case "motion-2d":
 		payload, err = renderKartun(project, out)
-	} else if studioModes[mode] {
-		payload, err = studio.RenderProject(mode, project, out, studio.RenderAudio{
-			Audio:                 opt.Audio,
-			Ambience:              opt.Ambience,
-			BGM:                   opt.BGM,
-			Subtitles:             opt.Subtitles,
-			AllowPlaceholderAudio: opt.AllowPlaceholderAudio,
-			WordTimings:           opt.WordTimings,
-			TightenVoice:          opt.TightenVoice,
-			ProceduralBGM:         opt.ProceduralBGM,
-			BGMBPM:                opt.BGMBPM,
-			ReferenceAudio:        opt.ReferenceAudio,
-			AudioMode:             opt.AudioMode,
-			SourceURL:             opt.SourceURL,
-			AudioTitle:            opt.AudioTitle,
-		})
-	} else {
-		return nil, fmt.Errorf("unknown render mode %q", mode)
+	case "html-motion":
+		payload, err = renderHTMLMotion(project, out, opt)
+	case "ai-video":
+		payload, err = renderAIVideo(project, out, opt)
+	case "photo-motion":
+		if mode == "kartun" {
+			payload, err = renderKartun(project, out)
+			engine = "motion-2d"
+		} else if studioModes[mode] {
+			payload, err = studio.RenderProject(mode, project, out, studio.RenderAudio{
+				Audio:                 opt.Audio,
+				Ambience:              opt.Ambience,
+				BGM:                   opt.BGM,
+				Subtitles:             opt.Subtitles,
+				AllowPlaceholderAudio: opt.AllowPlaceholderAudio,
+				WordTimings:           opt.WordTimings,
+				TightenVoice:          opt.TightenVoice,
+				ProceduralBGM:         opt.ProceduralBGM,
+				BGMBPM:                opt.BGMBPM,
+				ReferenceAudio:        opt.ReferenceAudio,
+				AudioMode:             opt.AudioMode,
+				SourceURL:             opt.SourceURL,
+				AudioTitle:            opt.AudioTitle,
+				Engine:                engine,
+				Style:                 opt.Style,
+			})
+		} else {
+			return nil, fmt.Errorf("unknown render mode %q", mode)
+		}
+	default:
+		return nil, fmt.Errorf("unknown engine %q (use ai-video|html-motion|motion-2d|photo-motion)", engine)
 	}
 	if err != nil {
 		return nil, err
@@ -178,6 +196,245 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 	payload["receipt"] = rec
 	payload["receipt_written"] = true
 	return payload, nil
+}
+
+func resolveEngine(engine, mode string) string {
+	e := strings.ToLower(strings.TrimSpace(engine))
+	switch e {
+	case "ai-video", "html-motion", "motion-2d", "photo-motion":
+		return e
+	}
+	if strings.EqualFold(mode, "kartun") {
+		return "motion-2d"
+	}
+	return "photo-motion"
+}
+
+func audioReady(opt Options, project string) bool {
+	if opt.AllowPlaceholderAudio {
+		return true
+	}
+	if strings.TrimSpace(opt.Audio) != "" || strings.TrimSpace(opt.ReferenceAudio) != "" {
+		return true
+	}
+	for _, name := range []string{"mix.wav", "master.wav", "audio.wav", "dialogue.wav"} {
+		if _, err := os.Stat(filepath.Join(project, name)); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+func findProjectAudio(opt Options, project string) string {
+	if strings.TrimSpace(opt.Audio) != "" {
+		return absPath(opt.Audio)
+	}
+	for _, name := range []string{"mix.wav", "master.wav", "audio.wav", "dialogue.wav"} {
+		p := filepath.Join(project, name)
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	return ""
+}
+
+func failClosedAudio() map[string]any {
+	return map[string]any{
+		"ok":             false,
+		"video_qa_ok":    false,
+		"anti_rewind_ok": false,
+		"errors":         []string{"no real audio track provided (pass --audio; use --allow-placeholder-audio only for visual-only tests)"},
+		"audio_mode":     "",
+	}
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(dst, in, 0o644)
+}
+
+func renderHTMLMotion(project, out string, opt Options) (map[string]any, error) {
+	if !audioReady(opt, project) {
+		return failClosedAudio(), nil
+	}
+	style := strings.TrimSpace(opt.Style)
+	if style == "" {
+		style = "launch"
+	}
+	audio := findProjectAudio(opt, project)
+	work := filepath.Join(project, "html-motion-work")
+	_ = os.MkdirAll(work, 0o755)
+	rendered, err := htmlmotion.Render(style, "html-motion render", work, audio, opt.AllowPlaceholderAudio && audio == "")
+	if err != nil {
+		return nil, err
+	}
+	src := findMP4(rendered, work)
+	if src == "" {
+		if v, ok := rendered["output_path"].(string); ok {
+			src = v
+		}
+	}
+	if src == "" {
+		return map[string]any{
+			"ok":             false,
+			"video_qa_ok":    false,
+			"anti_rewind_ok": false,
+			"render":         rendered,
+			"errors":         []string{"html-motion produced no mp4"},
+		}, nil
+	}
+	if absPath(src) != absPath(out) {
+		if err := copyFile(src, out); err != nil {
+			return nil, err
+		}
+	}
+	qa, err := studio.QAVideo(out)
+	if err != nil {
+		return nil, err
+	}
+	ok := asBool(rendered["ok"]) && asBool(qa["ok"])
+	audioMode, _ := rendered["audio_mode"].(string)
+	if audioMode == "" && audio != "" {
+		audioMode = "master_audio"
+	}
+	return map[string]any{
+		"ok":             ok,
+		"video_qa_ok":    asBool(qa["video_qa_ok"]) || asBool(qa["ok"]),
+		"anti_rewind_ok": asBool(qa["anti_rewind_ok"]),
+		"render":         rendered,
+		"video_qa":       qa,
+		"audio_mode":     audioMode,
+		"output_path":    out,
+		"style":          style,
+	}, nil
+}
+
+func renderAIVideo(project, out string, opt Options) (map[string]any, error) {
+	if !audioReady(opt, project) {
+		return failClosedAudio(), nil
+	}
+	clip := findAIClip(project)
+	if clip == "" {
+		return map[string]any{
+			"ok":             false,
+			"video_qa_ok":    false,
+			"anti_rewind_ok": false,
+			"errors":         []string{"ai-video requires generated clips in project/clips or ai_video.mp4; Pakai Kredit ElevenLabs / Video Gen"},
+			"cost":           "Pakai Kredit ElevenLabs / Video Gen",
+		}, nil
+	}
+	audio := findProjectAudio(opt, project)
+	if audio == "" && opt.AllowPlaceholderAudio {
+		// visual-only tests still need an audio stream for QA
+		tone := filepath.Join(paths.DataDir(), "tmp", "ai-video-placeholder.wav")
+		if err := writePlaceholderTone(tone, 3.0); err != nil {
+			return nil, err
+		}
+		audio = tone
+	}
+	if audio == "" {
+		return failClosedAudio(), nil
+	}
+	if err := muxCopy(clip, audio, out); err != nil {
+		return nil, err
+	}
+	qa, err := studio.QAVideo(out)
+	if err != nil {
+		return nil, err
+	}
+	audioMode := "master_audio"
+	if opt.AllowPlaceholderAudio && findProjectAudio(opt, project) == "" {
+		audioMode = "placeholder_audio"
+	}
+	ok := asBool(qa["ok"])
+	return map[string]any{
+		"ok":             ok,
+		"video_qa_ok":    asBool(qa["video_qa_ok"]) || asBool(qa["ok"]),
+		"anti_rewind_ok": asBool(qa["anti_rewind_ok"]),
+		"video_qa":       qa,
+		"audio_mode":     audioMode,
+		"output_path":    out,
+		"source_clip":    clip,
+		"cost":           "Pakai Kredit ElevenLabs / Video Gen",
+	}, nil
+}
+
+func findAIClip(project string) string {
+	for _, name := range []string{"ai_video.mp4", "clip.mp4", "render.mp4"} {
+		p := filepath.Join(project, name)
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	clips := filepath.Join(project, "clips")
+	entries, err := os.ReadDir(clips)
+	if err != nil {
+		return ""
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		if strings.HasSuffix(strings.ToLower(e.Name()), ".mp4") {
+			return filepath.Join(clips, e.Name())
+		}
+	}
+	return ""
+}
+
+func muxCopy(video, audio, out string) error {
+	_ = os.MkdirAll(filepath.Dir(out), 0o755)
+	cmd := exec.Command("ffmpeg",
+		"-nostdin", "-y", "-hide_banner", "-loglevel", "error",
+		"-threads", "1",
+		"-i", video, "-i", audio,
+		"-c:v", "copy", "-c:a", "aac", "-af", "loudnorm=I=-22:TP=-2.0:LRA=11", "-shortest",
+		"-movflags", "+faststart",
+		"-threads", "1",
+		out,
+	)
+	tmp := filepath.Join(paths.DataDir(), "tmp")
+	_ = os.MkdirAll(tmp, 0o755)
+	cmd.Env = append(os.Environ(), "TMPDIR="+tmp, "TMP="+tmp, "TEMP="+tmp, "SSRAM_DATA_DIR="+paths.DataDir())
+	var buf bytes.Buffer
+	cmd.Stdout = &buf
+	cmd.Stderr = &buf
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("ai-video mux: %v (%s)", err, buf.String())
+	}
+	return nil
+}
+
+func writePlaceholderTone(path string, seconds float64) error {
+	_ = os.MkdirAll(filepath.Dir(path), 0o755)
+	cmd := exec.Command("python3", "-c", `
+import math, struct, sys, wave
+path, seconds = sys.argv[1], float(sys.argv[2])
+rate = 44100
+n = max(1, int(rate * seconds))
+with wave.open(path, "w") as wf:
+    wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(rate)
+    frames = bytearray()
+    for i in range(n):
+        t = i / float(rate)
+        sample = 0.38 * math.sin(2 * math.pi * 196 * t)
+        val = int(max(-0.95, min(0.95, sample)) * 32767)
+        frames.extend(struct.pack("<hh", val, val))
+    wf.writeframes(bytes(frames))
+`, path, fmt.Sprintf("%.3f", seconds))
+	tmp := filepath.Join(paths.DataDir(), "tmp")
+	cmd.Env = append(os.Environ(), "TMPDIR="+tmp, "TMP="+tmp, "TEMP="+tmp)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("placeholder tone: %v (%s)", err, out)
+	}
+	return nil
 }
 
 func findMP4(payload map[string]any, outDir string) string {
@@ -325,7 +582,7 @@ func RequiresReceipt(store *ledger.Store, runID, output string, requireFlag bool
 		return true
 	}
 	switch strings.ToLower(mode) {
-	case "komik", "ugc", "remake", "clip", "kartun":
+	case "komik", "ugc", "remake", "clip", "kartun", "html-motion", "ai-video", "motion-2d", "photo-motion":
 		return true
 	}
 	return false

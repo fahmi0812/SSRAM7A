@@ -2,7 +2,7 @@
 
 Unified multi-harness creator, trend, and agentic studio. Phase 4 ships the 2D / 2.5D Animation Studio (`workers/motion-2d/`) and wires Menu `3A–3D` (`/buat kartun`) end-to-end.
 
-Targets: Muse, Antigravity, Claude Code, Cursor, Codex, OpenCode, Gemini CLI.
+Targets: Muse, Antigravity, Claude Code, Cursor, Codex, OpenCode, Gemini CLI, Grok Bot.
 
 ## Install / update
 
@@ -58,11 +58,11 @@ Creator renders must go through `ssram render`. `ssram pstack verify --output <m
 
 ## Domain Packs
 
-`registry/catalog.json` is the single skill index. **102** unique skills:
+`registry/catalog.json` is the single skill index. **104** unique skills:
 
 | Pack | Skills | Scope |
 | :--- | ---: | :--- |
-| `creator` | 26 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d |
+| `creator` | 28 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative |
 | `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
 | `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz, kartun 3A–3D |
 | `trend` | 4 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |
@@ -95,8 +95,9 @@ Improve Presets (defaults): Kontrol `Auto`, Intensitas `Brutal`, Transisi `Panel
 ## Multi-harness install matrix
 
 ```bash
-ssram install --target <muse|antigravity|claude|cursor|codex|opencode|gemini|all> \
+ssram install --target <muse|antigravity|claude|cursor|codex|opencode|gemini|grokbot|all> \
   --pack <creator|dev|3d|trend|full> [--dir <path>] [--profiles-dir <path>] [--dry-run]
+ssram install --harness grokbot --target <tempdir>
 ```
 
 | Target | Layout | Guardrails |
@@ -104,6 +105,7 @@ ssram install --target <muse|antigravity|claude|cursor|codex|opencode|gemini|all
 | `muse` | `AGENTS.md`, `IDENTITY.md`, `custom-skills/` | `AGENTS.md <= 1600 B`, `IDENTITY.md <= 450 B`, combined config `< 4096 B`, `SKILL.md < 6144 B`, frontmatter `< 4800 B`, `assets/ < 450 KB`, 1-thread FFmpeg, zero `/tmp` writes, Persistence Ultrathink |
 | `antigravity` | plugin + pack-filtered skills | `SKILL.md <= 24 KB`, pstack config, `ssram route` hook, multi-profile hardlink sync |
 | `claude` `cursor` `codex` `opencode` `gemini` | lean `AGENTS.md` + skills | Points at `ssram route` and pstack roles |
+| `grokbot` | full-box `AGENTS.md`, `grokbot.json`, `engines.json`, all pack skills | No Muse 1600 B / 235 MiB envelope. Unlocks `ai-video`, `html-motion`, `motion-2d`, `photo-motion`, ElevenLabs Creative MCP, brain + remake audio |
 
 ### Antigravity multi-profile sync
 
@@ -173,6 +175,26 @@ ssram motion props
 
 Renders keep `TMPDIR=$SSRAM_DATA_DIR/tmp`, 1-thread FFmpeg, peak RSS `< 235 MiB`, and never use `zoompan`.
 
+## Production engines
+
+```bash
+ssram start --setup text --engine html-motion --json
+ssram render --engine html-motion --mode ugc --project ./html-motion --audio ./mix.wav --style vox --json
+ssram render --engine motion-2d --mode kartun --project ./kartun --json
+ssram render --engine photo-motion --mode komik --project ./komik --audio ./mix.wav --json
+ssram render --engine ai-video --mode ugc --project ./ai-video --audio ./mix.wav --json
+python3 workers/html-motion/render_html_motion.py --preflight
+```
+
+| Engine | Cost | Path |
+| :--- | :--- | :--- |
+| `ai-video` | Pakai Kredit ElevenLabs / Video Gen | Creative Flows / Templates / `GenerateVideo` |
+| `html-motion` | Gratis Lokal | `workers/html-motion/` HTML/CSS/Canvas -> FFmpeg |
+| `motion-2d` | Gratis Lokal | `workers/motion-2d/` FK stickman, onetake, whiteboard, ply2d |
+| `photo-motion` | Gratis Lokal / Ultra-Ringan | `engines/studio/` still-pose / comic panels; optional on grokbot |
+
+`ssram render` records the engine on SQLite `render_receipts`. Grok Bot-only skills `elevenlabs-creative-ssram` and `html-motion-studio` are `muse_eligible: false`.
+
 ## Studio engine
 
 `engines/studio/` is the wrapped [Muse7-Agensi](https://github.com/fahmi0812/Muse7-Agensi) `main` tree.
@@ -192,6 +214,7 @@ python3 -m unittest discover -s workers/motion-2d/tests -q
 | **3** | TrendRadar Go API + formulas F01–F12 / K01–K05, `/riset` → `/buat` handoff, isolated `workers/bedah-ml` |
 | **4** | Motion-2D Studio `3A–3D`: FK rig, viseme lip-sync, 32 props, 5-gate harness, `ssram make kartun` |
 | **5** | Brain (`internal/brain`), `visualize-explainer`, `ply2d-sprite-stack` |
+| **6** | Grok Bot harness, 4 production engines, `workers/html-motion`, ElevenLabs Creative skills |
 
 ## Data directory
 

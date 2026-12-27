@@ -22,6 +22,11 @@ workers/motion-2d/**/frames/
 workers/motion-2d/**/*.mp4
 workers/motion-2d/**/*.wav
 workers/motion-2d/**/contact_sheet.png
+workers/html-motion/.venv/
+workers/html-motion/**/frames/
+workers/html-motion/**/*.mp4
+workers/html-motion/**/*.wav
+workers/html-motion/**/html/
 
 # Runtime data
 data/

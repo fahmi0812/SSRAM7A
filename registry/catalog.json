@@ -23,7 +23,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-start/SKILL.md",
@@ -54,7 +55,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-make/SKILL.md",
@@ -83,7 +85,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-trend/SKILL.md",
@@ -111,7 +114,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-check/SKILL.md",
@@ -139,7 +143,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-ship/SKILL.md",
@@ -166,7 +171,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-update/SKILL.md",
@@ -195,7 +201,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/ugc-review/SKILL.md",
@@ -224,7 +231,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/komik-pilot/SKILL.md",
@@ -253,7 +261,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/remake-formula/SKILL.md",
@@ -282,7 +291,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/clip-hook/SKILL.md",
@@ -309,7 +319,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/tdd-discipline/SKILL.md",
@@ -336,7 +347,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/systematic-debugging/SKILL.md",
@@ -362,7 +374,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/codebase-architecture/SKILL.md",
@@ -388,7 +401,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/code-review-rigor/SKILL.md",
@@ -416,7 +430,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/kartun-stickman/SKILL.md",
@@ -444,7 +459,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/kartun-storytime/SKILL.md",
@@ -471,7 +487,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/motion-infographic/SKILL.md",
@@ -499,7 +516,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/showcase-25d/SKILL.md",
@@ -527,7 +545,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/trend/skills/trend-today/SKILL.md",
@@ -556,7 +575,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/trend/skills/trend-bedah/SKILL.md",
@@ -584,7 +604,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/trend/skills/trend-ide/SKILL.md",
@@ -611,7 +632,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/trend/skills/sosmed-draft/SKILL.md",
@@ -648,7 +670,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/design-assets/SKILL.md",
@@ -685,7 +708,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/design-md/SKILL.md",
@@ -722,7 +746,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/emil-design-eng/SKILL.md",
@@ -759,7 +784,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/figcraft-snapshot/SKILL.md",
@@ -796,7 +822,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/ibelick-ui-skills/SKILL.md",
@@ -833,7 +860,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/impeccable/SKILL.md",
@@ -870,7 +898,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/loopdesign/SKILL.md",
@@ -907,7 +936,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/loopdesign-3d/SKILL.md",
@@ -944,7 +974,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/meta-astryx/SKILL.md",
@@ -971,7 +1002,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/taste-skill/SKILL.md",
@@ -1008,7 +1040,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/cad/SKILL.md",
@@ -1045,7 +1078,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/dfm/SKILL.md",
@@ -1082,7 +1116,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/dxf/SKILL.md",
@@ -1119,7 +1154,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/engineering-drawing/SKILL.md",
@@ -1156,7 +1192,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/solidcraft/SKILL.md",
@@ -1193,7 +1230,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/step-parts/SKILL.md",
@@ -1230,7 +1268,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/text-to-cad/SKILL.md",
@@ -1267,7 +1306,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/archify/SKILL.md",
@@ -1304,7 +1344,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/blast-radius/SKILL.md",
@@ -1341,7 +1382,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/docs-pack/SKILL.md",
@@ -1378,7 +1420,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/fast-anything/SKILL.md",
@@ -1415,7 +1458,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/improve-codebase-architecture/SKILL.md",
@@ -1452,7 +1496,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/owasp-security/SKILL.md",
@@ -1489,7 +1534,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/rust-anything/SKILL.md",
@@ -1526,7 +1572,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/stack-diagram/SKILL.md",
@@ -1563,7 +1610,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-2d/SKILL.md",
@@ -1600,7 +1648,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-3d-gameplay/SKILL.md",
@@ -1637,7 +1686,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-3d-rendering/SKILL.md",
@@ -1674,7 +1724,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-addons/SKILL.md",
@@ -1711,7 +1762,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-animation/SKILL.md",
@@ -1748,7 +1800,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-architecture/SKILL.md",
@@ -1785,7 +1838,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-audio/SKILL.md",
@@ -1822,7 +1876,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-core/SKILL.md",
@@ -1859,7 +1914,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-csharp/SKILL.md",
@@ -1896,7 +1952,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-editor-tooling/SKILL.md",
@@ -1933,7 +1990,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-export-ci/SKILL.md",
@@ -1970,7 +2028,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-game-feel/SKILL.md",
@@ -2007,7 +2066,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-gdscript/SKILL.md",
@@ -2044,7 +2104,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-input/SKILL.md",
@@ -2081,7 +2142,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-migration/SKILL.md",
@@ -2118,7 +2180,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-mobile-web/SKILL.md",
@@ -2155,7 +2218,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-modding-dlc/SKILL.md",
@@ -2192,7 +2256,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-narrative/SKILL.md",
@@ -2229,7 +2294,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-navigation-ai/SKILL.md",
@@ -2266,7 +2332,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-networking/SKILL.md",
@@ -2303,7 +2370,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-performance/SKILL.md",
@@ -2340,7 +2408,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-physics/SKILL.md",
@@ -2377,7 +2446,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-procedural/SKILL.md",
@@ -2414,7 +2484,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-shaders-vfx/SKILL.md",
@@ -2451,7 +2522,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-testing-debug/SKILL.md",
@@ -2488,7 +2560,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-ui/SKILL.md",
@@ -2525,7 +2598,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/godot-xr/SKILL.md",
@@ -2562,7 +2636,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/3dviz-pro-max/SKILL.md",
@@ -2599,7 +2674,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/blender-director/SKILL.md",
@@ -2633,7 +2709,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/blender-pro/SKILL.md",
@@ -2670,7 +2747,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/creator/skills/ffmpeg/SKILL.md",
@@ -2707,7 +2785,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/gsap-react/SKILL.md",
@@ -2744,7 +2823,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/3d/skills/gsap-timeline/SKILL.md",
@@ -2782,7 +2862,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/motionmaxxing/SKILL.md",
@@ -2815,7 +2896,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/remotion/SKILL.md",
@@ -2853,7 +2935,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/scroll-craft/SKILL.md",
@@ -2891,7 +2974,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/video-shotcraft/SKILL.md",
@@ -2929,7 +3013,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/course-slides/SKILL.md",
@@ -2967,7 +3052,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/diagram-design/SKILL.md",
@@ -3005,7 +3091,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/drawio-ai/SKILL.md",
@@ -3043,7 +3130,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/genoffice/SKILL.md",
@@ -3070,7 +3158,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/creator/skills/humanizer-en/SKILL.md",
@@ -3107,7 +3196,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/creator/skills/humanizer-id/SKILL.md",
@@ -3145,7 +3235,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/laporan-generator/SKILL.md",
@@ -3182,7 +3273,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/creator/skills/naskah-id/SKILL.md",
@@ -3220,7 +3312,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/thesis-advisor/SKILL.md",
@@ -3257,7 +3350,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/stealth-browser/SKILL.md",
@@ -3284,7 +3378,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/lumitome-high/SKILL.md",
@@ -3311,7 +3406,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/lumitome-low/SKILL.md",
@@ -3338,7 +3434,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/lumitome-medium/SKILL.md",
@@ -3365,7 +3462,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/lumitome-normal/SKILL.md",
@@ -3392,7 +3490,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/lumitome-status/SKILL.md",
@@ -3419,7 +3518,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": false,
       "path": "packs/dev/skills/lumitome-ultra/SKILL.md",
@@ -3454,7 +3554,8 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/visualize-explainer/SKILL.md",
@@ -3491,12 +3592,71 @@
         "cursor",
         "codex",
         "opencode",
-        "gemini"
+        "gemini",
+        "grokbot"
       ],
       "muse_eligible": true,
       "path": "packs/creator/skills/ply2d-sprite-stack/SKILL.md",
       "source_plugin": "danielwh2/ply2d",
       "bytes": 1242
+    },
+    {
+      "id": "elevenlabs-creative-ssram",
+      "pack": "creator",
+      "title": "ElevenLabs Creative SSRAM",
+      "description": "Grok Bot ElevenLabs Creative Studio + SSRAM render. Credit-transparent.",
+      "tags": [
+        "elevenlabs",
+        "grokbot",
+        "ai-video",
+        "creative",
+        "voice",
+        "music",
+        "sfx",
+        "ugc"
+      ],
+      "aliases": [
+        "elevenlabs",
+        "creative-studio",
+        "ai-video",
+        "grokbot"
+      ],
+      "harnesses": [
+        "grokbot"
+      ],
+      "muse_eligible": false,
+      "path": "packs/creator/skills/elevenlabs-creative-ssram/SKILL.md",
+      "source_plugin": "ssram7a-grokbot",
+      "bytes": 1768
+    },
+    {
+      "id": "html-motion-studio",
+      "pack": "creator",
+      "title": "HTML Motion Studio",
+      "description": "Grok Bot html-motion launch films and Vox/Kurzgesagt/Fern/3b1b explainers.",
+      "tags": [
+        "html-motion",
+        "hyperframes",
+        "vox",
+        "kurzgesagt",
+        "fern",
+        "3b1b",
+        "reanimate",
+        "launch"
+      ],
+      "aliases": [
+        "html-motion",
+        "hyperframes",
+        "reanimate",
+        "explainer"
+      ],
+      "harnesses": [
+        "grokbot"
+      ],
+      "muse_eligible": false,
+      "path": "packs/creator/skills/html-motion-studio/SKILL.md",
+      "source_plugin": "ssram7a-grokbot",
+      "bytes": 1573
     }
   ],
   "synonyms": {
@@ -3642,6 +3802,63 @@
         "antialgorithm",
         "anti-slop",
         "creative"
+      ],
+      "grokbot": [
+        "grok",
+        "bot",
+        "full-box",
+        "elevenlabs",
+        "html-motion"
+      ],
+      "elevenlabs": [
+        "creative",
+        "voice",
+        "music",
+        "sfx",
+        "ai-video",
+        "tts"
+      ],
+      "hyperframes": [
+        "html-motion",
+        "gsap",
+        "canvas",
+        "launch"
+      ],
+      "vox": [
+        "explainer",
+        "html-motion",
+        "data"
+      ],
+      "kurzgesagt": [
+        "explainer",
+        "html-motion",
+        "motion"
+      ],
+      "fern": [
+        "explainer",
+        "html-motion",
+        "essay"
+      ],
+      "3b1b": [
+        "3blue1brown",
+        "explainer",
+        "html-motion",
+        "math"
+      ],
+      "reanimate": [
+        "motion-curve",
+        "easing",
+        "html-motion",
+        "decompile"
+      ],
+      "html-motion": [
+        "hyperframes",
+        "vox",
+        "kurzgesagt",
+        "fern",
+        "3b1b",
+        "launch",
+        "reanimate"
       ]
     },
     "id": {
@@ -3747,6 +3964,27 @@
         "seed",
         "anti generik",
         "anti slop"
+      ],
+      "grokbot": [
+        "grok",
+        "bot",
+        "studio penuh"
+      ],
+      "elevenlabs": [
+        "suara",
+        "musik",
+        "efek",
+        "kredit"
+      ],
+      "html-motion": [
+        "gerak html",
+        "explainer",
+        "peluncuran"
+      ],
+      "reanimate": [
+        "kurva gerak",
+        "easing",
+        "decompile"
       ]
     }
   }

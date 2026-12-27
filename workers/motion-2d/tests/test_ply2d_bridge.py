@@ -18,12 +18,28 @@ from ply2d_bridge import (  # noqa: E402
 
 class Ply2dBridgeTests(unittest.TestCase):
     def setUp(self):
-        base = Path(os.environ.get("SSRAM_DATA_DIR") or (Path.home() / ".ssram"))
+        self._old_data = os.environ.get("SSRAM_DATA_DIR")
+        self._old_tmp = os.environ.get("TMPDIR")
+        env_base = os.environ.get("SSRAM_DATA_DIR")
+        if env_base and not str(Path(env_base).resolve()).startswith("/tmp"):
+            base = Path(env_base)
+        else:
+            base = Path.home() / ".ssram"
         base.mkdir(parents=True, exist_ok=True)
         self.data = Path(tempfile.mkdtemp(prefix="ply2d-", dir=str(base)))
         os.environ["SSRAM_DATA_DIR"] = str(self.data)
         os.environ["TMPDIR"] = str(self.data / "tmp")
         (self.data / "tmp").mkdir(parents=True, exist_ok=True)
+
+    def tearDown(self):
+        if self._old_data is None:
+            os.environ.pop("SSRAM_DATA_DIR", None)
+        else:
+            os.environ["SSRAM_DATA_DIR"] = self._old_data
+        if self._old_tmp is None:
+            os.environ.pop("TMPDIR", None)
+        else:
+            os.environ["TMPDIR"] = self._old_tmp
 
     def test_four_view_carve_strip_manifest_turntable(self):
         views = demo_views()

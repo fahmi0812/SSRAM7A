@@ -13,6 +13,7 @@ import (
 	"github.com/fahmi0812/SSRAM7A/internal/brain"
 	"github.com/fahmi0812/SSRAM7A/internal/guard"
 	"github.com/fahmi0812/SSRAM7A/internal/harness"
+	"github.com/fahmi0812/SSRAM7A/internal/htmlmotion"
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
 	"github.com/fahmi0812/SSRAM7A/internal/mcp"
 	"github.com/fahmi0812/SSRAM7A/internal/menu"
@@ -119,12 +120,12 @@ Commands:
   check   /cek       doctor + Muse budgets + pstack + studio
   ship    /kirim     export / deliver / backup
   update  /update    pull, rebuild, re-sync harnesses
-  install --target <muse|antigravity|claude|cursor|codex|opencode|gemini|all> --pack <creator|dev|3d|trend|full>
+  install --target|--harness <muse|antigravity|claude|cursor|codex|opencode|gemini|grokbot|all> --pack <creator|dev|3d|trend|full>
   route   "<query>" [--pack <pack>] [--harness <name>] [--top <k>] [--json]
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
-  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
+  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
   decompile <video> [--out <dir>] [--mode remake]
   fetch-ref <url|local_video> [--out <dir>]
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
@@ -153,6 +154,7 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 	visual := fs.String("visual-layer", "Standard", "Standard|ply2d|Visualize")
 	cameraStyle := fs.String("camera-style", "Standard", "Standard|OneTake Continuous")
 	visualStyle := fs.String("visual-style", "Clean Vector", "Clean Vector|Hand-Drawn Whiteboard|2.5D Sprite-Stack (ply2d)")
+	engine := fs.String("engine", "", "ai-video|html-motion|motion-2d|photo-motion")
 	prompt := fs.String("prompt", "", "run prompt")
 	gas := fs.Bool("gas", false, "1-step pre-render approval")
 	asJSON := fs.Bool("json", false, "JSON output")
@@ -229,6 +231,8 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 		"previews":        previewDir,
 		"default_avoided": avoided,
 		"fresh_angle":     angle,
+		"engine":          startEngine(*engine),
+		"engines":         []string{"ai-video", "html-motion", "motion-2d", "photo-motion"},
 	}
 	_ = store.RecordRun("start", menuCode, fmt.Sprintf("%v", payload))
 	if *asJSON {
@@ -694,6 +698,11 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 	if !motionRep.OK {
 		report["ok"] = false
 	}
+	htmlRep := htmlmotion.CheckHealth(root)
+	report["html_motion"] = htmlRep
+	if ok, _ := htmlRep["ok"].(bool); !ok {
+		report["ok"] = false
+	}
 
 	roles := pstack.MultiModelRoles("cursor")
 	report["pstack_roles"] = roles
@@ -757,12 +766,14 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	audioMode := fs.String("audio-mode", "", "reference_audio|sync_for_platform|original_3layer")
 	sourceURL := fs.String("source-url", "", "original viral source URL for sound_link.txt")
 	audioTitle := fs.String("audio-title", "", "viral audio title for sound_link.txt")
+	engine := fs.String("engine", "", "ai-video|html-motion|motion-2d|photo-motion")
+	style := fs.String("style", "", "html-motion style vox|kurzgesagt|fern|3b1b|launch")
 	asJSON := fs.Bool("json", false, "JSON output")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *mode == "" || *project == "" {
-		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--allow-placeholder-audio] [--json]")
+		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--allow-placeholder-audio] [--json]")
 		return 2
 	}
 	store, err := openLedger()
@@ -779,6 +790,7 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 		ProceduralBGM: *proceduralBGM, BGMBPM: *bgmBPM,
 		ReferenceAudio: *referenceAudio, AudioMode: *audioMode,
 		SourceURL: *sourceURL, AudioTitle: *audioTitle,
+		Engine: *engine, Style: *style,
 	})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -1005,7 +1017,8 @@ func cmdUpdate(args []string, stdout, stderr io.Writer) int {
 func cmdInstall(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("install", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	target := fs.String("target", "", "harness target")
+	target := fs.String("target", "", "harness target, or install dir when --harness is set")
+	harnessName := fs.String("harness", "", "harness target (alias of --target)")
 	pack := fs.String("pack", "creator", "pack")
 	dir := fs.String("dir", "", "install dir")
 	profiles := fs.String("profiles-dir", "", "antigravity profiles dir")
@@ -1013,15 +1026,16 @@ func cmdInstall(args []string, stdout, stderr io.Writer) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	if *target == "" {
-		fmt.Fprintln(stderr, "install requires --target")
+	resolvedTarget, resolvedDir := resolveInstallTarget(*harnessName, *target, *dir)
+	if resolvedTarget == "" {
+		fmt.Fprintln(stderr, "install requires --target or --harness")
 		return 2
 	}
 	err := harness.Install(harness.Options{
 		Root:        paths.Root(),
-		Target:      *target,
+		Target:      resolvedTarget,
 		Pack:        *pack,
-		Dir:         *dir,
+		Dir:         resolvedDir,
 		ProfilesDir: *profiles,
 		DryRun:      *dry,
 		Stdout:      stdout,
@@ -1031,6 +1045,32 @@ func cmdInstall(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+func startEngine(raw string) string {
+	if strings.TrimSpace(raw) == "" {
+		return ""
+	}
+	return menu.NormalizeImprove("engine", raw)
+}
+
+func resolveInstallTarget(harnessName, target, dir string) (string, string) {
+	h := strings.ToLower(strings.TrimSpace(harnessName))
+	t := strings.TrimSpace(target)
+	d := strings.TrimSpace(dir)
+	if h != "" {
+		if d == "" && t != "" && !harness.ValidTarget(strings.ToLower(t)) {
+			d = t
+		}
+		return h, d
+	}
+	if t == "" {
+		return "", d
+	}
+	if harness.ValidTarget(strings.ToLower(t)) {
+		return strings.ToLower(t), d
+	}
+	return "", d
 }
 
 func splitFlags(args []string) (flags []string, rest []string) {

@@ -64,6 +64,39 @@ func TestImprovePresetsIncludeCameraAndVisualStyle(t *testing.T) {
 	}
 }
 
+func TestProductionEnginesMenu(t *testing.T) {
+	found := false
+	for _, p := range ImprovePresets {
+		if p.Key == "engine" {
+			found = true
+			if len(p.Options) != 4 {
+				t.Fatalf("want 4 engines, got %v", p.Options)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("missing engine preset")
+	}
+	if NormalizeImprove("engine", "ai-video (Pakai Kredit ElevenLabs / Video Gen)") != "ai-video" {
+		t.Fatal("ai-video normalize")
+	}
+	if NormalizeImprove("engine", "html-motion (Gratis Lokal)") != "html-motion" {
+		t.Fatal("html-motion normalize")
+	}
+	if NormalizeImprove("engine", "motion-2d (Gratis Lokal)") != "motion-2d" {
+		t.Fatal("motion-2d normalize")
+	}
+	if NormalizeImprove("engine", "photo-motion (Gratis Lokal / Ultra-Ringan)") != "photo-motion" {
+		t.Fatal("photo-motion normalize")
+	}
+	text := RenderText("text", "")
+	for _, want := range []string{"ai-video", "html-motion", "motion-2d", "photo-motion", "Pakai Kredit ElevenLabs", "Gratis Lokal"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("menu missing %s\n%s", want, text)
+		}
+	}
+}
+
 func TestRemakeAudioPreset(t *testing.T) {
 	found := false
 	for _, p := range ImprovePresets {
