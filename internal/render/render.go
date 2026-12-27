@@ -33,6 +33,10 @@ type Options struct {
 	TightenVoice          bool
 	ProceduralBGM         string
 	BGMBPM                int
+	ReferenceAudio        string
+	AudioMode             string
+	SourceURL             string
+	AudioTitle            string
 }
 
 func FileSHA256(path string) (string, error) {
@@ -110,6 +114,10 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 			TightenVoice:          opt.TightenVoice,
 			ProceduralBGM:         opt.ProceduralBGM,
 			BGMBPM:                opt.BGMBPM,
+			ReferenceAudio:        opt.ReferenceAudio,
+			AudioMode:             opt.AudioMode,
+			SourceURL:             opt.SourceURL,
+			AudioTitle:            opt.AudioTitle,
 		})
 	} else {
 		return nil, fmt.Errorf("unknown render mode %q", mode)

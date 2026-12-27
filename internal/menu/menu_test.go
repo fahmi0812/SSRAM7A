@@ -63,3 +63,36 @@ func TestImprovePresetsIncludeCameraAndVisualStyle(t *testing.T) {
 		t.Fatal(text)
 	}
 }
+
+func TestRemakeAudioPreset(t *testing.T) {
+	found := false
+	for _, p := range ImprovePresets {
+		if p.Key != "remake_audio" {
+			continue
+		}
+		found = true
+		if len(p.Options) != 3 {
+			t.Fatalf("want 3 remake audio options, got %v", p.Options)
+		}
+	}
+	if !found {
+		t.Fatal("missing remake_audio preset")
+	}
+	if NormalizeImprove("remake_audio", "Pakai Sound Viral Referensi (reference_audio)") != "reference_audio" {
+		t.Fatal("reference_audio normalize")
+	}
+	if NormalizeImprove("remake_audio", "Sinkron Beat + Use Audio IG/TikTok (sync_for_platform)") != "sync_for_platform" {
+		t.Fatal("sync_for_platform normalize")
+	}
+	if NormalizeImprove("remake_audio", "Audio Baru 3-Layer Original (original_3layer)") != "original_3layer" {
+		t.Fatal("original_3layer normalize")
+	}
+	text := RenderText("text", "")
+	if !strings.Contains(text, "Pakai Sound Viral Referensi") || !strings.Contains(text, "sync_for_platform") {
+		t.Fatal(text)
+	}
+	summary := PreRenderSummary("4A", "remake viral")
+	if !strings.Contains(summary, "reference_audio") || !strings.Contains(summary, "original_3layer") {
+		t.Fatal(summary)
+	}
+}

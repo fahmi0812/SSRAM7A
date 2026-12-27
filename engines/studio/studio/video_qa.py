@@ -338,6 +338,7 @@ def evaluate_video_qa(
     contact_sheet_path: Optional[Path] = None,
     require_audio: bool = True,
     silent_ok: bool = False,
+    allow_muted_audio: bool = False,
     allow_letterbox: bool = False,
     produce_meta: Optional[Dict[str, Any]] = None,
     check_anti_rewind: bool = True,
@@ -363,6 +364,18 @@ def evaluate_video_qa(
             require_audio=bool(require_audio),
         )
         out = _normalize_report(qa)
+        if allow_muted_audio:
+            kept = []
+            for err in out.get("errors") or []:
+                low = str(err).lower()
+                if "silent or unreadable" in low or ("loudness" in low and "outside" in low):
+                    continue
+                kept.append(err)
+            out["errors"] = kept
+            if not kept:
+                out["ok"] = True
+                out["status"] = "PASS"
+                out["reason"] = ""
 
     extra: List[str] = []
     quality: Dict[str, Any] = {}
@@ -380,7 +393,7 @@ def evaluate_video_qa(
         quality["silence_intervals"] = [[float(s), float(e)] for s, e in intervals]
         quality["max_silence_sec"] = round(max_sil, 3)
         out["max_silence_sec"] = round(max_sil, 3)
-        if not silent_ok:
+        if not silent_ok and not allow_muted_audio:
             bad = mid_tail_silence_failures(intervals, duration)
             if bad:
                 extra.append(
