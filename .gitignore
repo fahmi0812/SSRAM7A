@@ -20,6 +20,8 @@ workers/bedah-ml/**/*.onnx
 
 # Runtime data
 data/
+!workers/bedah-ml/bedah/data/
+!workers/bedah-ml/bedah/data/**
 *.db
 *.db-wal
 *.db-shm
