@@ -3657,6 +3657,36 @@
       "path": "packs/creator/skills/html-motion-studio/SKILL.md",
       "source_plugin": "ssram7a-grokbot",
       "bytes": 1573
+    },
+    {
+      "id": "google-video-studio",
+      "pack": "creator",
+      "title": "Google Video Studio",
+      "description": "Grok Bot Google Omni/Veo/Flow hybrid video + SSRAM render. Cost-transparent.",
+      "tags": [
+        "google",
+        "omni",
+        "veo",
+        "flow",
+        "vids",
+        "ai-video",
+        "grokbot",
+        "gemini"
+      ],
+      "aliases": [
+        "google-video",
+        "google-omni",
+        "google-veo",
+        "google-flow",
+        "omni-flash"
+      ],
+      "harnesses": [
+        "grokbot"
+      ],
+      "muse_eligible": false,
+      "path": "packs/creator/skills/google-video-studio/SKILL.md",
+      "source_plugin": "ssram7a-grokbot",
+      "bytes": 3439
     }
   ],
   "synonyms": {
@@ -3859,6 +3889,30 @@
         "3b1b",
         "launch",
         "reanimate"
+      ],
+      "google-video": [
+        "omni",
+        "veo",
+        "flow",
+        "vids",
+        "gemini",
+        "ai-video"
+      ],
+      "google-omni": [
+        "gemini-omni",
+        "omni-flash",
+        "google-video"
+      ],
+      "google-veo": [
+        "veo-3.1",
+        "vertex",
+        "google-video"
+      ],
+      "google-flow": [
+        "flow-free",
+        "vids",
+        "kuota",
+        "google-video"
       ]
     },
     "id": {
@@ -3985,6 +4039,13 @@
         "kurva gerak",
         "easing",
         "decompile"
+      ],
+      "google-video": [
+        "omni",
+        "veo",
+        "flow",
+        "vids",
+        "gemini"
       ]
     }
   }

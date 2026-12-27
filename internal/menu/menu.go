@@ -97,6 +97,12 @@ var ImprovePresets = []ImprovePreset{
 		"motion-2d (Gratis Lokal)",
 		"photo-motion (Gratis Lokal / Ultra-Ringan)",
 	}},
+	{Key: "provider", Label: "AI Video Provider", Default: "elevenlabs (Kredit API)", Options: []string{
+		"elevenlabs (Kredit API)",
+		"google-omni (Kredit API, $0.07/s 720p)",
+		"google-veo (Kredit API, $0.05–$0.40/s)",
+		"google-flow-free (Gratis Kuota Harian/Promo)",
+	}},
 }
 
 // AllCodes returns every 2-level menu code.
@@ -207,7 +213,7 @@ func NormalizeImprove(key, raw string) string {
 		}
 		return "clean_vector"
 	case "engine":
-		if strings.Contains(s, "ai-video") || strings.Contains(s, "elevenlabs") || strings.Contains(s, "video gen") {
+		if strings.Contains(s, "ai-video") || strings.Contains(s, "elevenlabs") || strings.Contains(s, "video gen") || strings.Contains(s, "google-omni") || strings.Contains(s, "google-veo") || strings.Contains(s, "google-flow") {
 			return "ai-video"
 		}
 		if strings.Contains(s, "html-motion") || strings.Contains(s, "hyperframes") || strings.Contains(s, "vox") {
@@ -220,6 +226,17 @@ func NormalizeImprove(key, raw string) string {
 			return "photo-motion"
 		}
 		return "html-motion"
+	case "provider":
+		if strings.Contains(s, "google-omni") || strings.Contains(s, "omni") {
+			return "google-omni"
+		}
+		if strings.Contains(s, "google-veo") || strings.Contains(s, "veo") || strings.Contains(s, "vertex") {
+			return "google-veo"
+		}
+		if strings.Contains(s, "google-flow") || strings.Contains(s, "flow-free") || strings.Contains(s, "vids") || strings.Contains(s, "kuota") {
+			return "google-flow-free"
+		}
+		return "elevenlabs"
 	}
 	return s
 }
@@ -270,10 +287,15 @@ func RenderText(setup string, previewDir string) string {
 		}
 	}
 	b.WriteString("\nProduction engines\n")
-	b.WriteString("  1. ai-video     Pakai Kredit ElevenLabs / Video Gen — clips, templates, avatars, lip-sync, UGC\n")
+	b.WriteString("  1. ai-video     multi-provider — elevenlabs | google-omni | google-veo | google-flow-free\n")
 	b.WriteString("  2. html-motion  Gratis Lokal — HTML/CSS/GSAP/Canvas launch films + Vox/Kurzgesagt/Fern/3Blue1Brown\n")
 	b.WriteString("  3. motion-2d    Gratis Lokal — FK stickman, 31 expressions, onetake, whiteboard, ply2d\n")
 	b.WriteString("  4. photo-motion Gratis Lokal / Ultra-Ringan — still-pose / comic panels (optional, not grokbot default)\n")
+	b.WriteString("\nCost classes (state before any paid API generation)\n")
+	b.WriteString("  Gratis Lokal                 html-motion, motion-2d, photo-motion\n")
+	b.WriteString("  Gratis Kuota Harian/Promo    google-flow-free — Flow 50 credits/day + Vids 25 promo through 2027-01-31\n")
+	b.WriteString("  Kredit API                   elevenlabs (Pakai Kredit ElevenLabs) | google-omni $0.07/s 720p | google-veo $0.05–$0.40/s\n")
+	b.WriteString("  --provider elevenlabs|google-omni|google-veo|google-flow-free\n")
 	b.WriteString("\nImprove Presets (defaults)\n")
 	for _, p := range ImprovePresets {
 		b.WriteString(fmt.Sprintf("  %s: %s  [%s]\n", p.Label, p.Default, strings.Join(p.Options, " / ")))

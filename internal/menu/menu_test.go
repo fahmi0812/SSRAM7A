@@ -90,10 +90,16 @@ func TestProductionEnginesMenu(t *testing.T) {
 		t.Fatal("photo-motion normalize")
 	}
 	text := RenderText("text", "")
-	for _, want := range []string{"ai-video", "html-motion", "motion-2d", "photo-motion", "Pakai Kredit ElevenLabs", "Gratis Lokal"} {
+	for _, want := range []string{"ai-video", "html-motion", "motion-2d", "photo-motion", "Pakai Kredit ElevenLabs", "Gratis Lokal", "Gratis Kuota Harian/Promo", "Kredit API", "google-omni", "google-veo", "google-flow-free"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("menu missing %s\n%s", want, text)
 		}
+	}
+	if NormalizeImprove("provider", "google-omni (Kredit API, $0.07/s 720p)") != "google-omni" {
+		t.Fatal("google-omni provider normalize")
+	}
+	if NormalizeImprove("provider", "google-flow-free (Gratis Kuota Harian/Promo)") != "google-flow-free" {
+		t.Fatal("google-flow-free provider normalize")
 	}
 }
 

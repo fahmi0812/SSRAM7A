@@ -379,6 +379,9 @@ func TestInstallHarnessGrokbotAndMuseUntouched(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(grok, "skills", "html-motion-studio", "SKILL.md")); err != nil {
 		t.Fatal("html-motion-studio missing from grokbot install")
 	}
+	if _, err := os.Stat(filepath.Join(grok, "skills", "google-video-studio", "SKILL.md")); err != nil {
+		t.Fatal("google-video-studio missing from grokbot install")
+	}
 	muse := filepath.Join(base, "muse")
 	code, out, errb = run(t, "install", "--target", "muse", "--dir", muse, "--pack", "creator")
 	if code != 0 {
@@ -386,6 +389,51 @@ func TestInstallHarnessGrokbotAndMuseUntouched(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "html-motion-studio", "SKILL.md")); err == nil {
 		t.Fatal("muse install must skip grokbot-only skills")
+	}
+	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "google-video-studio", "SKILL.md")); err == nil {
+		t.Fatal("muse install must skip grokbot-only google-video skill")
+	}
+}
+
+func TestAIVideoProviderParsingAndCostClasses(t *testing.T) {
+	testEnv(t)
+	code, out, errb := run(t, "start", "--setup", "text", "--engine", "ai-video", "--provider", "google-omni", "--json")
+	if code != 0 {
+		t.Fatalf("start google-omni: %s %s", out, errb)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal([]byte(out), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload["provider"] != "google-omni" {
+		t.Fatalf("provider=%v", payload["provider"])
+	}
+	if payload["cost_class"] != "Kredit API" {
+		t.Fatalf("cost_class=%v", payload["cost_class"])
+	}
+	code, out, errb = run(t, "start", "--setup", "text", "--provider", "google-flow-free", "--json")
+	if code != 0 {
+		t.Fatalf("start flow-free: %s %s", out, errb)
+	}
+	if err := json.Unmarshal([]byte(out), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload["engine"] != "ai-video" || payload["cost_class"] != "Gratis Kuota Harian/Promo" {
+		t.Fatalf("flow payload=%s", out)
+	}
+	code, out, errb = run(t, "start", "--setup", "text", "--provider", "sora", "--json")
+	if code == 0 {
+		t.Fatal("invalid provider must fail")
+	}
+	if !strings.Contains(errb, "google-omni") || !strings.Contains(errb, "google-flow-free") {
+		t.Fatalf("invalid provider error missing options: %s %s", out, errb)
+	}
+	code, _, errb = run(t, "render", "--mode", "ugc", "--project", t.TempDir(), "--provider", "not-a-provider")
+	if code == 0 {
+		t.Fatal("render invalid provider must fail")
+	}
+	if !strings.Contains(errb, "elevenlabs") {
+		t.Fatalf("render invalid provider: %s", errb)
 	}
 }
 

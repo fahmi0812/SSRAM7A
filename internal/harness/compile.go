@@ -238,12 +238,13 @@ Route before loading skills:
 Unified commands: start, make, trend, check, ship, update, render, decompile, fetch-ref, brain.
 
 Production engines (pick explicitly; photo-motion is optional, never the forced default):
-1. ai-video — Pakai Kredit ElevenLabs / Video Gen. Creative Flows, Templates, GenerateVideo, talking avatars, lip-sync, UGC + Voice/Music/SFX.
+1. ai-video — multi-provider. --provider elevenlabs|google-omni|google-veo|google-flow-free. Creative Flows, Templates, GenerateVideo, Gemini Omni Flash, Vertex Veo 3.1, Flow/Vids clip import.
 2. html-motion — Gratis Lokal. HTML/CSS/GSAP/Canvas + Playwright or honest Pillow fallback -> 1-thread FFmpeg. Styles: launch, vox, kurzgesagt, fern, 3b1b.
 3. motion-2d — Gratis Lokal. FK stickman, 31 expressions, onetake, hand-drawn whiteboard, ply2d.
 4. photo-motion — Gratis Lokal / Ultra-Ringan. Still-pose / comic panels.
 
-ElevenLabs Creative Studio MCP: user-Elevenlabs (Flows/Templates/Video/Image/Voice/Music/SFX) plus native GenerateImage/GenerateVideo. Always say Gratis Lokal vs Pakai Kredit ElevenLabs before paid jobs.
+Cost classes before any paid job: Gratis Lokal | Gratis Kuota Harian/Promo | Kredit API.
+ElevenLabs Creative Studio MCP: user-Elevenlabs (Flows/Templates/Video/Image/Voice/Music/SFX) plus native GenerateImage/GenerateVideo. Google video: workers/google-video (google-omni default).
 
 Brain: ssram brain seed|move. Anti-generic gates BRAIN-01/02. Remake audio: ssram fetch-ref, reference_audio, sync_for_platform.
 
@@ -267,10 +268,12 @@ func grokbotConfig(pack string) string {
   "default_engine": "html-motion",
   "photo_motion_forced_default": false,
   "elevenlabs_mcp": "user-Elevenlabs",
+  "google_video_worker": "workers/google-video",
+  "ai_video_providers": ["elevenlabs", "google-omni", "google-veo", "google-flow-free"],
   "native_generate": ["GenerateImage", "GenerateVideo"],
   "brain": true,
   "remake_audio": ["fetch-ref", "reference_audio", "sync_for_platform", "original_3layer"],
-  "credit_labels": ["Gratis Lokal", "Pakai Kredit ElevenLabs"]
+  "credit_labels": ["Gratis Lokal", "Gratis Kuota Harian/Promo", "Kredit API", "Pakai Kredit ElevenLabs"]
 }
 `, pack)
 }

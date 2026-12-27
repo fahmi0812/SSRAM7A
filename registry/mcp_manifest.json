@@ -87,5 +87,21 @@
         }
       }
     }
+  ],
+  "optional": [
+    {
+      "name": "mcp-veo-go",
+      "upstream": "https://github.com/GoogleCloudPlatform/genmedia-creative-studio/tree/main/experiments/mcp-genmedia/mcp-genmedia-go/mcp-veo-go",
+      "optional": true,
+      "commit_binaries": false,
+      "notes": "Official Google Cloud GenMedia Veo MCP. Opt-in only. Requires Vertex AI / Gemini Enterprise Agent Platform (GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION) and a GCS bucket. GCP $300 Free Trial can cover early Veo spend. Build locally with go install; never commit the binary. Unofficial Flow UI scrapers are excluded from core dependencies."
+    },
+    {
+      "name": "mcp-lyria-go",
+      "upstream": "https://github.com/GoogleCloudPlatform/genmedia-creative-studio/tree/main/experiments/mcp-genmedia/mcp-genmedia-go/mcp-lyria-go",
+      "optional": true,
+      "commit_binaries": false,
+      "notes": "Official Google Cloud GenMedia Lyria MCP for music beds. Opt-in only. Requires Vertex AI credentials. Build locally; never commit the binary. Not installed by ssram mcp install all."
+    }
   ]
 }

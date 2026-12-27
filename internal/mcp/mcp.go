@@ -33,11 +33,21 @@ type Binary struct {
 	Assets   map[string]Asset `json:"assets"`
 }
 
+// OptionalMCP is an opt-in GenMedia server that is never auto-installed.
+type OptionalMCP struct {
+	Name           string `json:"name"`
+	Upstream       string `json:"upstream,omitempty"`
+	Optional       bool   `json:"optional"`
+	CommitBinaries bool   `json:"commit_binaries"`
+	Notes          string `json:"notes,omitempty"`
+}
+
 // Manifest is registry/mcp_manifest.json.
 type Manifest struct {
 	Version  int            `json:"version"`
 	Policy   map[string]any `json:"policy,omitempty"`
 	Binaries []Binary       `json:"binaries"`
+	Optional []OptionalMCP  `json:"optional,omitempty"`
 }
 
 // Status is the local install state of one MCP binary.

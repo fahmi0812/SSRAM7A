@@ -1,0 +1,2 @@
+# Optional. ssram check stays green without this package.
+google-genai>=1.0.0
