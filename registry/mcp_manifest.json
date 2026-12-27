@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "policy": {
+    "fail_closed": true,
+    "install_dir": "$SSRAM_DATA_DIR/bin",
+    "commit_binaries": false,
+    "note": "Download on demand. Verify SHA256 before install. Never commit MCP binaries to git."
+  },
+  "binaries": [
+    {
+      "name": "codebase-memory-mcp",
+      "version": "v0.13.0",
+      "upstream": "https://github.com/DeusData/codebase-memory-mcp",
+      "assets": {
+        "linux/amd64": {
+          "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-linux-amd64-portable.tar.gz",
+          "sha256": "1d5faa15a19db9237fc5ccba5820f9c8c097b9e5001e28e99df7af98614c7681",
+          "archive": "tar.gz",
+          "member": "codebase-memory-mcp"
+        },
+        "linux/arm64": {
+          "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-linux-arm64-portable.tar.gz",
+          "sha256": "499af48ba7988bb32c5a416bb7eadf1d199224fa9f0f05133d83bb6da300e558",
+          "archive": "tar.gz",
+          "member": "codebase-memory-mcp"
+        },
+        "darwin/amd64": {
+          "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-darwin-amd64.tar.gz",
+          "sha256": "b09ecd25a5c48c2488372cb499ede085375eb3fd5832b6eb4560051234eab2ca",
+          "archive": "tar.gz",
+          "member": "codebase-memory-mcp"
+        },
+        "darwin/arm64": {
+          "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-darwin-arm64.tar.gz",
+          "sha256": "c4ec889c02b6d002173090ac12edd4e4070186b09375650bdf42336be63093ba",
+          "archive": "tar.gz",
+          "member": "codebase-memory-mcp"
+        },
+        "windows/amd64": {
+          "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-windows-amd64.zip",
+          "sha256": "8b73424bf60e94f74ab8a87476d69f999c6285400ef9e3e42cf391e7ad5f5f1e",
+          "archive": "zip",
+          "member": "codebase-memory-mcp.exe"
+        },
+        "windows/arm64": {
+          "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-windows-arm64.zip",
+          "sha256": "5408391ec265530c1bd7c6f50a7f913ab9db9aafdc69ad8a2968c65d20377a27",
+          "archive": "zip",
+          "member": "codebase-memory-mcp.exe"
+        }
+      }
+    },
+    {
+      "name": "rust-blender-mcp",
+      "version": "v0.5.7",
+      "upstream": "https://github.com/EL4CTEO/rust-blender-mcp",
+      "assets": {
+        "linux/amd64": {
+          "url": "https://github.com/EL4CTEO/rust-blender-mcp/releases/download/v0.5.7/rust-blender-mcp-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "ebb4554c7456b129c81c8772a5b4de3385120cf18be14c3be8211c6eea8e5cc9",
+          "archive": "tar.gz",
+          "member": "rust-blender-mcp"
+        },
+        "linux/arm64": {
+          "url": "https://github.com/EL4CTEO/rust-blender-mcp/releases/download/v0.5.7/rust-blender-mcp-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "18279073f1a3f06b281e55a421063d5d80e9e0356ebf47fadcdd6cca08ee9fc7",
+          "archive": "tar.gz",
+          "member": "rust-blender-mcp"
+        },
+        "darwin/amd64": {
+          "url": "https://github.com/EL4CTEO/rust-blender-mcp/releases/download/v0.5.7/rust-blender-mcp-x86_64-apple-darwin.tar.gz",
+          "sha256": "405ad92794c052ff86ab76d7c142e4b32bee1e3e7034134d64018ef0bd29e1c5",
+          "archive": "tar.gz",
+          "member": "rust-blender-mcp"
+        },
+        "darwin/arm64": {
+          "url": "https://github.com/EL4CTEO/rust-blender-mcp/releases/download/v0.5.7/rust-blender-mcp-aarch64-apple-darwin.tar.gz",
+          "sha256": "796caf2c030938becf35f669ea8852a69828e97547cd6618b22ab800e74f4fd6",
+          "archive": "tar.gz",
+          "member": "rust-blender-mcp"
+        },
+        "windows/amd64": {
+          "url": "https://github.com/EL4CTEO/rust-blender-mcp/releases/download/v0.5.7/rust-blender-mcp-x86_64-pc-windows-msvc.zip",
+          "sha256": "d854de33200818319916c5eb261a1e31003dbab645e9c876fdfdad4e71d625ab",
+          "archive": "zip",
+          "member": "rust-blender-mcp.exe"
+        }
+      }
+    }
+  ]
+}

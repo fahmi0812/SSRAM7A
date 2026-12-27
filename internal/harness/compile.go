@@ -60,6 +60,16 @@ func skillsForPack(cat *router.Catalog, pack string) []router.Skill {
 	return out
 }
 
+func museEligible(skills []router.Skill) []router.Skill {
+	var out []router.Skill
+	for _, s := range skills {
+		if s.MuseEligible {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
 func readSkill(root string, s router.Skill) (string, error) {
 	p := s.Path
 	if !filepath.IsAbs(p) {
@@ -195,42 +205,38 @@ Always finish with verification evidence. Stop only on DONE or BLOCKED.
 func antigravityPlugin(pack string) string {
 	return fmt.Sprintf(`{
   "name": "ssram7a",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "pack": %q,
   "skills_dir": "skills",
-  "pstack": "pstack.json"
+  "pstack": "pstack.json",
+  "route": "ssram route"
 }
 `, pack)
 }
 
-func mcpManifest() string {
-	return `{
-  "mcpServers": {
-    "codebase-memory-mcp": {
-      "download": {
-        "version": "v0.13.0",
-        "note": "Download on demand. Zero binaries committed to git.",
-        "assets": {
-          "linux-amd64": {
-            "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-linux-amd64-portable.tar.gz",
-            "sha256": "1d5faa15a19db9237fc5ccba5820f9c8c097b9e5001e28e99df7af98614c7681"
-          }
-        }
-      }
-    },
-    "rust-blender-mcp": {
-      "download": {
-        "version": "v0.5.7",
-        "note": "Download on demand. Zero binaries committed to git.",
-        "assets": {
-          "linux-amd64": {
-            "url": "https://github.com/EL4CTEO/rust-blender-mcp/releases/download/v0.5.7/rust-blender-mcp-x86_64-unknown-linux-gnu.tar.gz",
-            "sha256": "ebb4554c7456b129c81c8772a5b4de3385120cf18be14c3be8211c6eea8e5cc9"
-          }
-        }
-      }
-    }
-  }
+func antigravityRules(pack string) string {
+	roles, _ := json.MarshalIndent(pstack.MultiModelRoles("antigravity"), "", "  ")
+	return fmt.Sprintf(`# SSRAM7A Antigravity
+
+Route before loading skills:
+
+    ssram route "<task>" --pack %s --harness antigravity --top 5
+
+pstack roles (planner, builder, critic, verifier):
+%s
+
+Install MCP binaries on demand (never from git):
+
+    ssram mcp install all
+
+Always finish with verification evidence. Stop only on DONE or BLOCKED.
+`, pack, string(roles))
 }
-`
+
+func mcpManifest(root string) (string, error) {
+	raw, err := os.ReadFile(filepath.Join(root, "registry", "mcp_manifest.json"))
+	if err != nil {
+		return "", err
+	}
+	return string(raw), nil
 }
