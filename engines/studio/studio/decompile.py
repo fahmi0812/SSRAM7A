@@ -20,6 +20,8 @@ _HOME = Path(__file__).resolve().parent.parent
 if str(_HOME) not in sys.path:
     sys.path.insert(0, str(_HOME))
 
+from studio.fetch_ref import extract_reference_wav  # noqa: E402
+
 MIN_HOLD_SEC = 0.55
 SCD_THRESHOLD = 8.0
 RMS_WINDOW_SEC = 0.05
@@ -465,6 +467,8 @@ def build_storyboard(
         "transition_sec": 0.26,
         "source": "decompile",
         "mode": mode or "remake",
+        "has_audio": bool(meta.get("has_audio")),
+        "reference_audio_path": str(meta.get("reference_audio_path") or ""),
         "shots": board_shots,
         "notes": "Skeleton only. Replace cels/*.png before ssram render. Do not copy the reference verbatim.",
     }
@@ -491,6 +495,8 @@ def render_video_md(
         f"- Resolution: {meta['width']}x{meta['height']}",
         f"- FPS: {meta['fps']}",
         f"- Audio: {'yes' if meta.get('has_audio') else 'no'}",
+        f"- has_audio: {'true' if meta.get('has_audio') else 'false'}",
+        f"- reference_audio_path: {meta.get('reference_audio_path') or ''}",
         f"- Shots: {len(shots)}",
         f"- Cut rhythm: {rhythm.get('label')} (mean {rhythm.get('mean_sec')}s, {rhythm.get('cuts_per_10s')} cuts/10s)",
         "",
@@ -562,6 +568,12 @@ def decompile_video(
     envelope = rms_envelope(samples, rate)
     beats = detect_beats(envelope)
     rhythm = _cut_rhythm(shots)
+    reference_audio_path = ""
+    if meta.get("has_audio"):
+        wav_path = out_dir / "reference_audio.wav"
+        extract_reference_wav(video, wav_path)
+        reference_audio_path = str(wav_path)
+    meta["reference_audio_path"] = reference_audio_path
     board = build_storyboard(meta, shots, brain=brain, mode=mode)
     md = render_video_md(video, meta, shots, rhythm, beats, brain=brain)
     video_md = out_dir / "VIDEO.md"
@@ -579,6 +591,8 @@ def decompile_video(
         "width": meta["width"],
         "height": meta["height"],
         "fps": meta["fps"],
+        "has_audio": bool(meta.get("has_audio")),
+        "reference_audio_path": reference_audio_path,
         "shots": shots,
         "cut_rhythm": rhythm,
         "beats": beats,

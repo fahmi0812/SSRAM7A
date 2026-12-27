@@ -83,6 +83,11 @@ var ImprovePresets = []ImprovePreset{
 	{Key: "transition_style", Label: "Transisi", Default: "Panel Halus", Options: []string{"Panel Halus", "Dissolve", "Impact Cepat"}},
 	{Key: "pacing_style", Label: "Pacing", Default: "Adem & Kebaca (2.0-3.5s)", Options: []string{"Adem & Kebaca (2.0-3.5s)", "Seimbang", "Cepat"}},
 	{Key: "audio_mode", Label: "Audio", Default: "3-Layer Lengkap", Options: []string{"3-Layer Lengkap", "Voice + Ambience", "Polos"}},
+	{Key: "remake_audio", Label: "Remake Audio", Default: "Audio Baru 3-Layer Original (original_3layer)", Options: []string{
+		"Pakai Sound Viral Referensi (reference_audio)",
+		"Sinkron Beat + Use Audio IG/TikTok (sync_for_platform)",
+		"Audio Baru 3-Layer Original (original_3layer)",
+	}},
 	{Key: "visual_layer", Label: "Visual Layer", Default: "Standard", Options: []string{"Standard", "2.5D Sprite-Stack (ply2d)", "Interactive Cutaway (Visualize)"}},
 	{Key: "camera_style", Label: "Camera", Default: "Standard", Options: []string{"Standard", "OneTake Continuous"}},
 	{Key: "visual_style", Label: "Visual Style", Default: "Clean Vector", Options: []string{"Clean Vector", "Hand-Drawn Whiteboard", "2.5D Sprite-Stack (ply2d)"}},
@@ -166,6 +171,14 @@ func NormalizeImprove(key, raw string) string {
 			return "voice_ambience"
 		}
 		return "3layer"
+	case "remake_audio":
+		if strings.Contains(s, "sync_for_platform") || strings.Contains(s, "use audio") || strings.Contains(s, "sinkron") {
+			return "sync_for_platform"
+		}
+		if strings.Contains(s, "reference_audio") || strings.Contains(s, "viral") || strings.Contains(s, "referensi") {
+			return "reference_audio"
+		}
+		return "original_3layer"
 	case "visual_layer":
 		if strings.Contains(s, "ply2d") || strings.Contains(s, "sprite") || strings.Contains(s, "2.5") {
 			return "ply2d"
@@ -276,6 +289,9 @@ func PreRenderSummaryBrain(code, prompt, avoided, angle string) string {
 		extra = "Skill: visualize-explainer for interactive /riset diagrams.\n"
 	case strings.HasPrefix(sub.Code, "4"):
 		extra = "Skill: visualize-explainer Visual PR/Diff mode (codebase).\n"
+		if sub.Code == "4A" || sub.Code == "4B" || sub.Code == "4C" {
+			extra += "Remake Audio: 1 Pakai Sound Viral Referensi (reference_audio) / 2 Sinkron Beat + Use Audio IG/TikTok (sync_for_platform) / 3 Audio Baru 3-Layer Original (original_3layer). Honor the user's pick.\n"
+		}
 	case sub.Code == "3D" || sub.Code == "3C" || sub.Code == "2C" || sub.Code == "1C" || sub.Code == "3A" || sub.Code == "3B" || sub.Code == "2A" || sub.Code == "2B":
 		extra = "Camera: Standard / OneTake Continuous. Visual: Clean Vector / Hand-Drawn Whiteboard / 2.5D Sprite-Stack (ply2d).\n"
 	}

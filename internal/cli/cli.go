@@ -74,6 +74,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdRender(rest, stdout, stderr)
 	case "decompile":
 		return cmdDecompile(rest, stdout, stderr)
+	case "fetch-ref":
+		return cmdFetchRef(rest, stdout, stderr)
 	case "brain":
 		return cmdBrain(rest, stdout, stderr)
 	case "help":
@@ -101,7 +103,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "mcp", "motion", "render", "decompile", "brain", "help":
+	case "install", "route", "pstack", "mcp", "motion", "render", "decompile", "fetch-ref", "brain", "help":
 		return s, rest
 	}
 	return "", rest
@@ -122,8 +124,9 @@ Commands:
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
-  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--allow-placeholder-audio] [--json]
+  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
   decompile <video> [--out <dir>] [--mode remake]
+  fetch-ref <url|local_video> [--out <dir>]
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
 `)
 }
@@ -146,6 +149,7 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 	trans := fs.String("transisi", "Panel Halus", "transition")
 	pacing := fs.String("pacing", "Adem & Kebaca (2.0-3.5s)", "pacing")
 	audio := fs.String("audio", "3-Layer Lengkap", "audio")
+	remakeAudio := fs.String("remake-audio", "Audio Baru 3-Layer Original (original_3layer)", "reference_audio|sync_for_platform|original_3layer")
 	visual := fs.String("visual-layer", "Standard", "Standard|ply2d|Visualize")
 	cameraStyle := fs.String("camera-style", "Standard", "Standard|OneTake Continuous")
 	visualStyle := fs.String("visual-style", "Clean Vector", "Clean Vector|Hand-Drawn Whiteboard|2.5D Sprite-Stack (ply2d)")
@@ -194,6 +198,7 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 		TransitionStyle:    menu.NormalizeImprove("transition_style", *trans),
 		PacingStyle:        menu.NormalizeImprove("pacing_style", *pacing),
 		AudioMode:          menu.NormalizeImprove("audio_mode", *audio),
+		RemakeAudio:        menu.NormalizeImprove("remake_audio", *remakeAudio),
 		VisualLayer:        menu.NormalizeImprove("visual_layer", *visual),
 		CameraStyle:        menu.NormalizeImprove("camera_style", *cameraStyle),
 		VisualStyle:        menu.NormalizeImprove("visual_style", *visualStyle),
@@ -748,12 +753,16 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	tightenVoice := fs.Bool("tighten-voice", false, "silenceremove dialogue before mix")
 	proceduralBGM := fs.String("procedural-bgm", "", "lofi|tech|cinematic|upbeat")
 	bgmBPM := fs.Int("bgm-bpm", 0, "procedural BGM tempo")
+	referenceAudio := fs.String("reference-audio", "", "viral reference wav from ssram fetch-ref")
+	audioMode := fs.String("audio-mode", "", "reference_audio|sync_for_platform|original_3layer")
+	sourceURL := fs.String("source-url", "", "original viral source URL for sound_link.txt")
+	audioTitle := fs.String("audio-title", "", "viral audio title for sound_link.txt")
 	asJSON := fs.Bool("json", false, "JSON output")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *mode == "" || *project == "" {
-		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--allow-placeholder-audio] [--json]")
+		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--allow-placeholder-audio] [--json]")
 		return 2
 	}
 	store, err := openLedger()
@@ -768,6 +777,8 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 		AllowPlaceholderAudio: *allowPlaceholder,
 		WordTimings:           *wordTimings, TightenVoice: *tightenVoice,
 		ProceduralBGM: *proceduralBGM, BGMBPM: *bgmBPM,
+		ReferenceAudio: *referenceAudio, AudioMode: *audioMode,
+		SourceURL: *sourceURL, AudioTitle: *audioTitle,
 	})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -867,6 +878,78 @@ func cmdDecompile(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stdout, "decompiled %s\nVIDEO.md: %s\nstoryboard.json: %s\nDefault avoided: %s\nFresh angle/seed: %s\n",
 		video, filepath.Join(dest, "VIDEO.md"), filepath.Join(dest, "storyboard.json"), avoided, angle)
+	if wav := filepath.Join(dest, "reference_audio.wav"); fileExists(wav) {
+		fmt.Fprintf(stdout, "reference_audio.wav: %s\n", wav)
+	}
+	return 0
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func cmdFetchRef(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("fetch-ref", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	outDir := fs.String("out", "", "output directory")
+	fs.Bool("json", true, "JSON output")
+	flags, rest := splitFlags(args)
+	if err := fs.Parse(flags); err != nil {
+		return 2
+	}
+	if len(rest) == 0 {
+		fmt.Fprintln(stderr, "usage: ssram fetch-ref <url|local_video> [--out <dir>]")
+		return 2
+	}
+	source := rest[0]
+	data, err := paths.EnsureData()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	dest := *outDir
+	script := filepath.Join(paths.StudioHome(), "studio", "fetch_ref.py")
+	pyArgs := []string{script, source, "--json"}
+	if dest != "" {
+		if err := os.MkdirAll(dest, 0o755); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		pyArgs = append(pyArgs, "--out", dest)
+	}
+	cmd := exec.Command("python3", pyArgs...)
+	cmd.Dir = paths.StudioHome()
+	tmp := filepath.Join(data, "tmp")
+	_ = os.MkdirAll(tmp, 0o755)
+	cmd.Env = append(os.Environ(),
+		"PYTHONPATH="+paths.StudioHome(),
+		"SSRAM_DATA_DIR="+data,
+		"TMPDIR="+tmp,
+		"TMP="+tmp,
+		"TEMP="+tmp,
+	)
+	var stdoutBuf, stderrBuf strings.Builder
+	cmd.Stdout = &stdoutBuf
+	cmd.Stderr = &stderrBuf
+	runErr := cmd.Run()
+	payload := map[string]any{}
+	if jerr := json.Unmarshal(bytesTrim([]byte(stdoutBuf.String())), &payload); jerr != nil {
+		fmt.Fprintln(stderr, strings.TrimSpace(stderrBuf.String()+" "+stdoutBuf.String()))
+		return 1
+	}
+	store, err := openLedger()
+	if err == nil {
+		_ = store.RecordRun("fetch-ref", "", source)
+		_ = store.Close()
+	}
+	_ = encodeJSON(stdout, payload)
+	if runErr != nil {
+		return 1
+	}
+	if ok, _ := payload["ok"].(bool); !ok {
+		return 1
+	}
 	return 0
 }
 

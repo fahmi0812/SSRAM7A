@@ -21,6 +21,10 @@ type RenderAudio struct {
 	TightenVoice          bool
 	ProceduralBGM         string
 	BGMBPM                int
+	ReferenceAudio        string
+	AudioMode             string
+	SourceURL             string
+	AudioTitle            string
 }
 
 // RenderProject runs the official engines/studio storyboard renderer.
@@ -59,6 +63,18 @@ func RenderProject(mode, project, output string, audio RenderAudio) (map[string]
 	}
 	if audio.BGMBPM > 0 {
 		args = append(args, "--bgm-bpm", strconv.Itoa(audio.BGMBPM))
+	}
+	if audio.ReferenceAudio != "" {
+		args = append(args, "--reference-audio", audio.ReferenceAudio)
+	}
+	if audio.AudioMode != "" {
+		args = append(args, "--audio-mode", audio.AudioMode)
+	}
+	if audio.SourceURL != "" {
+		args = append(args, "--source-url", audio.SourceURL)
+	}
+	if audio.AudioTitle != "" {
+		args = append(args, "--audio-title", audio.AudioTitle)
 	}
 	cmd := exec.Command("python3", args...)
 	cmd.Dir = Home()

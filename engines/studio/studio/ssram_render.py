@@ -36,7 +36,14 @@ NO_AUDIO_ERROR = (
 AMBIENCE_VOLUME = 0.18
 BGM_VOLUME = 0.14
 MASTER_CHAIN = "alimiter=limit=0.95,loudnorm=I=-16:TP=-1.5:LRA=11"
+GENTLE_CHAIN = "loudnorm=I=-15:TP=-1.5:LRA=14"
 AFORMAT = "aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo"
+REMAKE_AUDIO_MODES = ("reference_audio", "sync_for_platform", "original_3layer")
+DUCK_GAIN = 10.0 ** (-8.0 / 20.0)  # -8 dB while dialogue/SFX is active
+NO_REFERENCE_AUDIO_ERROR = (
+    "reference audio required (pass --reference-audio <wav> extracted by ssram fetch-ref; "
+    "sync_for_platform is not an excuse for a silent render)"
+)
 
 
 def _ffmpeg() -> str:
@@ -364,6 +371,319 @@ def _escape_subtitles(path: Path) -> str:
     return text
 
 
+def _normalize_audio_mode(raw: Optional[str]) -> str:
+    mode = str(raw or "").strip().lower().replace("-", "_")
+    aliases = {
+        "reference": "reference_audio",
+        "viral": "reference_audio",
+        "pakai_sound": "reference_audio",
+        "sync": "sync_for_platform",
+        "platform": "sync_for_platform",
+        "use_audio": "sync_for_platform",
+        "original": "original_3layer",
+        "3layer": "original_3layer",
+        "3_layer": "original_3layer",
+    }
+    mode = aliases.get(mode, mode)
+    if mode and mode not in REMAKE_AUDIO_MODES:
+        raise ValueError(
+            f"unknown --audio-mode {raw!r} (use reference_audio|sync_for_platform|original_3layer)"
+        )
+    return mode
+
+
+def _resolve_reference_audio(project: Path, raw: Optional[str], board: Dict[str, Any]) -> Optional[Path]:
+    text = str(raw or "").strip() or _as_path_value(board.get("reference_audio") or board.get("reference_audio_path"))
+    if not text:
+        return None
+    return _resolve_audio_file(project, text, kind="reference audio")
+
+
+def _load_ref_meta(reference: Optional[Path]) -> Dict[str, Any]:
+    if reference is None:
+        return {}
+    for candidate in (reference.parent / "ref_meta.json", reference.parent / "reference_meta.json"):
+        if candidate.is_file():
+            try:
+                data = json.loads(candidate.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                return {}
+            return data if isinstance(data, dict) else {}
+    return {}
+
+
+def _probe_audio_duration(path: Path) -> float:
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return 0.0
+    cmd = [
+        ffprobe,
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "json",
+        str(path),
+    ]
+    res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+    if res.returncode != 0:
+        return 0.0
+    try:
+        data = json.loads(res.stdout or "{}")
+        return float((data.get("format") or {}).get("duration") or 0.0)
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return 0.0
+
+
+def _wav_is_silent(path: Path) -> bool:
+    ffmpeg = _ffmpeg()
+    cmd = [
+        ffmpeg,
+        "-nostdin",
+        "-hide_banner",
+        "-threads",
+        "1",
+        "-i",
+        str(path),
+        "-af",
+        "volumedetect",
+        "-f",
+        "null",
+        "-",
+    ]
+    res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+    blob = (res.stderr or "") + "\n" + (res.stdout or "")
+    for line in blob.splitlines():
+        if "max_volume:" in line:
+            try:
+                db = float(line.split("max_volume:")[1].split("dB")[0].strip())
+            except (IndexError, ValueError):
+                return True
+            return db <= -50.0
+    return True
+
+
+def _beat_grid(path: Path) -> List[Dict[str, float]]:
+    from studio.decompile import _decode_mono_pcm, detect_beats, rms_envelope
+
+    samples, rate = _decode_mono_pcm(path)
+    return detect_beats(rms_envelope(samples, rate))
+
+
+def _duck_windows(plan: Dict[str, Any], duration: float) -> List[tuple[float, float]]:
+    windows: List[tuple[float, float]] = []
+    for cue in plan.get("dialogue") or []:
+        start = max(0.0, float(cue.get("start_sec") or 0.0))
+        end = min(float(duration), start + max(0.05, float(cue.get("max_dur") or 0.05)))
+        windows.append((start, end))
+    for cue in plan.get("sfx") or []:
+        start = max(0.0, float(cue.get("at_sec") or 0.0))
+        sfx_dur = _probe_audio_duration(Path(cue["path"])) or 0.25
+        end = min(float(duration), start + max(0.05, sfx_dur))
+        windows.append((start, end))
+    windows.sort()
+    return windows
+
+
+def _duck_volume_expr(windows: Sequence[tuple[float, float]]) -> str:
+    if not windows:
+        return "1.0"
+    expr = "1.0"
+    for start, end in reversed(list(windows)):
+        expr = f"if(between(t,{start:.3f},{end:.3f}),{DUCK_GAIN:.6f},{expr})"
+    return expr
+
+
+def _has_new_voice_or_sfx(plan: Dict[str, Any], audio: Optional[str]) -> bool:
+    if plan.get("dialogue") or plan.get("sfx"):
+        return True
+    if audio:
+        return True
+    if plan.get("master") is not None:
+        return True
+    return False
+
+
+def _build_reference_audio_graph(
+    plan: Dict[str, Any],
+    reference: Path,
+    *,
+    first_audio_idx: int,
+    duration: float,
+    duck: bool,
+) -> Tuple[List[str], List[str], str]:
+    inputs: List[str] = []
+    filters: List[str] = []
+    labels: List[str] = []
+    idx = first_audio_idx
+    dur = max(0.5, float(duration))
+
+    def add_file(path: Path, *, loop: bool = False) -> int:
+        nonlocal idx
+        if loop:
+            inputs.extend(["-stream_loop", "-1"])
+        inputs.extend(["-i", str(path)])
+        cur = idx
+        idx += 1
+        return cur
+
+    windows = _duck_windows(plan, dur) if duck else []
+    ref_i = add_file(reference, loop=True)
+    vol_expr = _duck_volume_expr(windows)
+    filters.append(
+        f"[{ref_i}:a]{AFORMAT},atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,"
+        f"apad=whole_dur={dur:.3f},volume='{vol_expr}':eval=frame[aref]"
+    )
+    labels.append("[aref]")
+
+    voice_labels: List[str] = []
+    master = plan.get("master")
+    if master is not None:
+        i = add_file(Path(master))
+        filters.append(
+            f"[{i}:a]{AFORMAT},atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,"
+            f"apad=whole_dur={dur:.3f},volume=1.0[amaster]"
+        )
+        voice_labels.append("[amaster]")
+    for n, cue in enumerate(plan.get("dialogue") or []):
+        i = add_file(Path(cue["path"]))
+        delay_ms = int(round(float(cue["start_sec"]) * 1000.0))
+        vol = float(cue.get("volume") or 1.0)
+        max_dur = max(0.05, float(cue.get("max_dur") or dur))
+        filters.append(
+            f"[{i}:a]{AFORMAT},atrim=0:{max_dur:.3f},asetpts=PTS-STARTPTS,"
+            f"volume={vol:.3f},adelay={delay_ms}:all=1,apad=whole_dur={dur:.3f},"
+            f"atrim=0:{dur:.3f}[ad{n}]"
+        )
+        voice_labels.append(f"[ad{n}]")
+    if voice_labels:
+        if len(voice_labels) == 1:
+            labels.append(voice_labels[0])
+        else:
+            filters.append(
+                f"{''.join(voice_labels)}amix=inputs={len(voice_labels)}:duration=longest:normalize=0[voicebus]"
+            )
+            labels.append("[voicebus]")
+
+    for n, cue in enumerate(plan.get("sfx") or []):
+        i = add_file(Path(cue["path"]))
+        delay_ms = int(round(float(cue["at_sec"]) * 1000.0))
+        vol = float(cue.get("volume") or 0.7)
+        filters.append(
+            f"[{i}:a]{AFORMAT},asetpts=PTS-STARTPTS,volume={vol:.3f},"
+            f"adelay={delay_ms}:all=1,apad=whole_dur={dur:.3f},atrim=0:{dur:.3f}[asfx{n}]"
+        )
+        labels.append(f"[asfx{n}]")
+
+    chain = GENTLE_CHAIN
+    if len(labels) == 1:
+        filters.append(
+            f"{labels[0]}atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,apad=whole_dur={dur:.3f},{chain}[aout]"
+        )
+    else:
+        joined = "".join(labels)
+        filters.append(
+            f"{joined}amix=inputs={len(labels)}:duration=longest:normalize=0,"
+            f"atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,apad=whole_dur={dur:.3f},{chain}[aout]"
+        )
+    return inputs, filters, "aout"
+
+
+def _build_upload_audio_graph(
+    plan: Dict[str, Any],
+    *,
+    first_audio_idx: int,
+    duration: float,
+) -> Tuple[List[str], List[str], str, bool]:
+    """Light SFX over a clean bed, or a muted stereo track for platform Use Audio."""
+    inputs: List[str] = []
+    filters: List[str] = []
+    labels: List[str] = []
+    idx = first_audio_idx
+    dur = max(0.5, float(duration))
+    sfx = list(plan.get("sfx") or [])
+    muted = not sfx
+    inputs.extend(
+        [
+            "-f",
+            "lavfi",
+            "-i",
+            f"anullsrc=channel_layout=stereo:sample_rate=44100:duration={dur:.3f}",
+        ]
+    )
+    filters.append(f"[{idx}:a]{AFORMAT},atrim=0:{dur:.3f},asetpts=PTS-STARTPTS[abed]")
+    labels.append("[abed]")
+    idx += 1
+    for n, cue in enumerate(sfx):
+        inputs.extend(["-i", str(cue["path"])])
+        delay_ms = int(round(float(cue["at_sec"]) * 1000.0))
+        vol = float(cue.get("volume") or 0.45)
+        filters.append(
+            f"[{idx}:a]{AFORMAT},asetpts=PTS-STARTPTS,volume={vol:.3f},"
+            f"adelay={delay_ms}:all=1,apad=whole_dur={dur:.3f},atrim=0:{dur:.3f}[usfx{n}]"
+        )
+        labels.append(f"[usfx{n}]")
+        idx += 1
+    if len(labels) == 1:
+        filters.append(f"{labels[0]}atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,apad=whole_dur={dur:.3f}[aout]")
+    else:
+        joined = "".join(labels)
+        filters.append(
+            f"{joined}amix=inputs={len(labels)}:duration=longest:normalize=0,"
+            f"atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,apad=whole_dur={dur:.3f}[aout]"
+        )
+    return inputs, filters, "aout", muted
+
+
+def _ffmpeg_base() -> List[str]:
+    return [
+        _ffmpeg(),
+        "-nostdin",
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+    ]
+
+
+def _encode_maps(video_map: str, audio_map: str, output: Path) -> List[str]:
+    return [
+        "-map",
+        video_map,
+        "-map",
+        audio_map,
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-ac",
+        "2",
+        "-ar",
+        "44100",
+        "-shortest",
+        "-movflags",
+        "+faststart",
+        str(output),
+    ]
+
+
+def _write_sound_link(dest: Path, *, source_url: str, audio_title: str, creator: str = "") -> Path:
+    dest.write_text(
+        f"source_url: {source_url}\naudio_title: {audio_title}\ncreator: {creator}\n",
+        encoding="utf-8",
+    )
+    return dest
+
+
 def _build_audio_graph(
     plan: Dict[str, Any],
     *,
@@ -488,9 +808,17 @@ def render_storyboard(
     tighten: bool = False,
     procedural_bgm: Optional[str] = None,
     bgm_bpm: Optional[int] = None,
+    reference_audio: Optional[str] = None,
+    audio_mode: Optional[str] = None,
+    source_url: Optional[str] = None,
+    audio_title: Optional[str] = None,
 ) -> Dict[str, Any]:
     work_dir = _ensure_tmpdir()
     board = load_storyboard(project)
+    try:
+        remake_mode = _normalize_audio_mode(audio_mode)
+    except ValueError as exc:
+        return _fail([str(exc)])
     words: List[Dict[str, Any]] = []
     if word_timings:
         wt = Path(word_timings)
@@ -551,8 +879,35 @@ def render_storyboard(
             bgm=bgm,
             subtitles=subtitles,
         )
+        reference_path = _resolve_reference_audio(Path(project), reference_audio, board)
     except (OSError, ValueError, FileNotFoundError) as exc:
         return _fail([str(exc)], anti_rewind_ok=bool(gate.get("ok")), gates=gate)
+
+    if remake_mode in {"reference_audio", "sync_for_platform"}:
+        if reference_path is None:
+            return _fail([NO_REFERENCE_AUDIO_ERROR], anti_rewind_ok=bool(gate.get("ok")), gates=gate)
+        if _wav_is_silent(reference_path):
+            return _fail(
+                ["reference audio is silent or unreadable; refusing to fabricate a soundtrack"],
+                anti_rewind_ok=bool(gate.get("ok")),
+                gates=gate,
+            )
+        beats = _beat_grid(reference_path)
+        ref_dur = _probe_audio_duration(reference_path)
+        if remake_mode == "sync_for_platform" and ref_dur <= 0.05:
+            return _fail(
+                ["sync_for_platform requires a real --reference-audio wav so beat alignment can be verified"],
+                anti_rewind_ok=bool(gate.get("ok")),
+                gates=gate,
+            )
+        duck = _has_new_voice_or_sfx(plan, audio)
+        plan["reference"] = reference_path
+        plan["has_real"] = True
+        plan["audio_mode"] = remake_mode
+        plan["tracks"] = max(int(plan.get("tracks") or 0), 1) + (1 if duck else 0)
+        plan["duck_reference"] = duck
+        plan["beat_grid"] = beats
+        plan["beat_count"] = len(beats)
 
     try:
         if tighten:
@@ -567,7 +922,7 @@ def render_storyboard(
                 tightened_dialogue.append(cue)
             plan["dialogue"] = tightened_dialogue
             plan["has_voice"] = plan.get("master") is not None or bool(plan.get("dialogue"))
-        if procedural_bgm:
+        if procedural_bgm and remake_mode in {"", "original_3layer"}:
             bgm_path = work_dir / f"procedural-{procedural_bgm}.wav"
             generate_bgm(str(procedural_bgm), duration, bgm_path, bpm=bgm_bpm)
             plan["bgm"] = bgm_path
@@ -579,6 +934,8 @@ def render_storyboard(
             else:
                 plan["audio_mode"] = "mixed_procedural"
             plan["procedural_bgm"] = str(procedural_bgm)
+        elif remake_mode == "original_3layer" and plan.get("has_real"):
+            plan["audio_mode"] = plan.get("audio_mode") or "original_3layer"
     except (OSError, ValueError, RuntimeError) as exc:
         return _fail([str(exc)], anti_rewind_ok=bool(gate.get("ok")), gates=gate)
 
@@ -620,7 +977,24 @@ def render_storyboard(
     receipt_mode = "placeholder_audio"
     tracks_count = 0
     qa_mode = "lavfi_ambient"
-    if use_placeholder:
+    remake_active = remake_mode in {"reference_audio", "sync_for_platform"}
+    if remake_active:
+        try:
+            audio_inputs, audio_filters, audio_lbl = _build_reference_audio_graph(
+                plan,
+                Path(plan["reference"]),
+                first_audio_idx=len(clips),
+                duration=duration,
+                duck=bool(plan.get("duck_reference")),
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            return _fail([str(exc)], anti_rewind_ok=bool(gate.get("ok")), gates=gate)
+        filters.extend(audio_filters)
+        audio_map = f"[{audio_lbl}]"
+        receipt_mode = remake_mode
+        tracks_count = int(plan.get("tracks") or 1)
+        qa_mode = "real"
+    elif use_placeholder:
         audio_idx = len(clips)
         audio_inputs.extend(
             [
@@ -644,6 +1018,10 @@ def render_storyboard(
         receipt_mode = str(plan.get("audio_mode") or "master_audio")
         tracks_count = int(plan.get("tracks") or 0)
         qa_mode = "real"
+
+    preview_path = output
+    if remake_mode == "sync_for_platform":
+        preview_path = output.parent / "preview_with_ref_audio.mp4"
 
     cmd = [
         ffmpeg,
@@ -679,13 +1057,13 @@ def render_storyboard(
         "-shortest",
         "-movflags",
         "+faststart",
-        str(output),
+        str(preview_path),
     ]
     res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=180)
-    if res.returncode != 0 or not output.is_file():
-        if output.is_file():
+    if res.returncode != 0 or not preview_path.is_file():
+        if preview_path.is_file():
             try:
-                output.unlink()
+                preview_path.unlink()
             except OSError:
                 pass
         return _fail(
@@ -693,13 +1071,105 @@ def render_storyboard(
             anti_rewind_ok=bool(gate.get("ok")),
             gates=gate,
         )
+
+    extra_payload: Dict[str, Any] = {}
+    qa_target = preview_path
+    if remake_mode == "sync_for_platform":
+        upload_path = output.parent / "upload_for_use_audio.mp4"
+        sound_link = output.parent / "sound_link.txt"
+        meta = _load_ref_meta(Path(plan["reference"]))
+        link_url = str(source_url or board.get("source_url") or meta.get("source_url") or "")
+        link_title = str(audio_title or board.get("audio_title") or meta.get("audio_title") or Path(plan["reference"]).stem)
+        creator = str(board.get("creator") or meta.get("creator") or "")
+        _write_sound_link(sound_link, source_url=link_url, audio_title=link_title, creator=creator)
+        try:
+            up_inputs, up_filters, up_lbl, muted = _build_upload_audio_graph(
+                plan, first_audio_idx=1, duration=duration
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            return _fail([str(exc)], anti_rewind_ok=bool(gate.get("ok")), gates=gate)
+        up_cmd = [
+            *_ffmpeg_base(),
+            "-i",
+            str(preview_path),
+            *up_inputs,
+            "-filter_complex",
+            ";".join(up_filters),
+            "-map",
+            "0:v",
+            "-map",
+            f"[{up_lbl}]",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-ac",
+            "2",
+            "-ar",
+            "44100",
+            "-shortest",
+            "-movflags",
+            "+faststart",
+            str(upload_path),
+        ]
+        up_res = subprocess.run(up_cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+        if up_res.returncode != 0 or not upload_path.is_file():
+            return _fail(
+                [f"upload master mux failed: {(up_res.stderr or up_res.stdout or '').strip()}"],
+                anti_rewind_ok=bool(gate.get("ok")),
+                gates=gate,
+            )
+        if preview_path.resolve() != output.resolve():
+            shutil.copy2(preview_path, output)
+        extra_payload = {
+            "preview_with_ref_audio": str(preview_path),
+            "upload_for_use_audio": str(upload_path),
+            "sound_link": str(sound_link),
+            "source_url": link_url,
+            "audio_title": link_title,
+            "upload_muted": muted,
+            "beat_grid": plan.get("beat_grid") or [],
+            "beat_count": int(plan.get("beat_count") or 0),
+        }
+        qa_target = preview_path
+
     payload = qa_rendered(
-        output,
+        qa_target if remake_mode != "sync_for_platform" else output,
         sequence_gate=gate,
         audio_mode=qa_mode,
         receipt_audio_mode=receipt_mode,
         audio_tracks_count=tracks_count,
     )
+    if remake_mode == "sync_for_platform":
+        upload_qa = evaluate_video_qa(
+            mp4_path=Path(extra_payload["upload_for_use_audio"]),
+            expected_width=width,
+            expected_height=height,
+            expected_fps=fps,
+            audio_mode="real",
+            require_audio=True,
+            silent_ok=True,
+            allow_muted_audio=True,
+            allow_letterbox=True,
+            check_anti_rewind=True,
+        )
+        extra_payload["upload_video_qa"] = upload_qa
+        extra_payload["upload_video_qa_ok"] = bool(upload_qa.get("ok"))
+        extra_payload["upload_anti_rewind_ok"] = bool(upload_qa.get("anti_rewind_ok"))
+        if not upload_qa.get("ok") or not upload_qa.get("anti_rewind_ok"):
+            payload["ok"] = False
+            payload["video_qa_ok"] = bool(payload.get("video_qa_ok")) and bool(upload_qa.get("ok"))
+            payload["anti_rewind_ok"] = bool(payload.get("anti_rewind_ok")) and bool(upload_qa.get("anti_rewind_ok"))
+            payload.setdefault("errors", [])
+            payload["errors"] = list(payload.get("errors") or []) + list(upload_qa.get("errors") or [])
+        payload["output_path"] = str(output)
+        payload["sha256"] = file_sha256(output) if output.is_file() else payload.get("sha256")
+    if remake_active:
+        payload["reference_audio"] = str(plan.get("reference") or "")
+        payload["duck_reference"] = bool(plan.get("duck_reference"))
+        payload["beat_count"] = int(plan.get("beat_count") or 0)
+        payload["beat_grid"] = plan.get("beat_grid") or []
+    payload.update(extra_payload)
     return payload
 
 
@@ -767,6 +1237,10 @@ def render_project(
     tighten: bool = False,
     procedural_bgm: Optional[str] = None,
     bgm_bpm: Optional[int] = None,
+    reference_audio: Optional[str] = None,
+    audio_mode: Optional[str] = None,
+    source_url: Optional[str] = None,
+    audio_title: Optional[str] = None,
 ) -> Dict[str, Any]:
     mode = str(mode or "").strip().lower()
     project = Path(project)
@@ -788,6 +1262,10 @@ def render_project(
             tighten=tighten,
             procedural_bgm=procedural_bgm,
             bgm_bpm=bgm_bpm,
+            reference_audio=reference_audio,
+            audio_mode=audio_mode,
+            source_url=source_url,
+            audio_title=audio_title,
         )
     except (OSError, ValueError, FileNotFoundError, RuntimeError) as exc:
         return {
@@ -817,6 +1295,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--tighten-voice", action="store_true")
     parser.add_argument("--procedural-bgm", default="")
     parser.add_argument("--bgm-bpm", type=int, default=0)
+    parser.add_argument("--reference-audio", default="")
+    parser.add_argument("--audio-mode", default="")
+    parser.add_argument("--source-url", default="")
+    parser.add_argument("--audio-title", default="")
     args = parser.parse_args(argv)
     if args.qa_only:
         payload = qa_rendered(Path(args.output))
@@ -834,6 +1316,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             tighten=bool(args.tighten_voice),
             procedural_bgm=args.procedural_bgm or None,
             bgm_bpm=int(args.bgm_bpm) or None,
+            reference_audio=args.reference_audio or None,
+            audio_mode=args.audio_mode or None,
+            source_url=args.source_url or None,
+            audio_title=args.audio_title or None,
         )
     payload["mode"] = args.mode
     print(json.dumps(payload, indent=2 if args.json else None))

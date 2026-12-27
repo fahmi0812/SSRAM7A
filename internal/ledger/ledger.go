@@ -24,6 +24,7 @@ type Prefs struct {
 	TransitionStyle    string
 	PacingStyle        string
 	AudioMode          string
+	RemakeAudio        string
 	VisualLayer        string
 	CameraStyle        string
 	VisualStyle        string
@@ -37,6 +38,7 @@ func DefaultPrefs() Prefs {
 		TransitionStyle:    "panel_halus",
 		PacingStyle:        "adem",
 		AudioMode:          "3layer",
+		RemakeAudio:        "original_3layer",
 		VisualLayer:        "standard",
 		CameraStyle:        "standard",
 		VisualStyle:        "clean_vector",
@@ -269,6 +271,7 @@ func (s *Store) SavePrefs(p Prefs) error {
 		"transition_style":    p.TransitionStyle,
 		"pacing_style":        p.PacingStyle,
 		"audio_mode":          p.AudioMode,
+		"remake_audio":        p.RemakeAudio,
 		"visual_layer":        p.VisualLayer,
 		"camera_style":        p.CameraStyle,
 		"visual_style":        p.VisualStyle,
@@ -306,6 +309,8 @@ func (s *Store) LoadPrefs() (Prefs, error) {
 			p.PacingStyle = v
 		case "audio_mode":
 			p.AudioMode = v
+		case "remake_audio":
+			p.RemakeAudio = v
 		case "visual_layer":
 			p.VisualLayer = v
 		case "camera_style":

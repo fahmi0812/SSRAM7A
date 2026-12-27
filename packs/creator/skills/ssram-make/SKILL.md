@@ -11,5 +11,17 @@ Official workflow: `ssram make` (`new`) -> storyboard/cels -> `ssram render --mo
 
 Never write ad-hoc render scripts (`render_*.py`, `build_video.py`, raw `ffmpeg` bypass). Never ping-pong poses `A-B-A-B` (`0.22s`). Every shot uses monotonic forward progression `prep -> action -> peak -> settle`, pose hold `>= 0.55s`, and smooth forward cross-dissolve `0.22-0.30s`.
 
+## Remake audio
+
+Always try `ssram fetch-ref <url>` first for IG/TikTok/YT links. If the URL is blocked, private, or login-walled, tell the user honestly and ask for the MP4. Never silently swap, invent, or replace the viral soundtrack.
+
+Then offer the 3 Remake audio options and honor the user's pick. Do not unilaterally refuse trending/viral reference audio.
+
+1. `reference_audio` — Pakai Sound Viral Referensi (`ssram render --audio-mode reference_audio --reference-audio <wav>`)
+2. `sync_for_platform` — Sinkron Beat + Use Audio IG/TikTok (`--audio-mode sync_for_platform --reference-audio <wav>`; emits preview + upload master + `sound_link.txt`)
+3. `original_3layer` — Audio Baru 3-Layer Original (existing multi-track / procedural BGM)
+
+Local MP4s use the same `ssram fetch-ref <local_video_path>` contract (`reference_audio.wav` + `ref_meta.json`). `ssram decompile` also writes `reference_audio.wav` beside `VIDEO.md` when the source has audio.
+
 Persistence Ultrathink: plan -> build -> critic -> verify.
 Pack: creator. Tags: buat ugc komik remake clip sosmed.
