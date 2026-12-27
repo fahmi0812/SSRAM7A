@@ -643,7 +643,7 @@ def verify_rendered_video(
 
     mode_norm = str(audio_mode or "lavfi_ambient").strip().lower()
     if require_audio and a_stream is not None:
-        if mode_norm in ("speech", "user_audio", "tts"):
+        if mode_norm in ("speech", "user_audio", "tts", "real"):
             if lufs is None or lufs <= -60.0 or max_vol_db is None or max_vol_db <= -30.0:
                 errors.append(
                     f"Silent or unreadable {mode_norm} audio stream "
@@ -656,7 +656,7 @@ def verify_rendered_video(
             )
 
     if a_stream is not None and lufs is not None and lufs > -60.0:
-        if mode_norm in ("speech", "user_audio", "tts"):
+        if mode_norm in ("speech", "user_audio", "tts", "real"):
             if not (-20.0 <= lufs <= -12.0):
                 errors.append(f"Speech loudness {lufs:.2f} LUFS outside [-20.0, -12.0]")
         else:

@@ -155,6 +155,7 @@ func (s *Store) migrate() error {
 			sha256 TEXT NOT NULL,
 			video_qa_ok INTEGER NOT NULL DEFAULT 0,
 			anti_rewind_ok INTEGER NOT NULL DEFAULT 0,
+			audio_mode TEXT NOT NULL DEFAULT '',
 			created_at TEXT NOT NULL
 		);`,
 		`CREATE INDEX IF NOT EXISTS idx_render_receipts_run ON render_receipts(run_id);`,
@@ -169,6 +170,36 @@ func (s *Store) migrate() error {
 		if _, err := s.db.Exec(q); err != nil {
 			return fmt.Errorf("migrate: %w", err)
 		}
+	}
+	if err := s.ensureColumn("render_receipts", "audio_mode", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *Store) ensureColumn(table, column, decl string) error {
+	rows, err := s.db.Query(`PRAGMA table_info(` + table + `)`)
+	if err != nil {
+		return fmt.Errorf("migrate: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var name, ctype string
+		var notnull, pk int
+		var dflt any
+		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err != nil {
+			return fmt.Errorf("migrate: %w", err)
+		}
+		if name == column {
+			return nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("migrate: %w", err)
+	}
+	if _, err := s.db.Exec(`ALTER TABLE ` + table + ` ADD COLUMN ` + column + ` ` + decl); err != nil {
+		return fmt.Errorf("migrate: %w", err)
 	}
 	return nil
 }
@@ -325,6 +356,7 @@ type RenderReceipt struct {
 	SHA256       string `json:"sha256"`
 	VideoQAOK    bool   `json:"video_qa_ok"`
 	AntiRewindOK bool   `json:"anti_rewind_ok"`
+	AudioMode    string `json:"audio_mode"`
 	CreatedAt    string `json:"created_at"`
 }
 
@@ -344,17 +376,17 @@ func (s *Store) SaveRenderReceipt(r RenderReceipt) error {
 		r.CreatedAt = time.Now().UTC().Format(time.RFC3339)
 	}
 	_, err := s.db.Exec(`INSERT INTO render_receipts(
-		receipt_id, run_id, mode, engine, output_path, sha256, video_qa_ok, anti_rewind_ok, created_at
-	) VALUES(?,?,?,?,?,?,?,?,?)`,
+		receipt_id, run_id, mode, engine, output_path, sha256, video_qa_ok, anti_rewind_ok, audio_mode, created_at
+	) VALUES(?,?,?,?,?,?,?,?,?,?)`,
 		r.ReceiptID, r.RunID, r.Mode, r.Engine, r.OutputPath, r.SHA256,
-		boolToInt(r.VideoQAOK), boolToInt(r.AntiRewindOK), r.CreatedAt)
+		boolToInt(r.VideoQAOK), boolToInt(r.AntiRewindOK), r.AudioMode, r.CreatedAt)
 	return err
 }
 
 func scanReceipt(scanner interface{ Scan(dest ...any) error }) (RenderReceipt, error) {
 	var r RenderReceipt
 	var vqa, ar int
-	err := scanner.Scan(&r.ReceiptID, &r.RunID, &r.Mode, &r.Engine, &r.OutputPath, &r.SHA256, &vqa, &ar, &r.CreatedAt)
+	err := scanner.Scan(&r.ReceiptID, &r.RunID, &r.Mode, &r.Engine, &r.OutputPath, &r.SHA256, &vqa, &ar, &r.AudioMode, &r.CreatedAt)
 	r.VideoQAOK = vqa == 1
 	r.AntiRewindOK = ar == 1
 	return r, err
@@ -362,14 +394,14 @@ func scanReceipt(scanner interface{ Scan(dest ...any) error }) (RenderReceipt, e
 
 // FindReceiptByPath returns the newest receipt for an output path.
 func (s *Store) FindReceiptByPath(outputPath string) (RenderReceipt, error) {
-	row := s.db.QueryRow(`SELECT receipt_id, run_id, mode, engine, output_path, sha256, video_qa_ok, anti_rewind_ok, created_at
+	row := s.db.QueryRow(`SELECT receipt_id, run_id, mode, engine, output_path, sha256, video_qa_ok, anti_rewind_ok, audio_mode, created_at
 		FROM render_receipts WHERE output_path=? ORDER BY created_at DESC LIMIT 1`, outputPath)
 	return scanReceipt(row)
 }
 
 // FindReceiptByRun returns the newest receipt for a run id.
 func (s *Store) FindReceiptByRun(runID string) (RenderReceipt, error) {
-	row := s.db.QueryRow(`SELECT receipt_id, run_id, mode, engine, output_path, sha256, video_qa_ok, anti_rewind_ok, created_at
+	row := s.db.QueryRow(`SELECT receipt_id, run_id, mode, engine, output_path, sha256, video_qa_ok, anti_rewind_ok, audio_mode, created_at
 		FROM render_receipts WHERE run_id=? ORDER BY created_at DESC LIMIT 1`, runID)
 	return scanReceipt(row)
 }

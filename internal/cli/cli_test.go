@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -264,4 +265,104 @@ func TestPstackVerifyAndShipRequireReceipt(t *testing.T) {
 	if code == 0 {
 		t.Fatalf("ship without receipt must fail: %s %s", out, errb)
 	}
+}
+
+func TestRenderCLIAudioFlagsFailClosedAndMasterWAV(t *testing.T) {
+	dir := testEnv(t)
+	project := filepath.Join(dir, "proj")
+	if err := os.MkdirAll(filepath.Join(project, "cels"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	poses := []struct {
+		id, role string
+		rgb      [3]int
+	}{
+		{"prep", "prep", [3]int{30, 30, 30}},
+		{"action", "action", [3]int{30, 160, 30}},
+		{"peak", "peak", [3]int{200, 180, 20}},
+		{"settle", "settle", [3]int{30, 30, 180}},
+	}
+	rows := []map[string]any{}
+	for _, p := range poses {
+		rel := filepath.Join("cels", p.id+".png")
+		cmd := exec.Command("python3", "-c", `
+from PIL import Image, ImageDraw
+import sys
+img = Image.new("RGB", (360, 640), (int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])))
+d = ImageDraw.Draw(img)
+d.rectangle((30, 60, 180, 220), fill=(255, 255, 255))
+img.save(sys.argv[1])
+`, filepath.Join(project, rel), itoaCLI(p.rgb[0]), itoaCLI(p.rgb[1]), itoaCLI(p.rgb[2]))
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("png: %v %s", err, out)
+		}
+		rows = append(rows, map[string]any{"id": p.id, "role": p.role, "path": rel, "hold_sec": 0.60})
+	}
+	board, _ := json.Marshal(map[string]any{
+		"width": 360, "height": 640, "fps": 24, "transition_sec": 0.26,
+		"shots": []map[string]any{{"id": "s1", "poses": rows}},
+	})
+	if err := os.WriteFile(filepath.Join(project, "storyboard.json"), board, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	silentOut := filepath.Join(dir, "silent.mp4")
+	code, out, errb := run(t, "render", "--mode", "komik", "--project", project, "--run", "silent", "--output", silentOut, "--json")
+	if code == 0 {
+		t.Fatalf("render without audio must fail closed: %s %s", out, errb)
+	}
+
+	master := filepath.Join(project, "master.wav")
+	wav := exec.Command("python3", "-c", `
+import math, struct, wave, sys
+path = sys.argv[1]
+rate = 44100
+n = int(rate * 2.6)
+with wave.open(path, "w") as wf:
+    wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(rate)
+    frames = bytearray()
+    for i in range(n):
+        t = i / float(rate)
+        sample = 0.42 * (0.72 * math.sin(2 * math.pi * 246 * t) + 0.22 * math.sin(4 * math.pi * 246 * t))
+        val = int(max(-0.95, min(0.95, sample)) * 32767)
+        frames.extend(struct.pack("<hh", val, val))
+    wf.writeframes(bytes(frames))
+`, master)
+	if outb, err := wav.CombinedOutput(); err != nil {
+		t.Fatalf("wav: %v %s", err, outb)
+	}
+	goodOut := filepath.Join(dir, "good.mp4")
+	code, out, errb = run(t, "render", "--mode", "komik", "--project", project, "--run", "master", "--output", goodOut, "--audio", master, "--json")
+	if code != 0 {
+		t.Fatalf("ssram render --audio failed: %s %s", out, errb)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal([]byte(out), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload["audio_mode"] != "master_audio" {
+		t.Fatalf("audio_mode=%v payload=%s", payload["audio_mode"], out)
+	}
+	code, out, errb = run(t, "pstack", "start", "--run", "master", "--harness", "muse")
+	if code != 0 {
+		t.Fatalf("start: %s %s", out, errb)
+	}
+	for _, ev := range []string{"plan", "build", "critic"} {
+		code, out, errb = run(t, "pstack", "advance", "--run", "master", "--evidence", ev)
+		if code != 0 {
+			t.Fatalf("advance: %s %s", out, errb)
+		}
+	}
+	code, out, errb = run(t, "pstack", "verify", "--run", "master", "--evidence", "receipt ok", "--output", goodOut)
+	if code != 0 {
+		t.Fatalf("verify: %s %s", out, errb)
+	}
+	code, out, errb = run(t, "ship", "--output", goodOut)
+	if code != 0 {
+		t.Fatalf("ship: %s %s", out, errb)
+	}
+}
+
+func itoaCLI(v int) string {
+	return string([]byte{'0' + byte(v/100), '0' + byte((v/10)%10), '0' + byte(v%10)})
 }

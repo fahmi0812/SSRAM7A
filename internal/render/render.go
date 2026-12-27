@@ -20,10 +20,15 @@ var studioModes = map[string]bool{"komik": true, "ugc": true, "remake": true, "c
 
 // Options for ssram render.
 type Options struct {
-	Mode    string
-	Project string
-	RunID   string
-	Output  string
+	Mode                  string
+	Project               string
+	RunID                 string
+	Output                string
+	Audio                 string
+	Ambience              string
+	BGM                   string
+	Subtitles             string
+	AllowPlaceholderAudio bool
 }
 
 func FileSHA256(path string) (string, error) {
@@ -91,7 +96,13 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 		engine = "workers/motion-2d"
 		payload, err = renderKartun(project, out)
 	} else if studioModes[mode] {
-		payload, err = studio.RenderProject(mode, project, out)
+		payload, err = studio.RenderProject(mode, project, out, studio.RenderAudio{
+			Audio:                 opt.Audio,
+			Ambience:              opt.Ambience,
+			BGM:                   opt.BGM,
+			Subtitles:             opt.Subtitles,
+			AllowPlaceholderAudio: opt.AllowPlaceholderAudio,
+		})
 	} else {
 		return nil, fmt.Errorf("unknown render mode %q", mode)
 	}
@@ -130,6 +141,7 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 	if store == nil {
 		return payload, fmt.Errorf("ledger required to write render_receipt")
 	}
+	audioMode, _ := payload["audio_mode"].(string)
 	rec := ledger.RenderReceipt{
 		ReceiptID:    newReceiptID(),
 		RunID:        opt.RunID,
@@ -139,6 +151,7 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 		SHA256:       sum,
 		VideoQAOK:    true,
 		AntiRewindOK: true,
+		AudioMode:    audioMode,
 	}
 	if err := store.SaveRenderReceipt(rec); err != nil {
 		return payload, err

@@ -117,7 +117,7 @@ Commands:
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
-  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <id>] [--output <mp4>] [--json]
+  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--allow-placeholder-audio] [--json]
 `)
 }
 
@@ -682,12 +682,17 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	project := fs.String("project", "", "project directory")
 	runID := fs.String("run", "", "run id")
 	output := fs.String("output", "", "output mp4")
+	audio := fs.String("audio", "", "master audio wav/mp3/m4a/ogg/flac")
+	ambience := fs.String("ambience", "", "ambience bed audio")
+	bgm := fs.String("bgm", "", "background music audio")
+	subtitles := fs.String("subtitles", "", "burn-in subtitles srt|ass")
+	allowPlaceholder := fs.Bool("allow-placeholder-audio", false, "visual-only tests: emit lavfi placeholder tone")
 	asJSON := fs.Bool("json", false, "JSON output")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *mode == "" || *project == "" {
-		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <run_id>] [--output <mp4>] [--json]")
+		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--allow-placeholder-audio] [--json]")
 		return 2
 	}
 	store, err := openLedger()
@@ -698,6 +703,8 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	defer store.Close()
 	payload, err := render.Run(store, render.Options{
 		Mode: *mode, Project: *project, RunID: *runID, Output: *output,
+		Audio: *audio, Ambience: *ambience, BGM: *bgm, Subtitles: *subtitles,
+		AllowPlaceholderAudio: *allowPlaceholder,
 	})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
