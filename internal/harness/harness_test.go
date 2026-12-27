@@ -62,7 +62,7 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 				t.Fatal(err)
 			}
 			body := string(raw)
-			if !strings.Contains(body, "ssram route") || !strings.Contains(body, "html-motion") || !strings.Contains(body, "Pakai Kredit ElevenLabs") {
+			if !strings.Contains(body, "ssram route") || !strings.Contains(body, "html-motion") || !strings.Contains(body, "Kredit API") {
 				t.Fatalf("grokbot AGENTS.md missing engines/route: %s", raw)
 			}
 			if _, err := os.Stat(filepath.Join(dir, "skills", "elevenlabs-creative-ssram", "SKILL.md")); err != nil {
@@ -70,6 +70,9 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 			}
 			if _, err := os.Stat(filepath.Join(dir, "skills", "html-motion-studio", "SKILL.md")); err != nil {
 				t.Fatal("grokbot missing html-motion-studio")
+			}
+			if _, err := os.Stat(filepath.Join(dir, "skills", "google-video-studio", "SKILL.md")); err != nil {
+				t.Fatal("grokbot missing google-video-studio")
 			}
 		} else {
 			if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); err != nil {
@@ -211,6 +214,9 @@ func TestGrokbotInstallDoesNotAffectMuseBudget(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "html-motion-studio", "SKILL.md")); err == nil {
 		t.Fatal("muse must not install grokbot-only html-motion skill")
+	}
+	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "google-video-studio", "SKILL.md")); err == nil {
+		t.Fatal("muse must not install grokbot-only google-video skill")
 	}
 	src := SourceBudget(r)
 	if src.AgentsBytes > 1527 {

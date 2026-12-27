@@ -27,6 +27,10 @@ workers/html-motion/**/frames/
 workers/html-motion/**/*.mp4
 workers/html-motion/**/*.wav
 workers/html-motion/**/html/
+workers/google-video/.venv/
+workers/google-video/.testdata/
+workers/google-video/**/*.mp4
+workers/google-video/**/*.wav
 
 # Runtime data
 data/

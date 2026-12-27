@@ -58,11 +58,11 @@ Creator renders must go through `ssram render`. `ssram pstack verify --output <m
 
 ## Domain Packs
 
-`registry/catalog.json` is the single skill index. **104** unique skills:
+`registry/catalog.json` is the single skill index. **105** unique skills:
 
 | Pack | Skills | Scope |
 | :--- | ---: | :--- |
-| `creator` | 28 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative |
+| `creator` | 29 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative + Google Video |
 | `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
 | `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz, kartun 3A–3D |
 | `trend` | 4 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |
@@ -121,6 +121,10 @@ Pinned in `registry/mcp_manifest.json`:
 
 - `codebase-memory-mcp` `v0.13.0`
 - `rust-blender-mcp` `v0.5.7`
+
+Optional, opt-in (never installed by `ssram mcp install all`, `commit_binaries: false`):
+
+- `mcp-veo-go` and `mcp-lyria-go` from official `GoogleCloudPlatform/genmedia-creative-studio` (Vertex AI / GCP `$300` Free Trial). Unofficial Flow UI scrapers are not core dependencies.
 
 ```bash
 ssram mcp list
@@ -182,18 +186,19 @@ ssram start --setup text --engine html-motion --json
 ssram render --engine html-motion --mode ugc --project ./html-motion --audio ./mix.wav --style vox --json
 ssram render --engine motion-2d --mode kartun --project ./kartun --json
 ssram render --engine photo-motion --mode komik --project ./komik --audio ./mix.wav --json
-ssram render --engine ai-video --mode ugc --project ./ai-video --audio ./mix.wav --json
+ssram render --engine ai-video --provider google-omni --mode ugc --project ./ai-video --audio ./mix.wav --json
 python3 workers/html-motion/render_html_motion.py --preflight
+python3 workers/google-video/generate.py --dry-run --provider google-omni --prompt "3s hook" --project ./ai-video
 ```
 
 | Engine | Cost | Path |
 | :--- | :--- | :--- |
-| `ai-video` | Pakai Kredit ElevenLabs / Video Gen | Creative Flows / Templates / `GenerateVideo` |
+| `ai-video` | `Kredit API` / `Gratis Kuota Harian/Promo` | `--provider elevenlabs\|google-omni\|google-veo\|google-flow-free` |
 | `html-motion` | Gratis Lokal | `workers/html-motion/` HTML/CSS/Canvas -> FFmpeg |
 | `motion-2d` | Gratis Lokal | `workers/motion-2d/` FK stickman, onetake, whiteboard, ply2d |
 | `photo-motion` | Gratis Lokal / Ultra-Ringan | `engines/studio/` still-pose / comic panels; optional on grokbot |
 
-`ssram render` records the engine on SQLite `render_receipts`. Grok Bot-only skills `elevenlabs-creative-ssram` and `html-motion-studio` are `muse_eligible: false`.
+Cost classes, stated before any paid generation: `Gratis Lokal`, `Gratis Kuota Harian/Promo`, `Kredit API`. Google clips land in `clips/` then go through `ssram render` (MOTION-01/02, `-16 LUFS`, SQLite `render_receipts`). `ssram render` records the engine on SQLite `render_receipts`. Grok Bot-only skills `elevenlabs-creative-ssram`, `html-motion-studio`, and `google-video-studio` are `muse_eligible: false`.
 
 ## Studio engine
 
@@ -215,6 +220,7 @@ python3 -m unittest discover -s workers/motion-2d/tests -q
 | **4** | Motion-2D Studio `3A–3D`: FK rig, viseme lip-sync, 32 props, 5-gate harness, `ssram make kartun` |
 | **5** | Brain (`internal/brain`), `visualize-explainer`, `ply2d-sprite-stack` |
 | **6** | Grok Bot harness, 4 production engines, `workers/html-motion`, ElevenLabs Creative skills |
+| **7** | Google AI Video multi-provider (`google-omni`, `google-veo`, `google-flow-free`) + `workers/google-video` |
 
 ## Data directory
 

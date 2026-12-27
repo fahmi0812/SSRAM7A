@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/fahmi0812/SSRAM7A/internal/aivideo"
 	"github.com/fahmi0812/SSRAM7A/internal/brain"
 	"github.com/fahmi0812/SSRAM7A/internal/guard"
 	"github.com/fahmi0812/SSRAM7A/internal/harness"
@@ -125,7 +126,7 @@ Commands:
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
-  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
+  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
   decompile <video> [--out <dir>] [--mode remake]
   fetch-ref <url|local_video> [--out <dir>]
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
@@ -155,6 +156,7 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 	cameraStyle := fs.String("camera-style", "Standard", "Standard|OneTake Continuous")
 	visualStyle := fs.String("visual-style", "Clean Vector", "Clean Vector|Hand-Drawn Whiteboard|2.5D Sprite-Stack (ply2d)")
 	engine := fs.String("engine", "", "ai-video|html-motion|motion-2d|photo-motion")
+	provider := fs.String("provider", "", "elevenlabs|google-omni|google-veo|google-flow-free")
 	prompt := fs.String("prompt", "", "run prompt")
 	gas := fs.Bool("gas", false, "1-step pre-render approval")
 	asJSON := fs.Bool("json", false, "JSON output")
@@ -209,6 +211,27 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
+	resolvedEngine := startEngine(*engine)
+	resolvedProvider := ""
+	costClass := ""
+	if strings.TrimSpace(*provider) != "" {
+		p, perr := aivideo.ParseProvider(*provider)
+		if perr != nil {
+			fmt.Fprintln(stderr, perr)
+			return 2
+		}
+		resolvedProvider = p.ID
+		costClass = p.CostClass
+		if resolvedEngine == "" {
+			resolvedEngine = "ai-video"
+		}
+	} else if resolvedEngine == "ai-video" {
+		p, _ := aivideo.ParseProvider("elevenlabs")
+		resolvedProvider = p.ID
+		costClass = p.CostClass
+	} else if resolvedEngine != "" {
+		costClass = aivideo.CostGratisLokal
+	}
 	menuCode := strings.ToUpper(strings.TrimSpace(*code))
 	if menuCode == "" && fs.NArg() > 0 {
 		if _, _, ok := menu.Lookup(fs.Arg(0)); ok {
@@ -231,8 +254,12 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 		"previews":        previewDir,
 		"default_avoided": avoided,
 		"fresh_angle":     angle,
-		"engine":          startEngine(*engine),
+		"engine":          resolvedEngine,
 		"engines":         []string{"ai-video", "html-motion", "motion-2d", "photo-motion"},
+		"provider":        resolvedProvider,
+		"providers":       aivideo.ProviderIDs(),
+		"cost_class":      costClass,
+		"cost_classes":    aivideo.CostClasses(),
 	}
 	_ = store.RecordRun("start", menuCode, fmt.Sprintf("%v", payload))
 	if *asJSON {
@@ -243,6 +270,16 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprint(stdout, text)
 	fmt.Fprint(stdout, summary)
+	if resolvedEngine == "ai-video" || resolvedProvider != "" {
+		fmt.Fprint(stdout, aivideo.CostBanner())
+		if costClass != "" {
+			fmt.Fprintf(stdout, "Selected cost class: %s", costClass)
+			if resolvedProvider != "" {
+				fmt.Fprintf(stdout, " (provider %s)", resolvedProvider)
+			}
+			fmt.Fprintln(stdout)
+		}
+	}
 	if approved {
 		fmt.Fprintln(stdout, "gas diterima — pre-render disetujui.")
 	}
@@ -703,6 +740,11 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 	if ok, _ := htmlRep["ok"].(bool); !ok {
 		report["ok"] = false
 	}
+	gvRep := aivideo.CheckHealth(root)
+	report["google_video"] = gvRep
+	if ok, _ := gvRep["ok"].(bool); !ok {
+		report["ok"] = false
+	}
 
 	roles := pstack.MultiModelRoles("cursor")
 	report["pstack_roles"] = roles
@@ -767,14 +809,27 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	sourceURL := fs.String("source-url", "", "original viral source URL for sound_link.txt")
 	audioTitle := fs.String("audio-title", "", "viral audio title for sound_link.txt")
 	engine := fs.String("engine", "", "ai-video|html-motion|motion-2d|photo-motion")
+	provider := fs.String("provider", "", "elevenlabs|google-omni|google-veo|google-flow-free")
 	style := fs.String("style", "", "html-motion style vox|kurzgesagt|fern|3b1b|launch")
 	asJSON := fs.Bool("json", false, "JSON output")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *mode == "" || *project == "" {
-		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--allow-placeholder-audio] [--json]")
+		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--allow-placeholder-audio] [--json]")
 		return 2
+	}
+	resolvedProvider := ""
+	if strings.TrimSpace(*provider) != "" {
+		p, perr := aivideo.ParseProvider(*provider)
+		if perr != nil {
+			fmt.Fprintln(stderr, perr)
+			return 2
+		}
+		resolvedProvider = p.ID
+		if strings.TrimSpace(*engine) == "" {
+			*engine = "ai-video"
+		}
 	}
 	store, err := openLedger()
 	if err != nil {
@@ -790,7 +845,7 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 		ProceduralBGM: *proceduralBGM, BGMBPM: *bgmBPM,
 		ReferenceAudio: *referenceAudio, AudioMode: *audioMode,
 		SourceURL: *sourceURL, AudioTitle: *audioTitle,
-		Engine: *engine, Style: *style,
+		Engine: *engine, Style: *style, Provider: resolvedProvider,
 	})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -1167,7 +1222,12 @@ func cmdMCP(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}
-		_ = enc.Encode(list)
+		manLoaded, merr := mcp.LoadManifest(man)
+		if merr != nil {
+			fmt.Fprintln(stderr, merr)
+			return 1
+		}
+		_ = enc.Encode(map[string]any{"binaries": list, "optional": manLoaded.Optional})
 		return 0
 	case "status":
 		st, err := client.Status()

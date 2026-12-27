@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/fahmi0812/SSRAM7A/internal/aivideo"
 	"github.com/fahmi0812/SSRAM7A/internal/htmlmotion"
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
 	"github.com/fahmi0812/SSRAM7A/internal/motion"
@@ -42,6 +43,7 @@ type Options struct {
 	AudioTitle            string
 	Engine                string
 	Style                 string
+	Provider              string
 }
 
 func FileSHA256(path string) (string, error) {
@@ -112,6 +114,15 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 		payload, err = renderHTMLMotion(project, out, opt)
 	case "ai-video":
 		payload, err = renderAIVideo(project, out, opt)
+		if payload != nil {
+			prov, perr := aivideo.ParseProvider(opt.Provider)
+			if perr != nil {
+				return nil, perr
+			}
+			payload["provider"] = prov.ID
+			payload["cost_class"] = prov.CostClass
+			payload["cost"] = prov.CostNote
+		}
 	case "photo-motion":
 		if mode == "kartun" {
 			payload, err = renderKartun(project, out)
@@ -325,8 +336,8 @@ func renderAIVideo(project, out string, opt Options) (map[string]any, error) {
 			"ok":             false,
 			"video_qa_ok":    false,
 			"anti_rewind_ok": false,
-			"errors":         []string{"ai-video requires generated clips in project/clips or ai_video.mp4; Pakai Kredit ElevenLabs / Video Gen"},
-			"cost":           "Pakai Kredit ElevenLabs / Video Gen",
+			"errors":         []string{"ai-video requires generated or imported clips in project/clips or ai_video.mp4; state cost class first (Gratis Kuota Harian/Promo or Kredit API)"},
+			"cost":           "Kredit API",
 		}, nil
 	}
 	audio := findProjectAudio(opt, project)
@@ -361,7 +372,7 @@ func renderAIVideo(project, out string, opt Options) (map[string]any, error) {
 		"audio_mode":     audioMode,
 		"output_path":    out,
 		"source_clip":    clip,
-		"cost":           "Pakai Kredit ElevenLabs / Video Gen",
+		"cost":           "Kredit API",
 	}, nil
 }
 
@@ -394,7 +405,7 @@ func muxCopy(video, audio, out string) error {
 		"-nostdin", "-y", "-hide_banner", "-loglevel", "error",
 		"-threads", "1",
 		"-i", video, "-i", audio,
-		"-c:v", "copy", "-c:a", "aac", "-af", "loudnorm=I=-22:TP=-2.0:LRA=11", "-shortest",
+		"-c:v", "copy", "-c:a", "aac", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-shortest",
 		"-movflags", "+faststart",
 		"-threads", "1",
 		out,
