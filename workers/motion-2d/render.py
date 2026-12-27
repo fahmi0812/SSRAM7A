@@ -8,6 +8,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from hand_drawn import draw_character_strokes, whiteboard_background
+from onetake import apply_camera, camera_at, default_waypoints, waypoints_from_timeline
 from props import draw_prop
 from rig import (
     VISEME_MOUTH,
@@ -92,15 +94,35 @@ def _draw_infographic(draw, beat, t, width):
         draw.rounded_rectangle([400, 270, width - 20, 310], radius=6, outline=(37, 99, 235), width=2)
 
 
+def _hand_drawn(timeline: dict) -> bool:
+    if timeline.get("hand_drawn"):
+        return True
+    style = str(timeline.get("visual_style") or (timeline.get("improve") or {}).get("visual_style") or "")
+    return "hand" in style.lower() or "whiteboard" in style.lower()
+
+
+def _onetake(timeline: dict) -> bool:
+    style = str(
+        timeline.get("camera_style")
+        or (timeline.get("camera") or {}).get("style")
+        or (timeline.get("improve") or {}).get("camera_style")
+        or ""
+    ).lower()
+    return "onetake" in style or "continuous" in style or bool(timeline.get("onetake"))
+
+
 def render_frame(timeline: dict, t: float) -> Image.Image:
     w = int(timeline.get("width") or 640)
     h = int(timeline.get("height") or 360)
     bg = timeline.get("background") or "#f8fafc"
-    img = Image.new("RGB", (w, h), bg)
+    drawn = _hand_drawn(timeline)
+    img = whiteboard_background(w, h) if drawn else Image.new("RGB", (w, h), bg)
     draw = ImageDraw.Draw(img)
     beat = _beat_at(timeline, t)
     mode = timeline.get("mode") or "3A"
     local_t = t - float(beat.get("start") or 0)
+    beat_dur = max(float(beat.get("end") or 0) - float(beat.get("start") or 0), 0.001)
+    stroke_u = min(1.0, max(0.0, local_t / max(beat_dur * 0.72, 0.2)))
 
     # 2.5D parallax cards
     if mode == "3D" or (timeline.get("camera") or {}).get("parallax"):
@@ -145,7 +167,14 @@ def render_frame(timeline: dict, t: float) -> Image.Image:
         scale = float(actor.get("scale") or 1.0)
         joints = solve(angles, root=(x, y), scale=scale)
         expr = expression(actor.get("expression") or "calm")
-        _draw_stickman(draw, joints, viseme, expr)
+        if drawn:
+            draw_character_strokes(draw, joints, stroke_u)
+            hx, hy = joints["head"]
+            mouth = VISEME_MOUTH.get(viseme, VISEME_MOUTH["rest"])
+            mw, mh = mouth["w"] / 2.0, mouth["h"] / 2.0
+            draw.ellipse([hx - mw, hy + 5 - mh, hx + mw, hy + 5 + mh], outline=(25, 25, 25), width=2)
+        else:
+            _draw_stickman(draw, joints, viseme, expr)
 
     subtitle = beat.get("subtitle") or beat.get("dialogue") or ""
     if subtitle:
@@ -156,6 +185,12 @@ def render_frame(timeline: dict, t: float) -> Image.Image:
     title = timeline.get("title") or ""
     if title:
         draw.text((20, 12), str(title)[:48], fill=(51, 65, 85), font=_font(14))
+    if _onetake(timeline):
+        waypoints = waypoints_from_timeline(timeline) or default_waypoints(timeline)
+        cam = camera_at(waypoints, t)
+        moved = apply_camera(img, cam)
+        img.close()
+        return moved
     return img
 
 

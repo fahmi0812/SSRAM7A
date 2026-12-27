@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from onetake import default_waypoints
 from rig import visemes_for_text
 
 DEFAULT_SCRIPT_3A = [
@@ -53,7 +54,18 @@ def build_timeline(
     mode = (mode or "3A").upper()
     improve = improve or {}
     visual = str(improve.get("visual_layer") or improve.get("visual") or "Standard")
-    use_ply2d = visual.lower().find("ply2d") >= 0 or visual.lower().find("sprite") >= 0 or mode == "3D"
+    visual_style = str(improve.get("visual_style") or improve.get("style") or "Clean Vector")
+    camera_style = str(improve.get("camera_style") or improve.get("camera") or "Standard")
+    style_l = visual_style.lower()
+    use_ply2d = (
+        visual.lower().find("ply2d") >= 0
+        or visual.lower().find("sprite") >= 0
+        or style_l.find("ply2d") >= 0
+        or style_l.find("sprite") >= 0
+        or mode == "3D"
+    )
+    hand_drawn = "hand" in style_l or "whiteboard" in style_l
+    onetake = "onetake" in camera_style.lower() or "one take" in camera_style.lower() or "continuous" in camera_style.lower()
     lines = [s.strip() for s in (prompt or "").split("|") if s.strip()]
     if len(lines) < 3:
         if mode == "3B":
@@ -136,7 +148,7 @@ def build_timeline(
         "3D": "2.5D Showcase",
     }[mode]
 
-    return {
+    timeline = {
         "version": 1,
         "mode": mode,
         "title": title,
@@ -144,12 +156,20 @@ def build_timeline(
         "height": height,
         "fps": fps,
         "duration": 6.0,
-        "background": "#f8fafc",
-        "camera": {"framing": "medium", "shake": 0.0, "parallax": mode == "3D"},
+        "background": "#f8f6ee" if hand_drawn else "#f8fafc",
+        "camera": {
+            "framing": "medium",
+            "shake": 0.0,
+            "parallax": mode == "3D",
+            "style": "onetake" if onetake else "standard",
+        },
         "audio": {"bed": "synth", "mode": improve.get("audio", "3-Layer Lengkap")},
         "improve": improve,
         "blender_handoff": {"enabled": mode == "3D", "status": "stub"},
         "visual_layer": visual,
+        "visual_style": visual_style,
+        "camera_style": camera_style,
+        "hand_drawn": hand_drawn,
         "ply2d": use_ply2d,
         "ply2d_angles": [i * 45.0 for i in range(8)] if use_ply2d else [],
         "scenes": [
@@ -162,6 +182,10 @@ def build_timeline(
             }
         ],
     }
+    if onetake:
+        timeline["onetake"] = {"waypoints": default_waypoints(timeline)}
+        timeline["camera"]["waypoints"] = timeline["onetake"]["waypoints"]
+    return timeline
 
 
 def shotlist(timeline: dict) -> list[dict]:

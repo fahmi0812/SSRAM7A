@@ -1,0 +1,625 @@
+"""Lightweight shot-by-shot reference video decompiler.
+
+Uses ffprobe + FFmpeg scdet + RMS audio peaks. Zero ML weights.
+Writes only to the caller output dir or $SSRAM_DATA_DIR/tmp — never /tmp.
+"""
+
+import argparse
+import json
+import math
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+_HOME = Path(__file__).resolve().parent.parent
+if str(_HOME) not in sys.path:
+    sys.path.insert(0, str(_HOME))
+
+MIN_HOLD_SEC = 0.55
+SCD_THRESHOLD = 8.0
+RMS_WINDOW_SEC = 0.05
+BEAT_PEAK_RATIO = 1.55
+RSS_LIMIT_MIB = 120.0
+
+_SCD_TIME_RE = re.compile(
+    r"lavfi\.scd\.(?:time|pts_time)[=:]\s*([0-9]+(?:\.[0-9]+)?)", re.I
+)
+_SCD_SCORE_RE = re.compile(r"lavfi\.scd\.score[=:]\s*([0-9]+(?:\.[0-9]+)?)", re.I)
+_PTS_RE = re.compile(r"pts_time:([0-9]+(?:\.[0-9]+)?)")
+_SCENE_RE = re.compile(r"lavfi\.scene_score[=:]\s*([0-9]+(?:\.[0-9]+)?)")
+
+
+def _ensure_tmpdir() -> Path:
+    data = os.environ.get("SSRAM_DATA_DIR") or os.environ.get("MUSE7_DATA_DIR")
+    if data:
+        tmp = Path(data) / "tmp"
+    else:
+        tmp = Path.home() / ".ssram" / "tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    os.environ["TMPDIR"] = str(tmp)
+    os.environ["TMP"] = str(tmp)
+    os.environ["TEMP"] = str(tmp)
+    return tmp
+
+
+def _ffmpeg() -> str:
+    path = shutil.which("ffmpeg")
+    if not path:
+        raise RuntimeError("ffmpeg binary not found on PATH")
+    return path
+
+
+def _ffprobe() -> str:
+    path = shutil.which("ffprobe")
+    if not path:
+        raise RuntimeError("ffprobe binary not found on PATH")
+    return path
+
+
+def _run(cmd: Sequence[str], *, timeout: int = 60) -> subprocess.CompletedProcess:
+    env = os.environ.copy()
+    tmp = _ensure_tmpdir()
+    env["TMPDIR"] = str(tmp)
+    env["TMP"] = str(tmp)
+    env["TEMP"] = str(tmp)
+    return subprocess.run(
+        list(cmd),
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        timeout=timeout,
+        env=env,
+    )
+
+
+def peak_rss_mib() -> float:
+    """High-water RSS in MiB from /proc when available, else getrusage."""
+    try:
+        status = Path("/proc/self/status").read_text(encoding="utf-8")
+        hwm = 0.0
+        rss = 0.0
+        for line in status.splitlines():
+            if line.startswith("VmHWM:"):
+                hwm = float(line.split()[1]) / 1024.0
+            elif line.startswith("VmRSS:"):
+                rss = float(line.split()[1]) / 1024.0
+        child = 0.0
+        try:
+            import resource
+
+            child = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024.0
+        except Exception:
+            child = 0.0
+        return max(hwm, rss, child)
+    except Exception:
+        try:
+            import resource
+
+            self_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            child_kb = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+            return max(self_kb, child_kb) / 1024.0
+        except Exception:
+            return 0.0
+
+
+def probe_video(path: Path) -> Dict[str, Any]:
+    cmd = [
+        _ffprobe(),
+        "-v",
+        "error",
+        "-show_entries",
+        "stream=codec_type,width,height,r_frame_rate,avg_frame_rate,sample_rate,channels",
+        "-show_entries",
+        "format=duration,size",
+        "-of",
+        "json",
+        str(path),
+    ]
+    res = _run(cmd, timeout=20)
+    if res.returncode != 0:
+        raise RuntimeError(f"ffprobe failed: {(res.stderr or b'').decode('utf-8', 'replace')}")
+    data = json.loads((res.stdout or b"{}").decode("utf-8", "replace") or "{}")
+    width, height, fps = 360, 640, 24.0
+    has_audio = False
+    sample_rate = 16000
+    for stream in data.get("streams") or []:
+        if stream.get("codec_type") == "video" and width == 360:
+            width = int(stream.get("width") or width)
+            height = int(stream.get("height") or height)
+            rate = str(stream.get("avg_frame_rate") or stream.get("r_frame_rate") or "24/1")
+            if "/" in rate:
+                num, den = rate.split("/", 1)
+                try:
+                    fps = max(1.0, float(num) / max(float(den), 1e-6))
+                except ValueError:
+                    fps = 24.0
+        if stream.get("codec_type") == "audio":
+            has_audio = True
+            try:
+                sample_rate = int(stream.get("sample_rate") or sample_rate)
+            except (TypeError, ValueError):
+                pass
+    duration = float((data.get("format") or {}).get("duration") or 0.0)
+    return {
+        "width": width,
+        "height": height,
+        "fps": round(fps, 3),
+        "duration": duration,
+        "has_audio": has_audio,
+        "sample_rate": sample_rate,
+        "size": int((data.get("format") or {}).get("size") or 0),
+    }
+
+
+def detect_scene_cuts(path: Path, duration: float) -> List[float]:
+    """Return cut timestamps (seconds), always including 0 and duration."""
+    cmd = [
+        _ffmpeg(),
+        "-nostdin",
+        "-hide_banner",
+        "-threads",
+        "1",
+        "-i",
+        str(path),
+        "-vf",
+        f"scale=160:-2,scdet=threshold={SCD_THRESHOLD}",
+        "-an",
+        "-f",
+        "null",
+        "-",
+    ]
+    res = _run(cmd, timeout=90)
+    blob = ((res.stderr or b"") + b"\n" + (res.stdout or b"")).decode("utf-8", "replace")
+    cuts = {0.0}
+    pending_score: Optional[float] = None
+    pending_pts: Optional[float] = None
+    for line in blob.splitlines():
+        score_m = _SCD_SCORE_RE.search(line) or _SCENE_RE.search(line)
+        time_m = _SCD_TIME_RE.search(line) or _PTS_RE.search(line)
+        if score_m:
+            try:
+                pending_score = float(score_m.group(1))
+            except ValueError:
+                pending_score = None
+        if time_m:
+            try:
+                pending_pts = float(time_m.group(1))
+            except ValueError:
+                pending_pts = None
+        if pending_pts is not None and pending_score is not None:
+            if pending_score >= SCD_THRESHOLD and 0.12 < pending_pts < max(duration - 0.08, 0.12):
+                cuts.add(round(pending_pts, 3))
+            pending_score = None
+            pending_pts = None
+        elif time_m and "scdet" in line.lower() and pending_pts is not None:
+            if 0.12 < pending_pts < max(duration - 0.08, 0.12):
+                cuts.add(round(pending_pts, 3))
+            pending_pts = None
+    if duration > 0:
+        cuts.add(round(duration, 3))
+    ordered = sorted(cuts)
+    # Collapse cuts that land too close together.
+    compact = [ordered[0]]
+    for t in ordered[1:]:
+        if t - compact[-1] >= 0.35:
+            compact.append(t)
+        elif t == ordered[-1]:
+            compact[-1] = t
+    if compact[-1] < duration - 1e-3:
+        compact.append(round(duration, 3))
+    if len(compact) < 2:
+        compact = [0.0, round(max(duration, 0.5), 3)]
+    # Solid-color concat cuts can sit under scdet; confirm with cheap frame diffs.
+    step = 0.25 if duration <= 20 else max(0.35, duration / 48.0)
+    diffs = _frame_diff_cuts(path, duration, step=step)
+    merged = sorted(set(compact) | set(diffs))
+    cleaned = [merged[0]]
+    for t in merged[1:]:
+        if t - cleaned[-1] >= 0.35:
+            cleaned.append(t)
+        elif t == merged[-1]:
+            cleaned[-1] = t
+    if cleaned[-1] < duration - 1e-3:
+        cleaned.append(round(duration, 3))
+    return cleaned
+
+
+def _decode_rgb_frame(path: Path, ts: float) -> bytes:
+    cmd = [
+        _ffmpeg(),
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-ss",
+        f"{max(0.0, ts):.3f}",
+        "-i",
+        str(path),
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=32:32,format=rgb24",
+        "-f",
+        "rawvideo",
+        "-",
+    ]
+    res = _run(cmd, timeout=15)
+    if res.returncode != 0:
+        return b""
+    return res.stdout or b""
+
+
+def _frame_diff_cuts(path: Path, duration: float, step: float = 0.25) -> List[float]:
+    cuts = {0.0, round(max(duration, 0.0), 3)}
+    prev = b""
+    t = 0.0
+    while t < duration - 0.05:
+        frame = _decode_rgb_frame(path, t)
+        if prev and frame and len(prev) == len(frame):
+            diff = 0.0
+            for i in range(len(frame)):
+                diff += abs(frame[i] - prev[i])
+            mean = diff / max(len(frame), 1) / 255.0
+            if mean >= 0.18 and 0.12 < t < duration - 0.08:
+                cuts.add(round(t, 3))
+        if frame:
+            prev = frame
+        t += step
+    return sorted(cuts)
+
+
+def _decode_mono_pcm(path: Path, rate: int = 16000) -> Tuple[List[float], int]:
+    cmd = [
+        _ffmpeg(),
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-i",
+        str(path),
+        "-vn",
+        "-ac",
+        "1",
+        "-ar",
+        str(rate),
+        "-f",
+        "s16le",
+        "-",
+    ]
+    res = _run(cmd, timeout=90)
+    raw = res.stdout or b""
+    if res.returncode != 0 or not raw:
+        return [], rate
+    n = len(raw) // 2
+    samples = [0.0] * n
+    for i in range(n):
+        samples[i] = struct.unpack_from("<h", raw, i * 2)[0] / 32768.0
+    return samples, rate
+
+
+def rms_envelope(samples: Sequence[float], rate: int, window_sec: float = RMS_WINDOW_SEC) -> List[Dict[str, float]]:
+    win = max(1, int(rate * window_sec))
+    out: List[Dict[str, float]] = []
+    if not samples:
+        return out
+    for start in range(0, len(samples), win):
+        chunk = samples[start : start + win]
+        if not chunk:
+            continue
+        acc = 0.0
+        peak = 0.0
+        for s in chunk:
+            acc += s * s
+            a = abs(s)
+            if a > peak:
+                peak = a
+        rms = math.sqrt(acc / len(chunk))
+        t = start / float(rate)
+        out.append({"t": round(t, 4), "rms": round(rms, 6), "peak": round(peak, 6)})
+    return out
+
+
+def detect_beats(envelope: Sequence[Dict[str, float]]) -> List[Dict[str, float]]:
+    if len(envelope) < 3:
+        return []
+    values = [float(e["rms"]) for e in envelope]
+    mean = sum(values) / len(values)
+    thresh = max(mean * BEAT_PEAK_RATIO, 0.02)
+    beats: List[Dict[str, float]] = []
+    last_t = -1.0
+    for i in range(1, len(envelope) - 1):
+        rms = values[i]
+        if rms >= thresh and rms >= values[i - 1] and rms >= values[i + 1]:
+            t = float(envelope[i]["t"])
+            if t - last_t >= 0.18:
+                beats.append({"t": round(t, 3), "rms": round(rms, 5), "kind": "peak"})
+                last_t = t
+    return beats
+
+
+def _sample_shot_stats(path: Path, start: float, end: float) -> Dict[str, float]:
+    """Decode two tiny RGB frames and estimate brightness + motion energy."""
+    mid = start + max(0.04, (end - start) * 0.5)
+    frames: List[bytes] = []
+    for ts in (start + 0.02, mid):
+        cmd = [
+            _ffmpeg(),
+            "-nostdin",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-threads",
+            "1",
+            "-ss",
+            f"{max(0.0, ts):.3f}",
+            "-i",
+            str(path),
+            "-frames:v",
+            "1",
+            "-vf",
+            "scale=48:48,format=rgb24",
+            "-f",
+            "rawvideo",
+            "-",
+        ]
+        res = _run(cmd, timeout=20)
+        if res.returncode == 0 and res.stdout:
+            frames.append(res.stdout)
+    brightness = 0.0
+    motion = 0.0
+    if frames:
+        pix = frames[0]
+        n = max(1, len(pix) // 3)
+        acc = 0.0
+        for i in range(0, len(pix) - 2, 3):
+            acc += 0.2126 * pix[i] + 0.7152 * pix[i + 1] + 0.0722 * pix[i + 2]
+        brightness = acc / n / 255.0
+    if len(frames) == 2 and len(frames[0]) == len(frames[1]):
+        diff = 0.0
+        a, b = frames[0], frames[1]
+        count = min(len(a), len(b))
+        for i in range(count):
+            diff += abs(a[i] - b[i])
+        motion = diff / max(count, 1) / 255.0
+    return {"brightness": round(brightness, 4), "motion_energy": round(motion, 4)}
+
+
+def _cut_rhythm(shots: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    durs = [float(s["duration"]) for s in shots]
+    if not durs:
+        return {"mean_sec": 0.0, "min_sec": 0.0, "max_sec": 0.0, "cuts_per_10s": 0.0, "label": "empty"}
+    mean = sum(durs) / len(durs)
+    total = sum(durs)
+    cps = (max(0, len(durs) - 1) / max(total, 1e-6)) * 10.0
+    if mean < 1.2:
+        label = "rapid"
+    elif mean < 2.4:
+        label = "snappy"
+    elif mean < 4.0:
+        label = "steady"
+    else:
+        label = "held"
+    return {
+        "mean_sec": round(mean, 3),
+        "min_sec": round(min(durs), 3),
+        "max_sec": round(max(durs), 3),
+        "cuts_per_10s": round(cps, 3),
+        "label": label,
+    }
+
+
+def _pose_holds(duration: float) -> List[Tuple[str, str, float]]:
+    """prep -> action -> peak -> settle with hold >= 0.55s."""
+    roles = [("prep", "prep"), ("action", "action"), ("peak", "peak"), ("settle", "settle")]
+    usable = max(duration, MIN_HOLD_SEC * 2)
+    if usable >= MIN_HOLD_SEC * 4:
+        hold = max(MIN_HOLD_SEC, usable / 4.0)
+        return [(pid, role, round(hold, 3)) for pid, role in roles]
+    hold = max(MIN_HOLD_SEC, usable / 2.0)
+    return [("prep", "prep", round(hold, 3)), ("settle", "settle", round(hold, 3))]
+
+
+def build_storyboard(
+    meta: Dict[str, Any],
+    shots: Sequence[Dict[str, Any]],
+    *,
+    brain: Optional[Dict[str, Any]] = None,
+    mode: str = "",
+) -> Dict[str, Any]:
+    board_shots = []
+    for i, shot in enumerate(shots):
+        sid = f"s{i + 1}"
+        poses = []
+        for pid, role, hold in _pose_holds(float(shot["duration"])):
+            poses.append(
+                {
+                    "id": f"{sid}_{pid}",
+                    "role": role,
+                    "path": f"cels/{sid}_{pid}.png",
+                    "hold_sec": hold,
+                }
+            )
+        board_shots.append(
+            {
+                "id": sid,
+                "start_sec": shot["start"],
+                "end_sec": shot["end"],
+                "duration_sec": shot["duration"],
+                "brightness": shot.get("brightness"),
+                "motion_energy": shot.get("motion_energy"),
+                "poses": poses,
+            }
+        )
+    payload: Dict[str, Any] = {
+        "width": int(meta.get("width") or 360),
+        "height": int(meta.get("height") or 640),
+        "fps": int(round(float(meta.get("fps") or 24))),
+        "transition_sec": 0.26,
+        "source": "decompile",
+        "mode": mode or "remake",
+        "shots": board_shots,
+        "notes": "Skeleton only. Replace cels/*.png before ssram render. Do not copy the reference verbatim.",
+    }
+    if brain:
+        payload["brain"] = brain
+        payload["default_avoided"] = brain.get("default_avoided")
+        payload["fresh_angle"] = brain.get("fresh_angle")
+    return payload
+
+
+def render_video_md(
+    video: Path,
+    meta: Dict[str, Any],
+    shots: Sequence[Dict[str, Any]],
+    rhythm: Dict[str, Any],
+    beats: Sequence[Dict[str, Any]],
+    *,
+    brain: Optional[Dict[str, Any]] = None,
+) -> str:
+    lines = [
+        f"# VIDEO decompile — {video.name}",
+        "",
+        f"- Duration: {float(meta['duration']):.3f}s",
+        f"- Resolution: {meta['width']}x{meta['height']}",
+        f"- FPS: {meta['fps']}",
+        f"- Audio: {'yes' if meta.get('has_audio') else 'no'}",
+        f"- Shots: {len(shots)}",
+        f"- Cut rhythm: {rhythm.get('label')} (mean {rhythm.get('mean_sec')}s, {rhythm.get('cuts_per_10s')} cuts/10s)",
+        "",
+        "## Shot table",
+        "",
+        "| # | start | end | duration | brightness | motion |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for i, shot in enumerate(shots, 1):
+        lines.append(
+            f"| {i} | {shot['start']:.3f} | {shot['end']:.3f} | {shot['duration']:.3f} | "
+            f"{shot.get('brightness', 0):.3f} | {shot.get('motion_energy', 0):.3f} |"
+        )
+    lines.extend(["", "## Audio beat grid", ""])
+    if not beats:
+        lines.append("_No RMS peaks detected._")
+    else:
+        lines.append("| t | rms | kind |")
+        lines.append("| ---: | ---: | :--- |")
+        for beat in beats:
+            lines.append(f"| {beat['t']:.3f} | {beat['rms']:.4f} | {beat.get('kind', 'peak')} |")
+    if brain:
+        lines.extend(
+            [
+                "",
+                "## Anti-generic remake angle",
+                "",
+                f"- Default avoided: {brain.get('default_avoided', '')}",
+                f"- Fresh angle: {brain.get('fresh_angle', '')}",
+                "",
+                "Remake and `/riset` must not copy this reference verbatim.",
+            ]
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def decompile_video(
+    video: Path,
+    out_dir: Path,
+    *,
+    mode: str = "",
+    brain: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    _ensure_tmpdir()
+    video = Path(video)
+    out_dir = Path(out_dir)
+    if not video.is_file():
+        raise FileNotFoundError(f"video missing: {video}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    meta = probe_video(video)
+    duration = float(meta["duration"] or 0.0)
+    cuts = detect_scene_cuts(video, duration)
+    shots: List[Dict[str, Any]] = []
+    for i in range(len(cuts) - 1):
+        start, end = float(cuts[i]), float(cuts[i + 1])
+        stats = _sample_shot_stats(video, start, end)
+        shots.append(
+            {
+                "index": i + 1,
+                "start": round(start, 3),
+                "end": round(end, 3),
+                "duration": round(max(0.0, end - start), 3),
+                **stats,
+            }
+        )
+    samples, rate = _decode_mono_pcm(video) if meta.get("has_audio") else ([], 16000)
+    envelope = rms_envelope(samples, rate)
+    beats = detect_beats(envelope)
+    rhythm = _cut_rhythm(shots)
+    board = build_storyboard(meta, shots, brain=brain, mode=mode)
+    md = render_video_md(video, meta, shots, rhythm, beats, brain=brain)
+    video_md = out_dir / "VIDEO.md"
+    storyboard = out_dir / "storyboard.json"
+    video_md.write_text(md, encoding="utf-8")
+    storyboard.write_text(json.dumps(board, indent=2) + "\n", encoding="utf-8")
+    rss = peak_rss_mib()
+    payload = {
+        "ok": True,
+        "video": str(video),
+        "out_dir": str(out_dir),
+        "video_md": str(video_md),
+        "storyboard": str(storyboard),
+        "duration": meta["duration"],
+        "width": meta["width"],
+        "height": meta["height"],
+        "fps": meta["fps"],
+        "shots": shots,
+        "cut_rhythm": rhythm,
+        "beats": beats,
+        "beat_count": len(beats),
+        "peak_rss_mib": round(rss, 3),
+        "rss_limit_mib": RSS_LIMIT_MIB,
+        "tmpdir": str(_ensure_tmpdir()),
+        "mode": mode or "",
+    }
+    if brain:
+        payload["brain"] = brain
+        payload["default_avoided"] = brain.get("default_avoided")
+        payload["fresh_angle"] = brain.get("fresh_angle")
+    if rss >= RSS_LIMIT_MIB:
+        payload["ok"] = False
+        payload["errors"] = [f"decompile peak RSS {rss:.1f} MiB >= {RSS_LIMIT_MIB}"]
+    return payload
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="SSRAM reference video decompiler")
+    parser.add_argument("video")
+    parser.add_argument("--out", default="")
+    parser.add_argument("--mode", default="")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--brain-json", default="")
+    args = parser.parse_args(argv)
+    video = Path(args.video)
+    out = Path(args.out) if args.out else (_ensure_tmpdir() / f"decompile-{video.stem}")
+    brain = None
+    if args.brain_json:
+        brain = json.loads(Path(args.brain_json).read_text(encoding="utf-8"))
+    try:
+        payload = decompile_video(video, out, mode=args.mode, brain=brain)
+    except Exception as exc:
+        payload = {"ok": False, "errors": [str(exc)]}
+        print(json.dumps(payload, indent=2 if args.json else None))
+        return 1
+    print(json.dumps(payload, indent=2 if args.json else None))
+    return 0 if payload.get("ok") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -84,6 +84,8 @@ var ImprovePresets = []ImprovePreset{
 	{Key: "pacing_style", Label: "Pacing", Default: "Adem & Kebaca (2.0-3.5s)", Options: []string{"Adem & Kebaca (2.0-3.5s)", "Seimbang", "Cepat"}},
 	{Key: "audio_mode", Label: "Audio", Default: "3-Layer Lengkap", Options: []string{"3-Layer Lengkap", "Voice + Ambience", "Polos"}},
 	{Key: "visual_layer", Label: "Visual Layer", Default: "Standard", Options: []string{"Standard", "2.5D Sprite-Stack (ply2d)", "Interactive Cutaway (Visualize)"}},
+	{Key: "camera_style", Label: "Camera", Default: "Standard", Options: []string{"Standard", "OneTake Continuous"}},
+	{Key: "visual_style", Label: "Visual Style", Default: "Clean Vector", Options: []string{"Clean Vector", "Hand-Drawn Whiteboard", "2.5D Sprite-Stack (ply2d)"}},
 }
 
 // AllCodes returns every 2-level menu code.
@@ -172,6 +174,19 @@ func NormalizeImprove(key, raw string) string {
 			return "visualize"
 		}
 		return "standard"
+	case "camera_style":
+		if strings.Contains(s, "onetake") || strings.Contains(s, "one take") || strings.Contains(s, "continuous") {
+			return "onetake"
+		}
+		return "standard"
+	case "visual_style":
+		if strings.Contains(s, "hand") || strings.Contains(s, "whiteboard") {
+			return "hand_drawn"
+		}
+		if strings.Contains(s, "ply2d") || strings.Contains(s, "sprite") || strings.Contains(s, "2.5") {
+			return "ply2d"
+		}
+		return "clean_vector"
 	}
 	return s
 }
@@ -261,8 +276,8 @@ func PreRenderSummaryBrain(code, prompt, avoided, angle string) string {
 		extra = "Skill: visualize-explainer for interactive /riset diagrams.\n"
 	case strings.HasPrefix(sub.Code, "4"):
 		extra = "Skill: visualize-explainer Visual PR/Diff mode (codebase).\n"
-	case sub.Code == "3D" || sub.Code == "3C" || sub.Code == "2C" || sub.Code == "1C":
-		extra = "Visual layer: Standard / 2.5D Sprite-Stack (ply2d) / Interactive Cutaway (Visualize).\n"
+	case sub.Code == "3D" || sub.Code == "3C" || sub.Code == "2C" || sub.Code == "1C" || sub.Code == "3A" || sub.Code == "3B" || sub.Code == "2A" || sub.Code == "2B":
+		extra = "Camera: Standard / OneTake Continuous. Visual: Clean Vector / Hand-Drawn Whiteboard / 2.5D Sprite-Stack (ply2d).\n"
 	}
 	return fmt.Sprintf("Pre-render check\nMode: %s %s / %s\nPrompt: %s\nDefault avoided: %s\nFresh angle/seed: %s\nShotlist/angle: hook 0-3s, bukti, payoff; 9:16; improve defaults aktif.\n%sKetik gas untuk 1-step approval.\n",
 		sub.Code, top.Title, sub.Title, prompt, avoided, angle, extra)

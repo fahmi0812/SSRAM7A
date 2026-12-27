@@ -33,6 +33,7 @@ Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`moder
 | `ssram ship` | `/kirim` | Export / deliver / backup |
 | `ssram update` | `/update` | Pull, rebuild, re-sync harnesses |
 | `ssram render` | | Official engine render + SQLite `render_receipt` |
+| `ssram decompile` | | Shot-by-shot reference decompile + anti-generic remake blueprint |
 
 ```bash
 ssram start --setup picture --menu 3A --gas
@@ -40,6 +41,8 @@ ssram make kartun --submode 3A --preview-only "stickman explainer"
 ssram make kartun --submode 3A --render --from-trend <handoff_id>
 ssram motion lint timeline.json
 ssram render --mode komik --project ./my-komik --audio ./my-komik/mix.wav --output ./my-komik/render.mp4 --json
+ssram decompile ./reference.mp4 --out ./decompile --mode remake
+ssram render --mode remake --project ./decompile --audio ./vo.wav --word-timings ./words.json --tighten-voice --procedural-bgm lofi --json
 ssram trend ide --niche tech --mode kartun --handoff --json
 ssram check
 ```

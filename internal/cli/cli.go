@@ -72,6 +72,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdMotion(rest, stdout, stderr)
 	case "render":
 		return cmdRender(rest, stdout, stderr)
+	case "decompile":
+		return cmdDecompile(rest, stdout, stderr)
 	case "brain":
 		return cmdBrain(rest, stdout, stderr)
 	case "help":
@@ -99,7 +101,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "mcp", "motion", "render", "brain", "help":
+	case "install", "route", "pstack", "mcp", "motion", "render", "decompile", "brain", "help":
 		return s, rest
 	}
 	return "", rest
@@ -120,7 +122,8 @@ Commands:
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
-  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--allow-placeholder-audio] [--json]
+  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--allow-placeholder-audio] [--json]
+  decompile <video> [--out <dir>] [--mode remake]
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
 `)
 }
@@ -144,6 +147,8 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 	pacing := fs.String("pacing", "Adem & Kebaca (2.0-3.5s)", "pacing")
 	audio := fs.String("audio", "3-Layer Lengkap", "audio")
 	visual := fs.String("visual-layer", "Standard", "Standard|ply2d|Visualize")
+	cameraStyle := fs.String("camera-style", "Standard", "Standard|OneTake Continuous")
+	visualStyle := fs.String("visual-style", "Clean Vector", "Clean Vector|Hand-Drawn Whiteboard|2.5D Sprite-Stack (ply2d)")
 	prompt := fs.String("prompt", "", "run prompt")
 	gas := fs.Bool("gas", false, "1-step pre-render approval")
 	asJSON := fs.Bool("json", false, "JSON output")
@@ -190,6 +195,8 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 		PacingStyle:        menu.NormalizeImprove("pacing_style", *pacing),
 		AudioMode:          menu.NormalizeImprove("audio_mode", *audio),
 		VisualLayer:        menu.NormalizeImprove("visual_layer", *visual),
+		CameraStyle:        menu.NormalizeImprove("camera_style", *cameraStyle),
+		VisualStyle:        menu.NormalizeImprove("visual_style", *visualStyle),
 	}
 	if err := store.SavePrefs(prefs); err != nil {
 		fmt.Fprintln(stderr, err)
@@ -392,9 +399,15 @@ func cmdMake(args []string, stdout, stderr io.Writer) int {
 	}
 	avoided, angle, seed := brain.PreRenderLines(storeMake, prompt, "make-"+mode)
 	_ = storeMake.RegisterCreativeRun("make-"+mode, mode)
-	if kartunOpt.VisualLayer == "" {
-		if prefs, perr := storeMake.LoadPrefs(); perr == nil {
+	if prefs, perr := storeMake.LoadPrefs(); perr == nil {
+		if kartunOpt.VisualLayer == "" {
 			kartunOpt.VisualLayer = prefs.VisualLayer
+		}
+		if kartunOpt.VisualStyle == "" {
+			kartunOpt.VisualStyle = prefs.VisualStyle
+		}
+		if kartunOpt.CameraStyle == "" {
+			kartunOpt.CameraStyle = prefs.CameraStyle
 		}
 	}
 	_ = storeMake.Close()
@@ -731,12 +744,16 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	bgm := fs.String("bgm", "", "background music audio")
 	subtitles := fs.String("subtitles", "", "burn-in subtitles srt|ass")
 	allowPlaceholder := fs.Bool("allow-placeholder-audio", false, "visual-only tests: emit lavfi placeholder tone")
+	wordTimings := fs.String("word-timings", "", "word-level timings json|vtt|srt")
+	tightenVoice := fs.Bool("tighten-voice", false, "silenceremove dialogue before mix")
+	proceduralBGM := fs.String("procedural-bgm", "", "lofi|tech|cinematic|upbeat")
+	bgmBPM := fs.Int("bgm-bpm", 0, "procedural BGM tempo")
 	asJSON := fs.Bool("json", false, "JSON output")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *mode == "" || *project == "" {
-		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--allow-placeholder-audio] [--json]")
+		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--allow-placeholder-audio] [--json]")
 		return 2
 	}
 	store, err := openLedger()
@@ -749,6 +766,8 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 		Mode: *mode, Project: *project, RunID: *runID, Output: *output,
 		Audio: *audio, Ambience: *ambience, BGM: *bgm, Subtitles: *subtitles,
 		AllowPlaceholderAudio: *allowPlaceholder,
+		WordTimings:           *wordTimings, TightenVoice: *tightenVoice,
+		ProceduralBGM: *proceduralBGM, BGMBPM: *bgmBPM,
 	})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -763,6 +782,100 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+func cmdDecompile(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("decompile", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	outDir := fs.String("out", "", "output directory")
+	mode := fs.String("mode", "", "remake")
+	asJSON := fs.Bool("json", false, "JSON output")
+	flags, rest := splitFlags(args)
+	if err := fs.Parse(flags); err != nil {
+		return 2
+	}
+	if len(rest) == 0 {
+		fmt.Fprintln(stderr, "usage: ssram decompile <video> [--out <dir>] [--mode remake]")
+		return 2
+	}
+	video := rest[0]
+	data, err := paths.EnsureData()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	dest := *outDir
+	if dest == "" {
+		dest = filepath.Join(data, "tmp", "decompile")
+	}
+	if err := os.MkdirAll(dest, 0o755); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	store, err := openLedger()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	defer store.Close()
+	avoided, angle, seed := brain.PreRenderLines(store, filepath.Base(video), "decompile-"+*mode)
+	brainPayload := map[string]any{
+		"default_avoided": avoided,
+		"fresh_angle":     angle,
+		"seed":            seed,
+	}
+	brainPath := filepath.Join(dest, "brain.json")
+	rawBrain, _ := json.Marshal(brainPayload)
+	if err := os.WriteFile(brainPath, rawBrain, 0o644); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	script := filepath.Join(paths.StudioHome(), "studio", "decompile.py")
+	pyArgs := []string{script, video, "--out", dest, "--json", "--brain-json", brainPath}
+	if *mode != "" {
+		pyArgs = append(pyArgs, "--mode", *mode)
+	}
+	cmd := exec.Command("python3", pyArgs...)
+	cmd.Dir = paths.StudioHome()
+	tmp := filepath.Join(data, "tmp")
+	_ = os.MkdirAll(tmp, 0o755)
+	cmd.Env = append(os.Environ(),
+		"PYTHONPATH="+paths.StudioHome(),
+		"SSRAM_DATA_DIR="+data,
+		"TMPDIR="+tmp,
+		"TMP="+tmp,
+		"TEMP="+tmp,
+	)
+	var stdoutBuf, stderrBuf strings.Builder
+	cmd.Stdout = &stdoutBuf
+	cmd.Stderr = &stderrBuf
+	if err := cmd.Run(); err != nil {
+		fmt.Fprintln(stderr, strings.TrimSpace(stderrBuf.String()+" "+stdoutBuf.String()))
+		return 1
+	}
+	payload := map[string]any{}
+	if jerr := json.Unmarshal(bytesTrim([]byte(stdoutBuf.String())), &payload); jerr != nil {
+		fmt.Fprintln(stderr, stdoutBuf.String())
+		return 1
+	}
+	payload["default_avoided"] = avoided
+	payload["fresh_angle"] = angle
+	payload["brain_seed"] = seed
+	_ = store.RecordRun("decompile", *mode, video)
+	if *asJSON {
+		return encodeJSON(stdout, payload)
+	}
+	fmt.Fprintf(stdout, "decompiled %s\nVIDEO.md: %s\nstoryboard.json: %s\nDefault avoided: %s\nFresh angle/seed: %s\n",
+		video, filepath.Join(dest, "VIDEO.md"), filepath.Join(dest, "storyboard.json"), avoided, angle)
+	return 0
+}
+
+func bytesTrim(b []byte) []byte {
+	s := strings.TrimSpace(string(b))
+	if i := strings.Index(s, "{"); i >= 0 {
+		return []byte(s[i:])
+	}
+	return []byte(s)
 }
 
 func cmdUpdate(args []string, stdout, stderr io.Writer) int {
@@ -845,7 +958,7 @@ func splitFlags(args []string) (flags []string, rest []string) {
 			if !strings.Contains(a, "=") && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
 				// boolean flags have no value
 				switch strings.TrimLeft(a, "-") {
-				case "json", "dry-run", "gas", "deep-ml", "handoff", "preview-only", "render":
+				case "json", "dry-run", "gas", "deep-ml", "handoff", "preview-only", "render", "tighten-voice":
 				default:
 					i++
 					flags = append(flags, args[i])

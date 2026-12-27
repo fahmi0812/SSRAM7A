@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from onetake import holds_ok, is_monotonic, waypoints_from_timeline  # noqa: E402
 from props import prop_ids  # noqa: E402
 from rig import VISEMES, continuity_errors, pose_angles, solve  # noqa: E402
 
@@ -165,6 +166,40 @@ def _lint_scene_pose_progression(timeline: dict) -> list[dict]:
     return issues
 
 
+def _camera_style(timeline: dict) -> str:
+    improve = timeline.get("improve") or {}
+    raw = (
+        timeline.get("camera_style")
+        or (timeline.get("camera") or {}).get("style")
+        or improve.get("camera_style")
+        or improve.get("camera")
+        or ""
+    )
+    return str(raw).strip().lower()
+
+
+def _lint_onetake_camera(timeline: dict) -> list[dict]:
+    style = _camera_style(timeline)
+    wants = "onetake" in style or "one take" in style or "one-take" in style or bool(timeline.get("onetake"))
+    if not wants:
+        return []
+    issues: list[dict] = []
+    waypoints = waypoints_from_timeline(timeline)
+    if len(waypoints) < 2:
+        issues.append(_issue("MOTION-01", "onetake camera needs at least 2 waypoints"))
+        return issues
+    if not is_monotonic(waypoints):
+        issues.append(_issue("MOTION-01", "onetake camera ping-pong/rewind waypoints"))
+    if not holds_ok(waypoints, MIN_POSE_HOLD):
+        issues.append(_issue("MOTION-02", f"onetake camera hold < {MIN_POSE_HOLD:.2f}s"))
+    times = [float(wp["t"]) for wp in waypoints]
+    for i in range(1, len(times)):
+        if times[i] + 1e-9 < times[i - 1]:
+            issues.append(_issue("MOTION-01", "onetake camera timestamps rewind"))
+            break
+    return issues
+
+
 def lint_timeline(timeline: dict, viewport: tuple[int, int] | None = None) -> dict:
     issues: list[dict] = []
     if not isinstance(timeline, dict):
@@ -300,6 +335,7 @@ def lint_timeline(timeline: dict, viewport: tuple[int, int] | None = None) -> di
         issues.extend(_lint_beat_poses(beat, bid, dur))
 
     issues.extend(_lint_scene_pose_progression(timeline))
+    issues.extend(_lint_onetake_camera(timeline))
     angles = timeline.get("ply2d_angles") or timeline.get("turntable_angles")
     if isinstance(angles, list) and len(angles) >= 2:
         try:
