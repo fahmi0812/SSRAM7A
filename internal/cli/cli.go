@@ -15,6 +15,7 @@ import (
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
 	"github.com/fahmi0812/SSRAM7A/internal/mcp"
 	"github.com/fahmi0812/SSRAM7A/internal/menu"
+	"github.com/fahmi0812/SSRAM7A/internal/motion"
 	"github.com/fahmi0812/SSRAM7A/internal/paths"
 	"github.com/fahmi0812/SSRAM7A/internal/pstack"
 	"github.com/fahmi0812/SSRAM7A/internal/router"
@@ -65,6 +66,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdPstack(rest, stdout, stderr)
 	case "mcp":
 		return cmdMCP(rest, stdout, stderr)
+	case "motion":
+		return cmdMotion(rest, stdout, stderr)
 	case "help":
 		printHelp(stdout)
 		return 0
@@ -90,7 +93,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "mcp", "help":
+	case "install", "route", "pstack", "mcp", "motion", "help":
 		return s, rest
 	}
 	return "", rest
@@ -110,6 +113,7 @@ Commands:
   route   "<query>" [--pack <pack>] [--harness <name>] [--top <k>] [--json]
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
+  motion  <lint|render|props>
 `)
 }
 
@@ -217,16 +221,74 @@ func cmdStart(args []string, stdout, stderr io.Writer) int {
 
 func cmdMake(args []string, stdout, stderr io.Writer) int {
 	fromTrend := ""
+	kartunOpt := motion.Options{Preview: true}
 	filtered := make([]string, 0, len(args))
 	for i := 0; i < len(args); i++ {
 		a := args[i]
-		if a == "--from-trend" && i+1 < len(args) {
-			fromTrend = args[i+1]
-			i++
-			continue
+		take := func(dst *string) bool {
+			if i+1 < len(args) {
+				*dst = args[i+1]
+				i++
+				return true
+			}
+			return false
 		}
-		if strings.HasPrefix(a, "--from-trend=") {
+		switch {
+		case a == "--from-trend":
+			_ = take(&fromTrend)
+			continue
+		case strings.HasPrefix(a, "--from-trend="):
 			fromTrend = strings.TrimPrefix(a, "--from-trend=")
+			continue
+		case a == "--submode":
+			_ = take(&kartunOpt.Submode)
+			continue
+		case strings.HasPrefix(a, "--submode="):
+			kartunOpt.Submode = strings.TrimPrefix(a, "--submode=")
+			continue
+		case a == "--improve":
+			_ = take(&kartunOpt.Improve)
+			continue
+		case strings.HasPrefix(a, "--improve="):
+			kartunOpt.Improve = strings.TrimPrefix(a, "--improve=")
+			continue
+		case a == "--intensity":
+			_ = take(&kartunOpt.Intensity)
+			continue
+		case strings.HasPrefix(a, "--intensity="):
+			kartunOpt.Intensity = strings.TrimPrefix(a, "--intensity=")
+			continue
+		case a == "--transition":
+			_ = take(&kartunOpt.Transition)
+			continue
+		case strings.HasPrefix(a, "--transition="):
+			kartunOpt.Transition = strings.TrimPrefix(a, "--transition=")
+			continue
+		case a == "--pacing":
+			_ = take(&kartunOpt.Pacing)
+			continue
+		case strings.HasPrefix(a, "--pacing="):
+			kartunOpt.Pacing = strings.TrimPrefix(a, "--pacing=")
+			continue
+		case a == "--audio":
+			_ = take(&kartunOpt.Audio)
+			continue
+		case strings.HasPrefix(a, "--audio="):
+			kartunOpt.Audio = strings.TrimPrefix(a, "--audio=")
+			continue
+		case a == "--preview-only":
+			kartunOpt.Preview = true
+			kartunOpt.Render = false
+			continue
+		case a == "--render":
+			kartunOpt.Render = true
+			kartunOpt.Preview = false
+			continue
+		case a == "--out":
+			_ = take(&kartunOpt.OutDir)
+			continue
+		case strings.HasPrefix(a, "--out="):
+			kartunOpt.OutDir = strings.TrimPrefix(a, "--out=")
 			continue
 		}
 		filtered = append(filtered, a)
@@ -302,6 +364,25 @@ func cmdMake(args []string, stdout, stderr io.Writer) int {
 		if mode == "" {
 			mode = handoff.Mode
 		}
+	}
+	if mode == "kartun" {
+		kartunOpt.Prompt = prompt
+		if handoff != nil {
+			kartunOpt.FromTrend = handoff.ID
+			if kartunOpt.Submode == "" && handoff.MenuCode != "" {
+				kartunOpt.Submode = handoff.MenuCode
+			}
+		}
+		if kartunOpt.Submode == "" {
+			kartunOpt.Submode = "3A"
+		}
+		payload, code, err := motion.Kartun(kartunOpt)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		_ = encodeJSON(stdout, payload)
+		return code
 	}
 	out, code, err := studio.Make(mode, prompt, nil)
 	if err != nil {
@@ -542,6 +623,11 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 	if !formRep.OK {
 		report["ok"] = false
 	}
+	motionRep := motion.CheckHealth(root)
+	report["motion_2d"] = motionRep
+	if !motionRep.OK {
+		report["ok"] = false
+	}
 
 	roles := pstack.MultiModelRoles("cursor")
 	report["pstack_roles"] = roles
@@ -630,7 +716,7 @@ func splitFlags(args []string) (flags []string, rest []string) {
 			if !strings.Contains(a, "=") && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
 				// boolean flags have no value
 				switch strings.TrimLeft(a, "-") {
-				case "json", "dry-run", "gas", "deep-ml", "handoff":
+				case "json", "dry-run", "gas", "deep-ml", "handoff", "preview-only", "render":
 				default:
 					i++
 					flags = append(flags, args[i])
@@ -762,6 +848,67 @@ func cmdMCP(args []string, stdout, stderr io.Writer) int {
 		return 0
 	default:
 		fmt.Fprintf(stderr, "unknown mcp action %q\n", rest[0])
+		return 2
+	}
+}
+
+func cmdMotion(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "usage: ssram motion <lint|render|props>")
+		return 2
+	}
+	switch args[0] {
+	case "props":
+		payload, err := motion.Props()
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		return encodeJSON(stdout, payload)
+	case "lint":
+		if len(args) < 2 {
+			fmt.Fprintln(stderr, "usage: ssram motion lint <timeline.json>")
+			return 2
+		}
+		payload, err := motion.Lint(args[1])
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		code := encodeJSON(stdout, payload)
+		if ok, _ := payload["ok"].(bool); !ok {
+			return 1
+		}
+		return code
+	case "render":
+		fs := flag.NewFlagSet("motion render", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		mode := fs.String("submode", "3A", "3A|3B|3C|3D")
+		prompt := fs.String("prompt", "", "prompt")
+		outDir := fs.String("out", "", "output dir")
+		improve := fs.String("improve", "Auto", "improve")
+		intensity := fs.String("intensity", "Brutal", "intensity")
+		transition := fs.String("transition", "Panel Halus", "transition")
+		pacing := fs.String("pacing", "Adem & Kebaca (2.0-3.5s)", "pacing")
+		audio := fs.String("audio", "3-Layer Lengkap", "audio")
+		if err := fs.Parse(args[1:]); err != nil {
+			return 2
+		}
+		payload, err := motion.Render(motion.Options{
+			Submode: *mode, Prompt: *prompt, OutDir: *outDir, Render: true,
+			Improve: *improve, Intensity: *intensity, Transition: *transition, Pacing: *pacing, Audio: *audio,
+		})
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		code := encodeJSON(stdout, payload)
+		if ok, _ := payload["ok"].(bool); !ok {
+			return 1
+		}
+		return code
+	default:
+		fmt.Fprintf(stderr, "unknown motion action %q\n", args[0])
 		return 2
 	}
 }

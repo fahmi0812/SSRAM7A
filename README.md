@@ -1,10 +1,10 @@
 # SSRAM7A
 
-Unified multi-harness creator, trend, and agentic studio. Phase 3 ports TrendRadar into the Go core: viral formulas, SQLite trend ledger, `/riset` → `/buat` handoff, and an isolated optional ML worker.
+Unified multi-harness creator, trend, and agentic studio. Phase 4 ships the 2D / 2.5D Animation Studio (`workers/motion-2d/`) and wires Menu `3A–3D` (`/buat kartun`) end-to-end.
 
 Targets: Muse, Antigravity, Claude Code, Cursor, Codex, OpenCode, Gemini CLI.
 
-## Install
+## Install / update
 
 ```bash
 git clone https://github.com/fahmi0812/SSRAM7A.git
@@ -14,58 +14,61 @@ ssram install --target muse --pack creator
 ssram check
 ```
 
-Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`modernc.org/sqlite`, no CGO). MCP servers are downloaded later with `ssram mcp install`.
-
-## Update
+Update later with the same tree:
 
 ```bash
 ssram update
 ```
 
-`ssram update` pulls, rebuilds the binary into `$SSRAM_DATA_DIR/bin/ssram`, and is the hook for re-syncing installed harnesses.
+Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`modernc.org/sqlite`, no CGO). MCP servers download later with `ssram mcp install`. Motion renders need `python3`, Pillow, and FFmpeg.
+
+## Six-command cheat sheet
+
+| Command | Alias | Purpose |
+| :--- | :--- | :--- |
+| `ssram start` | `/mulai` | Step 0 + 2-level menu + Improve Presets |
+| `ssram make <mode>` | `/buat` | `ugc\|komik\|kartun\|remake\|clip\|sosmed` |
+| `ssram trend` | `/riset` | TrendRadar `6A`/`6B`/`6C` |
+| `ssram check` | `/cek` | Doctor, budgets, catalog, formulas, motion-2d |
+| `ssram ship` | `/kirim` | Export / deliver / backup |
+| `ssram update` | `/update` | Pull, rebuild, re-sync harnesses |
+
+```bash
+ssram start --setup picture --menu 3A --gas
+ssram make kartun --submode 3A --preview-only "stickman explainer"
+ssram make kartun --submode 3A --render --from-trend <handoff_id>
+ssram motion lint timeline.json
+ssram trend ide --niche tech --mode kartun --handoff --json
+ssram check
+```
+
+Free-text Indonesian or English prompts auto-route when no slash command is typed.
+
+System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`.
 
 ## Domain Packs
 
-`registry/catalog.json` is the single skill index. Phase 2 ships **100** unique skills:
+`registry/catalog.json` is the single skill index. **100** unique skills:
 
 | Pack | Skills | Scope |
 | :--- | ---: | :--- |
 | `creator` | 24 | SSRAM commands, UGC/komik/clip/remake, video, writing, office |
 | `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
-| `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz |
+| `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz, kartun 3A–3D |
 | `trend` | 4 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |
 
-Every `SKILL.md` is `<= 24,000 B`. Muse-eligible creator skills stay `< 6,144 B` with compact YAML frontmatter.
+Every `SKILL.md` is `<= 24,000 B`. Muse-eligible creator skills stay `< 6,144 B`.
 
 ```bash
 ssram route "buat komik episode baru" --pack creator --top 5
-ssram route "debug blender rigging" --pack 3d --harness antigravity --json
+ssram route "stickman explainer" --pack 3d --json
 ```
-
-The router is offline BM25 with Indonesian and English synonym maps. Query latency stays under 10 ms.
-
-## Six unified commands
-
-The same verbs work in the terminal and in Muse chat.
-
-| Command | Alias | Purpose |
-| :--- | :--- | :--- |
-| `start` | `/mulai` | Step 0 + 2-level menu + Improve Presets |
-| `make` | `/buat <ugc\|komik\|kartun\|remake\|clip\|sosmed>` | Creator modes via `engines/studio/` (`kartun` is the Phase 5 scaffold) |
-| `trend` | `/riset <tren\|bedah\|ide>` | TrendRadar `6A`/`6B`/`6C` in the Go core |
-| `check` | `/cek` | Go doctor, Muse budgets, catalog integrity, no-binaries, pstack gate, studio verification |
-| `ship` | `/kirim` | Export / deliver / backup |
-| `update` | `/update` | Pull, rebuild, re-sync |
-
-Free-text Indonesian or English prompts auto-route when no slash command is typed.
-
-System subcommands: `install`, `route`, `pstack`, `mcp`.
 
 ## Step 0 and the 2-level menu
 
 `ssram start` asks Step 0 first:
 
-1. **Setup with Picture** — writes lightweight SVG preview cards into `$SSRAM_DATA_DIR/cache/previews/` (nothing added to git `assets/`).
+1. **Setup with Picture** — writes lightweight SVG preview cards into `$SSRAM_DATA_DIR/cache/previews/`.
 2. **Setup no Picture** — fast text-only setup.
 
 Then the numbered menu:
@@ -78,10 +81,6 @@ Then the numbered menu:
 6. Riset Tren & Sosmed — `6A` Tren Hari Ini, `6B` Bedah F01-F12 + K01-K05, `6C` Ide & Jadwal
 
 Improve Presets (defaults): Kontrol `Auto`, Intensitas `Brutal`, Transisi `Panel Halus`, Pacing `Adem & Kebaca (2.0-3.5s)`, Audio `3-Layer Lengkap`. Pre-render always shows script + shotlist; approve with `gas`.
-
-```bash
-ssram start --setup picture --menu 1A --gas
-```
 
 ## Multi-harness install matrix
 
@@ -104,8 +103,6 @@ ssram install --target antigravity --pack 3d --dir ~/.gemini/config/plugins/ssra
   --profiles-dir ~/.antigravity-accounts/profiles
 ```
 
-The installer writes the primary plugin tree, then hardlinks the same files into every `~/.antigravity-accounts/profiles/*/.gemini/config/plugins/ssram7a`. If a profile lives on another device, it falls back to a copy. `--profiles-dir` keeps tests hermetic.
-
 ## MCP binaries (on demand)
 
 Pinned in `registry/mcp_manifest.json`:
@@ -120,7 +117,7 @@ ssram mcp install all
 ssram mcp verify
 ```
 
-Downloads go to `$SSRAM_DATA_DIR/bin/` (default `~/.ssram/bin`). SHA256 is checked before install. A mismatch fails closed and deletes the temp file. No MCP binary is stored in git.
+Downloads go to `$SSRAM_DATA_DIR/bin/`. SHA256 is checked before install. No MCP binary is stored in git.
 
 ## pstack
 
@@ -134,52 +131,57 @@ ssram pstack advance --run demo --evidence "plan written"
 
 ## Riset tren (`/riset` 6A / 6B / 6C)
 
-Canonical formulas live in `registry/formulas.json` (F01–F12 viral recipes + K01–K05 findings). The Go core owns the SQLite WAL + FTS5 trend ledger, deterministic bedah matcher, idea handoff, and `net/http` dashboard. Heavy ML never loads in `ssram`.
+Canonical formulas live in `registry/formulas.json` (F01–F12 + K01–K05). Heavy ML stays in `workers/bedah-ml/`.
 
 ```bash
-ssram trend today --niche tech --limit 10 --json     # 6A
-ssram trend bedah "Rahasia edit video viral dalam 3 detik"   # 6B, 0 ML deps
-ssram trend bedah ./clip.mp4 --deep-ml               # optional workers/bedah-ml
-ssram trend ide --niche tech --formula F04 --mode 1 --handoff --json   # 6C
-ssram make ugc --from-trend <handoff_id>
+ssram trend today --niche tech --limit 10 --json
+ssram trend bedah "Rahasia edit video viral dalam 3 detik"
+ssram trend ide --niche tech --formula F04 --mode kartun --handoff --json
+ssram make kartun --from-trend <handoff_id>
 ssram trend serve --addr :8787
 ```
 
-`ssram trend serve` exposes `/`, `/api/health`, `/api/trends`, `/api/formulas`, `/api/bedah`, `/api/ide`, and `/api/handoffs`. `--from-trend` pre-fills topic, hook formula, preset, and shot brief for `/buat` modes `1–5`.
+## Kartun 2D / 2.5D Studio (`/buat kartun` 3A–3D)
 
-Live fetch is optional. If the public TrendRadar board is unreachable, `ssram trend today` uses the seeded offline store. Set `SSRAM_TREND_OFFLINE=1` to skip the network.
+`workers/motion-2d/` is the isolated animation worker:
 
-### Isolated ML worker
-
-`workers/bedah-ml/` holds the optional torch / demucs / whisper / librosa / OpenCV / ONNX / yt-dlp / edge-tts pipeline behind a JSON stdin/stdout contract. Probe without installing anything:
+- Forward Kinematics rig (`rig.js` + `rig.py`) with fixed bone lengths
+- Viseme lip-sync `A E I O U M rest` and keyframe easing
+- 32 reusable SVG/vector props
+- Declarative JSON/HTML timeline + fail-closed linter
+- 5-gate harness: lint → FK continuity → audio/viseme → motion comfort → 1-thread FFmpeg MP4
 
 ```bash
-python3 workers/bedah-ml/worker.py --probe
+python3 -m pip install pillow
+ssram make kartun --submode 3A --preview-only "kenapa sendi tidak lepas"
+ssram make kartun --submode 3B --render --improve Manual --intensity Cinematic
+ssram motion render --submode 3C --out "$SSRAM_DATA_DIR/tmp/infographic"
+ssram motion props
 ```
 
-Setup notes: `workers/bedah-ml/README.md`. If `--deep-ml` is passed and the venv is missing, `ssram` returns a clear install hint and still prints the Go formula match.
+`--preview-only` prints the 1-step script + shotlist/angle summary. `--render` runs `workers/motion-2d/harness.py`. `--from-trend` pre-fills topic, formula, and shot brief from `/riset`. Granular Improve Presets: `--improve`, `--intensity`, `--transition`, `--pacing`, `--audio`.
+
+Renders keep `TMPDIR=$SSRAM_DATA_DIR/tmp`, 1-thread FFmpeg, peak RSS `< 235 MiB`, and never use `zoompan`.
 
 ## Studio engine
 
-`engines/studio/` is the wrapped [Muse7-Agensi](https://github.com/fahmi0812/Muse7-Agensi) `main` tree. Existing studio tests stay runnable:
+`engines/studio/` is the wrapped [Muse7-Agensi](https://github.com/fahmi0812/Muse7-Agensi) `main` tree.
 
 ```bash
 python3 -m pip install pillow
 python3 -m unittest discover -s engines/studio/tests -q
+python3 -m unittest discover -s workers/motion-2d/tests -q
 ```
 
-Studio tests keep the Muse7 layout. A thin `cli/` shim lets `python3 -m cli.muse7_ctl` resolve from the monorepo root. Pillow is required by the frame-sequence tests.
-
-## Roadmap
+## Completed phases
 
 | Phase | Scope |
 | :--- | :--- |
 | **1** | Go core, 6 commands, Step 0 + menu, ledger, pstack, BM25 router, harness installer, Muse7 wrap |
-| **2** | Agikit-Wonder skill migration, full-catalog BM25 router, Antigravity multi-profile sync, on-demand SHA256 MCP install |
-| **3** | TrendRadar Go core: formulas F01–F12 + K01–K05, `/riset` 6A/6B/6C, `--from-trend` handoff, isolated `workers/bedah-ml` |
-| **4** | Richer `make` pipelines and improve-preset application inside studio renders |
-| **5** | Kartun 2D / 2.5D studio (`3A`–`3D`) |
+| **2** | 100 skills / 4 Domain Packs, full-catalog BM25 router, Antigravity multi-profile sync, on-demand SHA256 MCP install |
+| **3** | TrendRadar Go API + formulas F01–F12 / K01–K05, `/riset` → `/buat` handoff, isolated `workers/bedah-ml` |
+| **4** | Motion-2D Studio `3A–3D`: FK rig, viseme lip-sync, 32 props, 5-gate harness, `ssram make kartun` |
 
 ## Data directory
 
-Default `$SSRAM_DATA_DIR` is `~/.ssram`. SQLite WAL + FTS5 ledger: `$SSRAM_DATA_DIR/ssram.db` (includes `trend_items`, `trend_bedah`, `trend_ideas`, `trend_handoffs`). MCP binaries: `$SSRAM_DATA_DIR/bin/`.
+Default `$SSRAM_DATA_DIR` is `~/.ssram`. SQLite WAL + FTS5 ledger: `$SSRAM_DATA_DIR/ssram.db`. Motion frames and MP4s land in `$SSRAM_DATA_DIR/tmp`. MCP binaries: `$SSRAM_DATA_DIR/bin/`.
