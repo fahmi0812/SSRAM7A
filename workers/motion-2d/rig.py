@@ -373,15 +373,56 @@ def viseme_at(cues: list[dict], t: float) -> str:
     return current
 
 
+EXPRESSIONS = {
+    "neutral": {"brow": 0.0, "eye": 1.0, "smile": 0.15, "mouth": "rest"},
+    "happy": {"brow": -2.0, "eye": 1.05, "smile": 0.72, "mouth": "E"},
+    "excited": {"brow": -3.5, "eye": 1.22, "smile": 0.88, "mouth": "A"},
+    "shocked": {"brow": -6.0, "eye": 1.38, "smile": -0.25, "mouth": "O"},
+    "smug": {"brow": -1.2, "eye": 0.82, "smile": 0.55, "mouth": "E"},
+    "skeptical": {"brow": 3.4, "eye": 0.78, "smile": -0.05, "mouth": "rest"},
+    "angry": {"brow": 5.2, "eye": 0.9, "smile": -0.55, "mouth": "E"},
+    "furious": {"brow": 6.4, "eye": 1.12, "smile": -0.8, "mouth": "A"},
+    "sad": {"brow": 2.6, "eye": 0.88, "smile": -0.45, "mouth": "U"},
+    "crying": {"brow": 3.1, "eye": 1.08, "smile": -0.62, "mouth": "O"},
+    "confused": {"brow": 2.2, "eye": 1.1, "smile": -0.08, "mouth": "I"},
+    "thinking": {"brow": 3.0, "eye": 0.85, "smile": 0.0, "mouth": "rest"},
+    "determined": {"brow": 2.8, "eye": 0.96, "smile": 0.08, "mouth": "E"},
+    "nervous": {"brow": 1.8, "eye": 1.18, "smile": -0.12, "mouth": "I"},
+    "relieved": {"brow": -0.6, "eye": 0.92, "smile": 0.42, "mouth": "E"},
+    "proud": {"brow": -1.6, "eye": 1.02, "smile": 0.6, "mouth": "E"},
+    "tired": {"brow": 1.4, "eye": 0.62, "smile": -0.1, "mouth": "rest"},
+    "bored": {"brow": 0.8, "eye": 0.7, "smile": -0.18, "mouth": "rest"},
+    "shy": {"brow": 0.9, "eye": 0.8, "smile": 0.28, "mouth": "U"},
+    "laughing": {"brow": -2.8, "eye": 0.55, "smile": 0.95, "mouth": "A"},
+    "wink": {"brow": -1.0, "eye": 0.48, "smile": 0.5, "mouth": "E"},
+    "deadpan": {"brow": 0.1, "eye": 0.9, "smile": 0.0, "mouth": "rest"},
+    "awed": {"brow": -4.2, "eye": 1.3, "smile": 0.2, "mouth": "O"},
+    "suspicious": {"brow": 3.8, "eye": 0.74, "smile": -0.15, "mouth": "rest"},
+    "panicked": {"brow": -5.0, "eye": 1.42, "smile": -0.35, "mouth": "A"},
+    "focused": {"brow": 1.6, "eye": 0.94, "smile": 0.05, "mouth": "E"},
+    "playful": {"brow": -1.8, "eye": 1.08, "smile": 0.66, "mouth": "I"},
+    "annoyed": {"brow": 4.0, "eye": 0.86, "smile": -0.32, "mouth": "E"},
+    "hopeful": {"brow": -0.8, "eye": 1.12, "smile": 0.48, "mouth": "E"},
+    "scheming": {"brow": 2.4, "eye": 0.76, "smile": 0.38, "mouth": "U"},
+    "zen": {"brow": 0.2, "eye": 0.68, "smile": 0.22, "mouth": "rest"},
+}
+
+EXPRESSION_ALIASES = {
+    "calm": "neutral",
+    "think": "thinking",
+    "shock": "shocked",
+    "surprise": "shocked",
+    "mad": "angry",
+}
+
+
+def expression_names() -> list[str]:
+    return list(EXPRESSIONS.keys())
+
+
 def expression(kind: str = "neutral") -> dict:
-    table = {
-        "neutral": {"brow": 0.0, "eye": 1.0, "smile": 0.15},
-        "happy": {"brow": -2.0, "eye": 1.05, "smile": 0.7},
-        "think": {"brow": 3.0, "eye": 0.85, "smile": 0.0},
-        "shock": {"brow": -6.0, "eye": 1.35, "smile": -0.2},
-        "calm": {"brow": 0.5, "eye": 0.95, "smile": 0.25},
-    }
-    return dict(table.get(kind, table["neutral"]))
+    key = EXPRESSION_ALIASES.get(str(kind or "neutral").strip().lower(), str(kind or "neutral").strip().lower())
+    return dict(EXPRESSIONS.get(key, EXPRESSIONS["neutral"]))
 
 
 def walk_cycle(phase: float) -> dict:

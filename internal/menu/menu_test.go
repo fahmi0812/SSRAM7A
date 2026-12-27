@@ -3,6 +3,7 @@ package menu
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -35,5 +36,30 @@ func TestPreviewCardsStayInCache(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "6C.svg")); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestImprovePresetsIncludeCameraAndVisualStyle(t *testing.T) {
+	foundCam, foundVis := false, false
+	for _, p := range ImprovePresets {
+		if p.Key == "camera_style" {
+			foundCam = true
+			if NormalizeImprove("camera_style", "OneTake Continuous") != "onetake" {
+				t.Fatal("onetake normalize")
+			}
+		}
+		if p.Key == "visual_style" {
+			foundVis = true
+			if NormalizeImprove("visual_style", "Hand-Drawn Whiteboard") != "hand_drawn" {
+				t.Fatal("hand_drawn normalize")
+			}
+		}
+	}
+	if !foundCam || !foundVis {
+		t.Fatal("missing camera_style or visual_style presets")
+	}
+	text := RenderText("text", "")
+	if !strings.Contains(text, "OneTake Continuous") || !strings.Contains(text, "Hand-Drawn Whiteboard") {
+		t.Fatal(text)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 )
 
 // RenderAudio carries optional real-audio inputs for ssram render.
@@ -16,6 +17,10 @@ type RenderAudio struct {
 	BGM                   string
 	Subtitles             string
 	AllowPlaceholderAudio bool
+	WordTimings           string
+	TightenVoice          bool
+	ProceduralBGM         string
+	BGMBPM                int
 }
 
 // RenderProject runs the official engines/studio storyboard renderer.
@@ -42,6 +47,18 @@ func RenderProject(mode, project, output string, audio RenderAudio) (map[string]
 	}
 	if audio.AllowPlaceholderAudio {
 		args = append(args, "--allow-placeholder-audio")
+	}
+	if audio.WordTimings != "" {
+		args = append(args, "--word-timings", audio.WordTimings)
+	}
+	if audio.TightenVoice {
+		args = append(args, "--tighten-voice")
+	}
+	if audio.ProceduralBGM != "" {
+		args = append(args, "--procedural-bgm", audio.ProceduralBGM)
+	}
+	if audio.BGMBPM > 0 {
+		args = append(args, "--bgm-bpm", strconv.Itoa(audio.BGMBPM))
 	}
 	cmd := exec.Command("python3", args...)
 	cmd.Dir = Home()

@@ -25,6 +25,8 @@ type Prefs struct {
 	PacingStyle        string
 	AudioMode          string
 	VisualLayer        string
+	CameraStyle        string
+	VisualStyle        string
 }
 
 func DefaultPrefs() Prefs {
@@ -36,6 +38,8 @@ func DefaultPrefs() Prefs {
 		PacingStyle:        "adem",
 		AudioMode:          "3layer",
 		VisualLayer:        "standard",
+		CameraStyle:        "standard",
+		VisualStyle:        "clean_vector",
 	}
 }
 
@@ -266,6 +270,8 @@ func (s *Store) SavePrefs(p Prefs) error {
 		"pacing_style":        p.PacingStyle,
 		"audio_mode":          p.AudioMode,
 		"visual_layer":        p.VisualLayer,
+		"camera_style":        p.CameraStyle,
+		"visual_style":        p.VisualStyle,
 	}
 	for k, v := range pairs {
 		if err := s.SetPref(k, v); err != nil {
@@ -302,6 +308,10 @@ func (s *Store) LoadPrefs() (Prefs, error) {
 			p.AudioMode = v
 		case "visual_layer":
 			p.VisualLayer = v
+		case "camera_style":
+			p.CameraStyle = v
+		case "visual_style":
+			p.VisualStyle = v
 		}
 	}
 	return p, rows.Err()

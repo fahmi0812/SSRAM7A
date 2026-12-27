@@ -21,8 +21,10 @@ from studio.anti_rewind import (
     load_storyboard,
     validate_pose_sequence,
 )
+from studio.audio_fx import generate_bgm, tighten_voice
 from studio.sfx_director import FORBIDDEN_SFX, contains_forbidden_sfx
 from studio.video_qa import evaluate_video_qa
+from studio.word_sync import load_word_timings, resolve_storyboard_triggers, write_kinetic_ass
 
 STUDIO_MODES = ("komik", "ugc", "remake", "clip")
 DEFAULT_TRANSITION = 0.26
@@ -44,15 +46,14 @@ def _ffmpeg() -> str:
     return path
 
 
-def _ensure_tmpdir() -> None:
+def _ensure_tmpdir() -> Path:
     data = os.environ.get("SSRAM_DATA_DIR") or os.environ.get("MUSE7_DATA_DIR")
-    if not data:
-        return
-    tmp = Path(data) / "tmp"
+    tmp = Path(data) / "tmp" if data else Path.home() / ".ssram" / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
     os.environ["TMPDIR"] = str(tmp)
     os.environ["TMP"] = str(tmp)
     os.environ["TEMP"] = str(tmp)
+    return tmp
 
 
 def _probe(mp4: Path) -> Dict[str, Any]:
@@ -483,9 +484,29 @@ def render_storyboard(
     bgm: Optional[str] = None,
     subtitles: Optional[str] = None,
     allow_placeholder_audio: bool = False,
+    word_timings: Optional[str] = None,
+    tighten: bool = False,
+    procedural_bgm: Optional[str] = None,
+    bgm_bpm: Optional[int] = None,
 ) -> Dict[str, Any]:
-    _ensure_tmpdir()
+    work_dir = _ensure_tmpdir()
     board = load_storyboard(project)
+    words: List[Dict[str, Any]] = []
+    if word_timings:
+        wt = Path(word_timings)
+        if not wt.is_file():
+            wt = Path(project) / word_timings
+        words = load_word_timings(wt)
+        board = resolve_storyboard_triggers(board, words)
+        if not subtitles:
+            ass_path = work_dir / f"{Path(output).stem}-kinetic.ass"
+            write_kinetic_ass(
+                words,
+                ass_path,
+                width=int(board.get("width") or 360),
+                height=int(board.get("height") or 640),
+            )
+            subtitles = str(ass_path)
     gate = validate_pose_sequence(board, enforce_min_hold=True, min_hold_sec=MIN_HOLD_SEC, cel_animation=False)
     if not gate.get("ok"):
         return _fail(
@@ -531,6 +552,34 @@ def render_storyboard(
             subtitles=subtitles,
         )
     except (OSError, ValueError, FileNotFoundError) as exc:
+        return _fail([str(exc)], anti_rewind_ok=bool(gate.get("ok")), gates=gate)
+
+    try:
+        if tighten:
+            if plan.get("master") is not None:
+                tight = work_dir / "tight-master.wav"
+                plan["master"] = tighten_voice(Path(plan["master"]), tight)
+            tightened_dialogue = []
+            for n, cue in enumerate(plan.get("dialogue") or []):
+                dest = work_dir / f"tight-dialogue-{n}.wav"
+                cue = dict(cue)
+                cue["path"] = tighten_voice(Path(cue["path"]), dest)
+                tightened_dialogue.append(cue)
+            plan["dialogue"] = tightened_dialogue
+            plan["has_voice"] = plan.get("master") is not None or bool(plan.get("dialogue"))
+        if procedural_bgm:
+            bgm_path = work_dir / f"procedural-{procedural_bgm}.wav"
+            generate_bgm(str(procedural_bgm), duration, bgm_path, bpm=bgm_bpm)
+            plan["bgm"] = bgm_path
+            tracks = int(plan.get("tracks") or 0) + (0 if bgm else 1)
+            plan["tracks"] = max(tracks, 1)
+            plan["has_real"] = True
+            if plan.get("has_voice") or plan.get("master") or plan.get("dialogue"):
+                plan["audio_mode"] = "mixed_procedural"
+            else:
+                plan["audio_mode"] = "mixed_procedural"
+            plan["procedural_bgm"] = str(procedural_bgm)
+    except (OSError, ValueError, RuntimeError) as exc:
         return _fail([str(exc)], anti_rewind_ok=bool(gate.get("ok")), gates=gate)
 
     use_placeholder = False
@@ -714,6 +763,10 @@ def render_project(
     bgm: Optional[str] = None,
     subtitles: Optional[str] = None,
     allow_placeholder_audio: bool = False,
+    word_timings: Optional[str] = None,
+    tighten: bool = False,
+    procedural_bgm: Optional[str] = None,
+    bgm_bpm: Optional[int] = None,
 ) -> Dict[str, Any]:
     mode = str(mode or "").strip().lower()
     project = Path(project)
@@ -731,6 +784,10 @@ def render_project(
             bgm=bgm,
             subtitles=subtitles,
             allow_placeholder_audio=allow_placeholder_audio,
+            word_timings=word_timings,
+            tighten=tighten,
+            procedural_bgm=procedural_bgm,
+            bgm_bpm=bgm_bpm,
         )
     except (OSError, ValueError, FileNotFoundError, RuntimeError) as exc:
         return {
@@ -756,6 +813,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--bgm", default="")
     parser.add_argument("--subtitles", default="")
     parser.add_argument("--allow-placeholder-audio", action="store_true")
+    parser.add_argument("--word-timings", default="")
+    parser.add_argument("--tighten-voice", action="store_true")
+    parser.add_argument("--procedural-bgm", default="")
+    parser.add_argument("--bgm-bpm", type=int, default=0)
     args = parser.parse_args(argv)
     if args.qa_only:
         payload = qa_rendered(Path(args.output))
@@ -769,6 +830,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             bgm=args.bgm or None,
             subtitles=args.subtitles or None,
             allow_placeholder_audio=bool(args.allow_placeholder_audio),
+            word_timings=args.word_timings or None,
+            tighten=bool(args.tighten_voice),
+            procedural_bgm=args.procedural_bgm or None,
+            bgm_bpm=int(args.bgm_bpm) or None,
         )
     payload["mode"] = args.mode
     print(json.dumps(payload, indent=2 if args.json else None))

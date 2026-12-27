@@ -36,6 +36,8 @@ type Options struct {
 	Pacing      string
 	Audio       string
 	VisualLayer string
+	CameraStyle string
+	VisualStyle string
 	Preview     bool
 	Render      bool
 	OutDir      string
@@ -179,6 +181,8 @@ func improveArgs(opt Options) []string {
 		"--pacing", first(opt.Pacing, "Adem & Kebaca (2.0-3.5s)"),
 		"--audio", first(opt.Audio, "3-Layer Lengkap"),
 		"--visual-layer", first(opt.VisualLayer, "Standard"),
+		"--visual-style", first(opt.VisualStyle, "Clean Vector"),
+		"--camera-style", first(opt.CameraStyle, "Standard"),
 	}
 }
 

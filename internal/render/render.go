@@ -29,6 +29,10 @@ type Options struct {
 	BGM                   string
 	Subtitles             string
 	AllowPlaceholderAudio bool
+	WordTimings           string
+	TightenVoice          bool
+	ProceduralBGM         string
+	BGMBPM                int
 }
 
 func FileSHA256(path string) (string, error) {
@@ -102,6 +106,10 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 			BGM:                   opt.BGM,
 			Subtitles:             opt.Subtitles,
 			AllowPlaceholderAudio: opt.AllowPlaceholderAudio,
+			WordTimings:           opt.WordTimings,
+			TightenVoice:          opt.TightenVoice,
+			ProceduralBGM:         opt.ProceduralBGM,
+			BGMBPM:                opt.BGMBPM,
 		})
 	} else {
 		return nil, fmt.Errorf("unknown render mode %q", mode)

@@ -390,6 +390,8 @@ def main(argv=None) -> int:
     parser.add_argument("--pacing", default="Adem & Kebaca (2.0-3.5s)")
     parser.add_argument("--audio", default="3-Layer Lengkap")
     parser.add_argument("--visual-layer", default="Standard")
+    parser.add_argument("--visual-style", default="Clean Vector")
+    parser.add_argument("--camera-style", default="Standard")
     args = parser.parse_args(argv)
 
     if args.health:
@@ -404,6 +406,8 @@ def main(argv=None) -> int:
         "pacing": args.pacing,
         "audio": args.audio,
         "visual_layer": args.visual_layer,
+        "visual_style": args.visual_style,
+        "camera_style": args.camera_style,
     }
 
     if args.preview:
