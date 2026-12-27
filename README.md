@@ -1,6 +1,6 @@
 # SSRAM7A
 
-Unified multi-harness creator, trend, and agentic studio. Phase 1 ships a single static Go binary (`ssram`) and wraps the verified Muse7-Agensi engine in `engines/studio/`.
+Unified multi-harness creator, trend, and agentic studio. Phase 2 migrates Agikit-Wonder skills into four Domain Packs, upgrades the offline BM25 router, adds Antigravity multi-profile sync, and installs MCP binaries on demand.
 
 Targets: Muse, Antigravity, Claude Code, Cursor, Codex, OpenCode, Gemini CLI.
 
@@ -14,7 +14,7 @@ ssram install --target muse --pack creator
 ssram check
 ```
 
-Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`modernc.org/sqlite`, no CGO).
+Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`modernc.org/sqlite`, no CGO). MCP servers are downloaded later with `ssram mcp install`.
 
 ## Update
 
@@ -23,6 +23,26 @@ ssram update
 ```
 
 `ssram update` pulls, rebuilds the binary into `$SSRAM_DATA_DIR/bin/ssram`, and is the hook for re-syncing installed harnesses.
+
+## Domain Packs
+
+`registry/catalog.json` is the single skill index. Phase 2 ships **100** unique skills:
+
+| Pack | Skills | Scope |
+| :--- | ---: | :--- |
+| `creator` | 24 | SSRAM commands, UGC/komik/clip/remake, video, writing, office |
+| `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
+| `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz |
+| `trend` | 4 | TrendRadar modes and sosmed drafts |
+
+Every `SKILL.md` is `<= 24,000 B`. Muse-eligible creator skills stay `< 6,144 B` with compact YAML frontmatter.
+
+```bash
+ssram route "buat komik episode baru" --pack creator --top 5
+ssram route "debug blender rigging" --pack 3d --harness antigravity --json
+```
+
+The router is offline BM25 with Indonesian and English synonym maps. Query latency stays under 10 ms.
 
 ## Six unified commands
 
@@ -33,13 +53,13 @@ The same verbs work in the terminal and in Muse chat.
 | `start` | `/mulai` | Step 0 + 2-level menu + Improve Presets |
 | `make` | `/buat <ugc\|komik\|kartun\|remake\|clip\|sosmed>` | Creator modes via `engines/studio/` (`kartun` is the Phase 5 scaffold) |
 | `trend` | `/riset <tren\|bedah\|ide>` | Phase 4 TrendRadar interface |
-| `check` | `/cek` | Go doctor, Muse budgets, pstack gate, studio verification |
+| `check` | `/cek` | Go doctor, Muse budgets, catalog integrity, no-binaries, pstack gate, studio verification |
 | `ship` | `/kirim` | Export / deliver / backup |
 | `update` | `/update` | Pull, rebuild, re-sync |
 
 Free-text Indonesian or English prompts auto-route when no slash command is typed.
 
-System subcommands: `install`, `route`, `pstack`.
+System subcommands: `install`, `route`, `pstack`, `mcp`.
 
 ## Step 0 and the 2-level menu
 
@@ -67,15 +87,40 @@ ssram start --setup picture --menu 1A --gas
 
 ```bash
 ssram install --target <muse|antigravity|claude|cursor|codex|opencode|gemini|all> \
-  --pack <creator|dev|3d|trend|full> [--dir <path>] [--dry-run]
-ssram route "buat video ugc review" --pack creator --top 5
+  --pack <creator|dev|3d|trend|full> [--dir <path>] [--profiles-dir <path>] [--dry-run]
 ```
 
 | Target | Layout | Guardrails |
 | :--- | :--- | :--- |
 | `muse` | `AGENTS.md`, `IDENTITY.md`, `custom-skills/` | `AGENTS.md <= 1600 B`, `IDENTITY.md <= 450 B`, combined config `< 4096 B`, `SKILL.md < 6144 B`, frontmatter `< 4800 B`, `assets/ < 450 KB`, 1-thread FFmpeg, zero `/tmp` writes, Persistence Ultrathink |
-| `antigravity` | plugin + pack-filtered skills | `SKILL.md <= 24 KB`, pstack config, on-demand MCP SHA256 manifest (no binaries in git) |
+| `antigravity` | plugin + pack-filtered skills | `SKILL.md <= 24 KB`, pstack config, `ssram route` hook, multi-profile hardlink sync |
 | `claude` `cursor` `codex` `opencode` `gemini` | lean `AGENTS.md` + skills | Points at `ssram route` and pstack roles |
+
+### Antigravity multi-profile sync
+
+```bash
+ssram install --target antigravity --pack full
+ssram install --target antigravity --pack 3d --dir ~/.gemini/config/plugins/ssram7a \
+  --profiles-dir ~/.antigravity-accounts/profiles
+```
+
+The installer writes the primary plugin tree, then hardlinks the same files into every `~/.antigravity-accounts/profiles/*/.gemini/config/plugins/ssram7a`. If a profile lives on another device, it falls back to a copy. `--profiles-dir` keeps tests hermetic.
+
+## MCP binaries (on demand)
+
+Pinned in `registry/mcp_manifest.json`:
+
+- `codebase-memory-mcp` `v0.13.0`
+- `rust-blender-mcp` `v0.5.7`
+
+```bash
+ssram mcp list
+ssram mcp status
+ssram mcp install all
+ssram mcp verify
+```
+
+Downloads go to `$SSRAM_DATA_DIR/bin/` (default `~/.ssram/bin`). SHA256 is checked before install. A mismatch fails closed and deletes the temp file. No MCP binary is stored in git.
 
 ## pstack
 
@@ -103,11 +148,11 @@ Studio tests keep the Muse7 layout. A thin `cli/` shim lets `python3 -m cli.muse
 | Phase | Scope |
 | :--- | :--- |
 | **1** | Go core, 6 commands, Step 0 + menu, ledger, pstack, BM25 router, harness installer, Muse7 wrap |
-| **2** | Richer `make` pipelines and improve-preset application inside studio renders |
-| **3** | Multi-harness live sync, MCP download-on-install, pack expansion |
+| **2** | Agikit-Wonder skill migration, full-catalog BM25 router, Antigravity multi-profile sync, on-demand SHA256 MCP install |
+| **3** | Richer `make` pipelines and improve-preset application inside studio renders |
 | **4** | TrendRadar integration behind `ssram trend` |
 | **5** | Kartun 2D / 2.5D studio (`3A`–`3D`) |
 
 ## Data directory
 
-Default `$SSRAM_DATA_DIR` is `~/.ssram`. SQLite WAL + FTS5 ledger: `$SSRAM_DATA_DIR/ssram.db`.
+Default `$SSRAM_DATA_DIR` is `~/.ssram`. SQLite WAL + FTS5 ledger: `$SSRAM_DATA_DIR/ssram.db`. MCP binaries: `$SSRAM_DATA_DIR/bin/`.

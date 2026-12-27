@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 )
 
 func catalog(t *testing.T) *Catalog {
@@ -15,6 +16,30 @@ func catalog(t *testing.T) *Catalog {
 		t.Fatal(err)
 	}
 	return c
+}
+
+func hitIDs(hits []Hit) []string {
+	var ids []string
+	for _, h := range hits {
+		ids = append(ids, h.Skill.ID)
+	}
+	return ids
+}
+
+func containsID(hits []Hit, id string) bool {
+	for _, h := range hits {
+		if h.Skill.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+func TestCatalogHasFullSkillSet(t *testing.T) {
+	c := catalog(t)
+	if len(c.Skills) < 95 {
+		t.Fatalf("expected ~95+ skills, got %d", len(c.Skills))
+	}
 }
 
 func TestBM25BilingualRoute(t *testing.T) {
@@ -42,6 +67,69 @@ func TestBM25BilingualRoute(t *testing.T) {
 	enHits := c.Route("systematic debugging reproduce bug", "dev", 3)
 	if len(enHits) == 0 {
 		t.Fatal("expected dev hits")
+	}
+}
+
+func TestRouteAccuracyIndonesianAndEnglish(t *testing.T) {
+	c := catalog(t)
+	cases := []struct {
+		query   string
+		pack    string
+		wantAny []string
+	}{
+		{"buat komik episode baru", "creator", []string{"komik-pilot", "ssram-make"}},
+		{"debug blender rigging", "3d", []string{"blender-pro", "blender-director"}},
+		{"debug blender rigging", "", []string{"blender-pro", "blender-director"}},
+		{"systematic debugging reproduce bug", "dev", []string{"systematic-debugging"}},
+		{"riset tren sosmed hari ini", "trend", []string{"trend-today", "sosmed-draft"}},
+		{"tdd red green refactor", "dev", []string{"tdd-discipline"}},
+		{"owasp security review", "dev", []string{"owasp-security"}},
+		{"godot shader vfx", "3d", []string{"godot-shaders-vfx"}},
+	}
+	for _, tc := range cases {
+		hits := c.Route(tc.query, tc.pack, 5)
+		if len(hits) == 0 {
+			t.Fatalf("%q: no hits", tc.query)
+		}
+		ok := false
+		for _, id := range tc.wantAny {
+			if containsID(hits, id) {
+				ok = true
+				break
+			}
+		}
+		if !ok {
+			t.Fatalf("%q: want one of %v, got %v", tc.query, tc.wantAny, hitIDs(hits))
+		}
+	}
+}
+
+func TestRouteHarnessMuseFilter(t *testing.T) {
+	c := catalog(t)
+	hits := c.RouteFiltered("ffmpeg video compress", "creator", "muse", 8)
+	for _, h := range hits {
+		if !h.Skill.MuseEligible {
+			t.Fatalf("muse harness returned non-eligible %s", h.Skill.ID)
+		}
+	}
+}
+
+func TestRouteLatencyUnder10ms(t *testing.T) {
+	c := catalog(t)
+	queries := []string{
+		"buat komik episode baru",
+		"debug blender rigging",
+		"ugc review produk",
+		"trend viral analytics",
+		"tdd security architecture",
+	}
+	for _, q := range queries {
+		start := time.Now()
+		_ = c.Route(q, "", 5)
+		elapsed := time.Since(start)
+		if elapsed > 10*time.Millisecond {
+			t.Fatalf("query %q took %s", q, elapsed)
+		}
 	}
 }
 

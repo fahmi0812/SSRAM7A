@@ -12,13 +12,17 @@ import (
 
 // Skill is one catalog entry.
 type Skill struct {
-	ID          string   `json:"id"`
-	Pack        string   `json:"pack"`
-	Title       string   `json:"title"`
-	Description string   `json:"description"`
-	Path        string   `json:"path"`
-	Tags        []string `json:"tags"`
-	Aliases     []string `json:"aliases"`
+	ID           string   `json:"id"`
+	Pack         string   `json:"pack"`
+	Title        string   `json:"title"`
+	Description  string   `json:"description"`
+	Path         string   `json:"path"`
+	Tags         []string `json:"tags"`
+	Aliases      []string `json:"aliases"`
+	Harnesses    []string `json:"harnesses,omitempty"`
+	MuseEligible bool     `json:"muse_eligible,omitempty"`
+	SourcePlugin string   `json:"source_plugin,omitempty"`
+	Bytes        int      `json:"bytes,omitempty"`
 }
 
 // Catalog is the on-disk skill registry.
@@ -26,15 +30,29 @@ type Catalog struct {
 	Version  int                            `json:"version"`
 	Skills   []Skill                        `json:"skills"`
 	Synonyms map[string]map[string][]string `json:"synonyms"`
+	index    *bm25Index
 }
 
 // Hit is a ranked router result.
 type Hit struct {
-	Skill Skill
-	Score float64
+	Skill Skill   `json:"skill"`
+	Score float64 `json:"score"`
 }
 
-// LoadCatalog reads registry/catalog.json.
+type indexedDoc struct {
+	skill Skill
+	tf    map[string]int
+	len   int
+}
+
+type bm25Index struct {
+	docs     []indexedDoc
+	df       map[string]int
+	avgdl    float64
+	synonyms map[string][]string
+}
+
+// LoadCatalog reads registry/catalog.json and builds the BM25 index.
 func LoadCatalog(path string) (*Catalog, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -44,6 +62,7 @@ func LoadCatalog(path string) (*Catalog, error) {
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return nil, err
 	}
+	c.build()
 	return &c, nil
 }
 
@@ -55,7 +74,7 @@ func DefaultCatalogPath(root string) string {
 var stopwords = map[string]struct{}{
 	"dan": {}, "yang": {}, "untuk": {}, "di": {}, "ke": {}, "dari": {}, "dengan": {},
 	"the": {}, "and": {}, "for": {}, "with": {}, "to": {}, "in": {}, "of": {}, "a": {}, "an": {},
-	"buat": {}, "bikin": {}, "please": {}, "tolong": {},
+	"buat": {}, "bikin": {}, "please": {}, "tolong": {}, "baru": {},
 }
 
 // Tokenize splits bilingual text into lowercase terms.
@@ -63,7 +82,7 @@ func Tokenize(s string) []string {
 	s = strings.ToLower(s)
 	var b strings.Builder
 	for _, r := range s {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '/' || r == '-' {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '/' || r == '-' || r == '.' {
 			b.WriteRune(r)
 		} else {
 			b.WriteByte(' ')
@@ -82,7 +101,71 @@ func Tokenize(s string) []string {
 	return out
 }
 
+func skillDoc(s Skill) []string {
+	parts := []string{
+		s.ID, s.Pack, s.Title, s.Description, s.SourcePlugin,
+		strings.Join(s.Tags, " "), strings.Join(s.Aliases, " "), strings.Join(s.Harnesses, " "),
+	}
+	return Tokenize(strings.Join(parts, " "))
+}
+
+func (c *Catalog) build() {
+	idx := &bm25Index{
+		df:       map[string]int{},
+		synonyms: map[string][]string{},
+	}
+	var totalLen int
+	for _, sk := range c.Skills {
+		toks := skillDoc(sk)
+		tf := map[string]int{}
+		for _, t := range toks {
+			tf[t]++
+		}
+		idx.docs = append(idx.docs, indexedDoc{skill: sk, tf: tf, len: len(toks)})
+		totalLen += len(toks)
+		for t := range tf {
+			idx.df[t]++
+		}
+	}
+	if len(idx.docs) > 0 {
+		idx.avgdl = float64(totalLen) / float64(len(idx.docs))
+	}
+	for _, langMap := range c.Synonyms {
+		for canon, syns := range langMap {
+			all := append([]string{}, Tokenize(canon)...)
+			for _, s := range syns {
+				all = append(all, Tokenize(s)...)
+			}
+			for _, key := range all {
+				idx.synonyms[key] = uniqueAppend(idx.synonyms[key], all...)
+			}
+		}
+	}
+	c.index = idx
+}
+
+func uniqueAppend(dst []string, extra ...string) []string {
+	seen := map[string]struct{}{}
+	for _, t := range dst {
+		seen[t] = struct{}{}
+	}
+	for _, t := range extra {
+		if t == "" {
+			continue
+		}
+		if _, ok := seen[t]; ok {
+			continue
+		}
+		seen[t] = struct{}{}
+		dst = append(dst, t)
+	}
+	return dst
+}
+
 func (c *Catalog) expand(tokens []string) []string {
+	if c.index == nil {
+		c.build()
+	}
 	seen := map[string]struct{}{}
 	var out []string
 	add := func(t string) {
@@ -97,78 +180,62 @@ func (c *Catalog) expand(tokens []string) []string {
 	}
 	for _, t := range tokens {
 		add(t)
-	}
-	if c == nil {
-		return out
-	}
-	for _, langMap := range c.Synonyms {
-		for canon, syns := range langMap {
-			canonToks := Tokenize(canon)
-			all := append([]string{}, canonToks...)
-			for _, s := range syns {
-				all = append(all, Tokenize(s)...)
-			}
-			hit := false
-			for _, t := range tokens {
-				for _, a := range all {
-					if t == a {
-						hit = true
-						break
-					}
-				}
-				if hit {
-					break
-				}
-			}
-			if hit {
-				for _, a := range all {
-					add(a)
-				}
-			}
+		for _, syn := range c.index.synonyms[t] {
+			add(syn)
 		}
 	}
 	return out
 }
 
-func skillDoc(s Skill) []string {
-	parts := []string{s.ID, s.Pack, s.Title, s.Description, strings.Join(s.Tags, " "), strings.Join(s.Aliases, " ")}
-	return Tokenize(strings.Join(parts, " "))
+func skillAllowed(s Skill, pack, harness string) bool {
+	if pack != "" && pack != "full" && s.Pack != pack {
+		return false
+	}
+	if harness == "" {
+		return true
+	}
+	h := strings.ToLower(harness)
+	if h == "muse" && !s.MuseEligible && len(s.Harnesses) > 0 {
+		return false
+	}
+	if len(s.Harnesses) == 0 {
+		return true
+	}
+	for _, x := range s.Harnesses {
+		if strings.EqualFold(x, h) {
+			return true
+		}
+	}
+	return false
 }
 
 // Route ranks skills with BM25 after bilingual synonym expansion.
 func (c *Catalog) Route(query, pack string, top int) []Hit {
+	return c.RouteFiltered(query, pack, "", top)
+}
+
+// RouteFiltered ranks skills with optional pack and harness filters.
+func (c *Catalog) RouteFiltered(query, pack, harness string, top int) []Hit {
 	if top <= 0 {
 		top = 5
+	}
+	if c.index == nil {
+		c.build()
 	}
 	q := c.expand(Tokenize(query))
 	if len(q) == 0 {
 		return nil
 	}
-	type doc struct {
-		skill Skill
-		tf    map[string]int
-		len   int
-	}
-	var docs []doc
+	var docs []indexedDoc
 	df := map[string]int{}
 	var totalLen int
-	for _, sk := range c.Skills {
-		if pack != "" && pack != "full" && sk.Pack != pack {
+	for _, d := range c.index.docs {
+		if !skillAllowed(d.skill, pack, harness) {
 			continue
 		}
-		toks := skillDoc(sk)
-		tf := map[string]int{}
-		for _, t := range toks {
-			tf[t]++
-		}
-		docs = append(docs, doc{skill: sk, tf: tf, len: len(toks)})
-		totalLen += len(toks)
-		seen := map[string]struct{}{}
-		for t := range tf {
-			if _, ok := seen[t]; ok {
-				continue
-			}
-			seen[t] = struct{}{}
+		docs = append(docs, d)
+		totalLen += d.len
+		for t := range d.tf {
 			df[t]++
 		}
 	}
@@ -176,6 +243,9 @@ func (c *Catalog) Route(query, pack string, top int) []Hit {
 		return nil
 	}
 	avgdl := float64(totalLen) / float64(len(docs))
+	if avgdl == 0 {
+		avgdl = 1
+	}
 	k1 := 1.2
 	b := 0.75
 	N := float64(len(docs))
@@ -192,6 +262,17 @@ func (c *Catalog) Route(query, pack string, top int) []Hit {
 			denom := f + k1*(1-b+b*float64(d.len)/avgdl)
 			score += idf * (f * (k1 + 1) / denom)
 		}
+		// Exact id/title token boost keeps short queries stable.
+		idToks := Tokenize(d.skill.ID + " " + d.skill.Title)
+		qToks := Tokenize(query)
+		for _, term := range qToks {
+			for _, idt := range idToks {
+				if term == idt {
+					score += 1.5
+				}
+			}
+		}
+		score += domainBoost(qToks, d.skill)
 		if score > 0 {
 			hits = append(hits, Hit{Skill: d.skill, Score: score})
 		}
@@ -206,6 +287,36 @@ func (c *Catalog) Route(query, pack string, top int) []Hit {
 		hits = hits[:top]
 	}
 	return hits
+}
+
+func domainBoost(qToks []string, s Skill) float64 {
+	q := map[string]struct{}{}
+	for _, t := range qToks {
+		q[t] = struct{}{}
+	}
+	has := func(words ...string) bool {
+		for _, w := range words {
+			if _, ok := q[w]; ok {
+				return true
+			}
+		}
+		return false
+	}
+	id := strings.ToLower(s.ID + " " + s.Title + " " + strings.Join(s.Tags, " "))
+	var boost float64
+	if has("blender", "rigging", "shader", "animasi", "animation") && (strings.Contains(id, "blender") || strings.Contains(id, "rig") || s.Pack == "3d") {
+		boost += 8
+		if strings.Contains(id, "blender") {
+			boost += 6
+		}
+	}
+	if has("komik", "comic", "manhwa", "episode") && strings.Contains(id, "komik") {
+		boost += 6
+	}
+	if has("godot", "gdscript") && strings.Contains(id, "godot") {
+		boost += 6
+	}
+	return boost
 }
 
 // RouteCommand maps free-text Indonesian/English onto a unified verb.

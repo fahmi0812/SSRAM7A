@@ -14,12 +14,13 @@ import (
 
 // Options control install.
 type Options struct {
-	Root   string
-	Target string
-	Pack   string
-	Dir    string
-	DryRun bool
-	Stdout io.Writer
+	Root        string
+	Target      string
+	Pack        string
+	Dir         string
+	ProfilesDir string
+	DryRun      bool
+	Stdout      io.Writer
 }
 
 func defaultDir(target string) string {
@@ -114,6 +115,9 @@ func Install(opt Options) error {
 		return err
 	}
 	skills := skillsForPack(cat, opt.Pack)
+	if opt.Target == "muse" {
+		skills = museEligible(skills)
+	}
 	logf := func(format string, args ...any) {
 		if opt.Stdout != nil {
 			fmt.Fprintf(opt.Stdout, format, args...)
@@ -174,7 +178,14 @@ func installAntigravity(opt Options, skills []router.Skill, logf func(string, ..
 	if err := writeFile(filepath.Join(opt.Dir, "pstack.json"), string(roles)+"\n", opt.DryRun); err != nil {
 		return err
 	}
-	if err := writeFile(filepath.Join(opt.Dir, "mcp_manifest.json"), mcpManifest(), opt.DryRun); err != nil {
+	manifest, err := mcpManifest(opt.Root)
+	if err != nil {
+		return err
+	}
+	if err := writeFile(filepath.Join(opt.Dir, "mcp_manifest.json"), manifest, opt.DryRun); err != nil {
+		return err
+	}
+	if err := writeFile(filepath.Join(opt.Dir, "AGENTS.md"), antigravityRules(opt.Pack), opt.DryRun); err != nil {
 		return err
 	}
 	for _, s := range skills {
@@ -185,9 +196,22 @@ func installAntigravity(opt Options, skills []router.Skill, logf func(string, ..
 		if len(body) > 24*1024 {
 			return fmt.Errorf("antigravity skill %s exceeds 24 KB", s.ID)
 		}
-		if err := writeFile(filepath.Join(opt.Dir, "skills", s.ID, "SKILL.md"), body, opt.DryRun); err != nil {
+		srcDir := filepath.Dir(filepath.Join(opt.Root, s.Path))
+		dstDir := filepath.Join(opt.Dir, "skills", s.ID)
+		if err := copyTree(srcDir, dstDir, opt.DryRun); err != nil {
 			return err
 		}
+	}
+	if !opt.DryRun {
+		profiles := opt.ProfilesDir
+		if profiles == "" {
+			profiles = defaultProfilesDir()
+		}
+		n, err := SyncAntigravityProfiles(opt.Dir, profiles)
+		if err != nil {
+			return err
+		}
+		logf("antigravity profiles synced: %d\n", n)
 	}
 	logf("antigravity skills installed: %d\n", len(skills))
 	return nil
@@ -202,11 +226,8 @@ func installUniversal(opt Options, skills []router.Skill, logf func(string, ...a
 		return err
 	}
 	for _, s := range skills {
-		body, err := readSkill(opt.Root, s)
-		if err != nil {
-			return err
-		}
-		if err := writeFile(filepath.Join(opt.Dir, "skills", s.ID, "SKILL.md"), body, opt.DryRun); err != nil {
+		srcDir := filepath.Dir(filepath.Join(opt.Root, s.Path))
+		if err := copyTree(srcDir, filepath.Join(opt.Dir, "skills", s.ID), opt.DryRun); err != nil {
 			return err
 		}
 	}

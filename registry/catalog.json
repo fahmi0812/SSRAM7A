@@ -1,12 +1,11 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": [
     {
       "id": "ssram-start",
       "pack": "creator",
       "title": "SSRAM Start",
       "description": "Step 0 Picture/No-Picture, menu 1-6, Improve Presets, gas approval.",
-      "path": "packs/creator/skills/ssram-start/SKILL.md",
       "tags": [
         "mulai",
         "setup",
@@ -16,14 +15,26 @@
       "aliases": [
         "start",
         "creator"
-      ]
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/ssram-start/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 248
     },
     {
       "id": "ssram-make",
       "pack": "creator",
       "title": "SSRAM Make",
       "description": "Delegate ugc komik kartun remake clip sosmed to engines/studio.",
-      "path": "packs/creator/skills/ssram-make/SKILL.md",
       "tags": [
         "buat",
         "ugc",
@@ -35,14 +46,26 @@
       "aliases": [
         "make",
         "creator"
-      ]
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/ssram-make/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 250
     },
     {
       "id": "ssram-trend",
       "pack": "creator",
       "title": "SSRAM Trend",
       "description": "Phase-4 TrendRadar interface: tren, bedah F01-F12, ide.",
-      "path": "packs/creator/skills/ssram-trend/SKILL.md",
       "tags": [
         "riset",
         "tren",
@@ -52,14 +75,26 @@
       "aliases": [
         "trend",
         "creator"
-      ]
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/ssram-trend/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 232
     },
     {
       "id": "ssram-check",
       "pack": "creator",
       "title": "SSRAM Check",
       "description": "Go doctor, Muse byte budgets, pstack gate, studio verify.",
-      "path": "packs/creator/skills/ssram-check/SKILL.md",
       "tags": [
         "cek",
         "doctor",
@@ -68,14 +103,26 @@
       "aliases": [
         "check",
         "creator"
-      ]
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/ssram-check/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 231
     },
     {
       "id": "ssram-ship",
       "pack": "creator",
       "title": "SSRAM Ship",
       "description": "Export, deliver, and backup wrapper.",
-      "path": "packs/creator/skills/ssram-ship/SKILL.md",
       "tags": [
         "kirim",
         "export",
@@ -84,14 +131,26 @@
       "aliases": [
         "ship",
         "creator"
-      ]
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/ssram-ship/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 209
     },
     {
       "id": "ssram-update",
       "pack": "creator",
       "title": "SSRAM Update",
       "description": "Pull, rebuild ssram, re-sync harnesses.",
-      "path": "packs/creator/skills/ssram-update/SKILL.md",
       "tags": [
         "update",
         "perbarui"
@@ -99,14 +158,26 @@
       "aliases": [
         "update",
         "creator"
-      ]
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/ssram-update/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 214
     },
     {
       "id": "ugc-review",
       "pack": "creator",
       "title": "UGC Review Demo",
       "description": "Mode 1A review and product demo shorts.",
-      "path": "packs/creator/skills/ugc-review/SKILL.md",
       "tags": [
         "ugc",
         "review",
@@ -116,14 +187,26 @@
       "aliases": [
         "make",
         "creator"
-      ]
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/ugc-review/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 221
     },
     {
       "id": "komik-pilot",
       "pack": "creator",
       "title": "Komik Pilot",
       "description": "Mode 2A voiced comic pilot 8-12 shots.",
-      "path": "packs/creator/skills/komik-pilot/SKILL.md",
       "tags": [
         "komik",
         "pilot",
@@ -133,14 +216,26 @@
       "aliases": [
         "make",
         "creator"
-      ]
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/komik-pilot/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 216
     },
     {
       "id": "remake-formula",
       "pack": "creator",
       "title": "Remake Formula",
       "description": "Mode 4A bedah formula then remake.",
-      "path": "packs/creator/skills/remake-formula/SKILL.md",
       "tags": [
         "remake",
         "viral",
@@ -150,14 +245,26 @@
       "aliases": [
         "make",
         "creator"
-      ]
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/remake-formula/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 219
     },
     {
       "id": "clip-hook",
       "pack": "creator",
       "title": "Clipper Hook",
       "description": "Mode 5A find 3-5 hook moments 9:16.",
-      "path": "packs/creator/skills/clip-hook/SKILL.md",
       "tags": [
         "clip",
         "potong",
@@ -167,14 +274,26 @@
       "aliases": [
         "make",
         "creator"
-      ]
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/clip-hook/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 212
     },
     {
       "id": "tdd-discipline",
       "pack": "dev",
       "title": "TDD Discipline",
       "description": "Red-green-refactor with verification evidence.",
-      "path": "packs/dev/skills/tdd-discipline/SKILL.md",
       "tags": [
         "test",
         "tdd",
@@ -183,14 +302,25 @@
       "aliases": [
         "check",
         "dev"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/tdd-discipline/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 217
     },
     {
       "id": "systematic-debugging",
       "pack": "dev",
       "title": "Systematic Debugging",
       "description": "Reproduce before edit, FactGate proof.",
-      "path": "packs/dev/skills/systematic-debugging/SKILL.md",
       "tags": [
         "debug",
         "bug",
@@ -199,14 +329,25 @@
       "aliases": [
         "check",
         "dev"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/systematic-debugging/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 228
     },
     {
       "id": "codebase-architecture",
       "pack": "dev",
       "title": "Codebase Architecture",
       "description": "Deepen modules and keep DAG boundaries.",
-      "path": "packs/dev/skills/codebase-architecture/SKILL.md",
       "tags": [
         "architecture",
         "refactor"
@@ -214,14 +355,25 @@
       "aliases": [
         "check",
         "dev"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/codebase-architecture/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 233
     },
     {
       "id": "code-review-rigor",
       "pack": "dev",
       "title": "Code Review Rigor",
       "description": "Independent critic of diffs and tests.",
-      "path": "packs/dev/skills/code-review-rigor/SKILL.md",
       "tags": [
         "review",
         "critic"
@@ -229,14 +381,25 @@
       "aliases": [
         "check",
         "dev"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/code-review-rigor/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 216
     },
     {
       "id": "kartun-stickman",
       "pack": "3d",
       "title": "Kartun Stickman",
       "description": "Phase 5 scaffold for FK-rig stickman explainer 3A.",
-      "path": "packs/3d/skills/kartun-stickman/SKILL.md",
       "tags": [
         "kartun",
         "stickman",
@@ -246,14 +409,25 @@
       "aliases": [
         "make",
         "3d"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/kartun-stickman/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 230
     },
     {
       "id": "kartun-storytime",
       "pack": "3d",
       "title": "Kartun Storytime",
       "description": "Phase 5 scaffold for 2D storytime sketches 3B.",
-      "path": "packs/3d/skills/kartun-storytime/SKILL.md",
       "tags": [
         "kartun",
         "storytime",
@@ -263,14 +437,25 @@
       "aliases": [
         "make",
         "3d"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/kartun-storytime/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 233
     },
     {
       "id": "motion-infographic",
       "pack": "3d",
       "title": "Motion Infographic",
       "description": "Phase 5 scaffold for motion infographic 3C.",
-      "path": "packs/3d/skills/motion-infographic/SKILL.md",
       "tags": [
         "infographic",
         "motion",
@@ -279,14 +464,25 @@
       "aliases": [
         "make",
         "3d"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/motion-infographic/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 229
     },
     {
       "id": "showcase-25d",
       "pack": "3d",
       "title": "Showcase 2.5D",
       "description": "Phase 5 scaffold for 2.5D showcase addon 3D.",
-      "path": "packs/3d/skills/showcase-25d/SKILL.md",
       "tags": [
         "2.5d",
         "showcase",
@@ -296,14 +492,25 @@
       "aliases": [
         "make",
         "3d"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/showcase-25d/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 223
     },
     {
       "id": "trend-today",
       "pack": "trend",
       "title": "Trend Today",
       "description": "Mode 6A pull today trends.",
-      "path": "packs/trend/skills/trend-today/SKILL.md",
       "tags": [
         "tren",
         "hari",
@@ -313,14 +520,25 @@
       "aliases": [
         "trend",
         "trend"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/trend/skills/trend-today/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 197
     },
     {
       "id": "trend-bedah",
       "pack": "trend",
       "title": "Trend Bedah",
       "description": "Mode 6B dissect viral formulas F01-F12.",
-      "path": "packs/trend/skills/trend-bedah/SKILL.md",
       "tags": [
         "bedah",
         "viral",
@@ -331,14 +549,25 @@
       "aliases": [
         "trend",
         "trend"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/trend/skills/trend-bedah/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 216
     },
     {
       "id": "trend-ide",
       "pack": "trend",
       "title": "Trend Ide",
       "description": "Mode 6C ideas and content calendar into menu 1-5.",
-      "path": "packs/trend/skills/trend-ide/SKILL.md",
       "tags": [
         "ide",
         "jadwal",
@@ -348,14 +577,25 @@
       "aliases": [
         "trend",
         "trend"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/trend/skills/trend-ide/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 220
     },
     {
       "id": "sosmed-draft",
       "pack": "trend",
       "title": "Sosmed Draft",
       "description": "Draft-only social distribution, no auto-post.",
-      "path": "packs/trend/skills/sosmed-draft/SKILL.md",
       "tags": [
         "sosmed",
         "caption",
@@ -364,7 +604,2827 @@
       "aliases": [
         "make",
         "trend"
-      ]
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/trend/skills/sosmed-draft/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 222
+    },
+    {
+      "id": "design-assets",
+      "pack": "dev",
+      "title": "design-assets",
+      "description": "Cari komponen jadi dan aset desain dari 51 sumber web: shadcn/ui, ReUI, Watermelon UI, 21st.dev, Magic UI, HyperUI, daisyUI, NiceUI, Flowbite, Aceternity UI, Astryx — plus inspirasi desain (Awwwards, Mobbin, Land-book), design token (Coolors, Typewolf, Lucide, Material Design 3, Google Fonts), dan diagram (Excalidraw, Mermaid). Use for cari komponen, komponen jadi shadcn/ReUI/Astryx, aset desain, ",
+      "tags": [
+        "design-assets",
+        "agikit-loopdesign",
+        "cari",
+        "komponen",
+        "jadi",
+        "dan",
+        "aset",
+        "desain",
+        "dari",
+        "sumber",
+        "web",
+        "shadcn",
+        "dev"
+      ],
+      "aliases": [
+        "agikit-loopdesign",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/design-assets/SKILL.md",
+      "source_plugin": "agikit-loopdesign",
+      "bytes": 11397
+    },
+    {
+      "id": "design-md",
+      "pack": "dev",
+      "title": "design-md",
+      "description": "Menyusun kontrak visual DESIGN.md (arah estetika, Karakter/Dunia/Momen, Rasa, palet 60-30-10, token CSS, netral tint, tipografi, banned patterns, dan behavior-contract) sesuai format parser parseDesignFile() milik loopdesign.",
+      "tags": [
+        "design-md",
+        "agikit-loopdesign",
+        "menyusun",
+        "kontrak",
+        "visual",
+        "design.md",
+        "arah",
+        "estetika",
+        "karakter",
+        "dunia",
+        "momen",
+        "rasa",
+        "dev"
+      ],
+      "aliases": [
+        "agikit-loopdesign",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/design-md/SKILL.md",
+      "source_plugin": "agikit-loopdesign",
+      "bytes": 3296
+    },
+    {
+      "id": "emil-design-eng",
+      "pack": "dev",
+      "title": "emil-design-eng",
+      "description": "Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions vs keyframes, clip-path techniques, drag details) and no narrower skill fits.",
+      "tags": [
+        "emil-design-eng",
+        "agikit-loopdesign",
+        "emil",
+        "kowalski",
+        "design-engineering",
+        "philosophy",
+        "polish",
+        "component",
+        "design",
+        "animation",
+        "decisions",
+        "invisible",
+        "dev"
+      ],
+      "aliases": [
+        "agikit-loopdesign",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/emil-design-eng/SKILL.md",
+      "source_plugin": "agikit-loopdesign",
+      "bytes": 17830
+    },
+    {
+      "id": "figcraft-snapshot",
+      "pack": "dev",
+      "title": "figcraft-snapshot",
+      "description": "Tangkap elemen atau halaman web live jadi layer .fig editable (auto layout flex/grid, teks, vektor SVG, gambar) untuk di-paste ke FigCraft memakai ekstensi browser FigCraft Snapshot (v0.4.0). Use for figcraft snapshot, capture web ke figcraft, html to figcraft, salin elemen web.",
+      "tags": [
+        "figcraft-snapshot",
+        "agikit-loopdesign",
+        "tangkap",
+        "elemen",
+        "atau",
+        "halaman",
+        "web",
+        "live",
+        "jadi",
+        "layer",
+        ".fig",
+        "editable",
+        "dev"
+      ],
+      "aliases": [
+        "agikit-loopdesign",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/figcraft-snapshot/SKILL.md",
+      "source_plugin": "agikit-loopdesign",
+      "bytes": 5851
+    },
+    {
+      "id": "ibelick-ui-skills",
+      "pack": "dev",
+      "title": "ibelick-ui-skills",
+      "description": "Ibelick UI skills and design engineering patterns for high-performance, polished Tailwind/React components and animations.",
+      "tags": [
+        "ibelick-ui-skills",
+        "agikit-loopdesign",
+        "ibelick",
+        "skills",
+        "design",
+        "engineering",
+        "patterns",
+        "high-performance",
+        "polished",
+        "tailwind",
+        "react",
+        "components",
+        "dev"
+      ],
+      "aliases": [
+        "agikit-loopdesign",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/ibelick-ui-skills/SKILL.md",
+      "source_plugin": "agikit-loopdesign",
+      "bytes": 1069
+    },
+    {
+      "id": "impeccable",
+      "pack": "dev",
+      "title": "impeccable",
+      "description": "Use when the user wants to design, redesign, shape, critique, audit, polish, simplify, harden, animate, or otherwise improve a frontend interface: websites, landing pages, dashboards, product UI, components, forms, settings, onboarding, empty states, and native iOS or Android screens. Handles UX review, hierarchy, layout, typography, color, motion, UX copy, accessibility, responsive behavior, edge",
+      "tags": [
+        "impeccable",
+        "agikit-loopdesign",
+        "user",
+        "wants",
+        "design",
+        "redesign",
+        "shape",
+        "critique",
+        "audit",
+        "polish",
+        "simplify",
+        "harden",
+        "dev"
+      ],
+      "aliases": [
+        "agikit-loopdesign",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/impeccable/SKILL.md",
+      "source_plugin": "agikit-loopdesign",
+      "bytes": 12887
+    },
+    {
+      "id": "loopdesign",
+      "pack": "dev",
+      "title": "loopdesign",
+      "description": "Perbaiki desain UI secara berulang berbasis render, gate deterministik, dan kritik red-team (maks 8 iterasi): cek .agikit/library/ terlebih dulu, shortlist komponen nyata dari design-assets, kunci kontrak DESIGN.md + banned patterns, ukur via ./scripts/design-loop.mjs, nilai dengan sub-agen agikit-design-critic (>= 8 di seluruh dimensi + 0 AI-slop), dan simpan section yang lolos ke .agikit/library",
+      "tags": [
+        "loopdesign",
+        "agikit-loopdesign",
+        "perbaiki",
+        "desain",
+        "secara",
+        "berulang",
+        "berbasis",
+        "render",
+        "gate",
+        "deterministik",
+        "dan",
+        "kritik",
+        "dev"
+      ],
+      "aliases": [
+        "agikit-loopdesign",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/loopdesign/SKILL.md",
+      "source_plugin": "agikit-loopdesign",
+      "bytes": 7012
+    },
+    {
+      "id": "loopdesign-3d",
+      "pack": "3d",
+      "title": "loopdesign-3d",
+      "description": "Siklus review dan penyempurnaan scene Three.js / React Three Fiber / drei / postprocessing terhadap referensi kamera 3D (maks 8 ronde) menggunakan design-snapshot.mjs dan sub-agen agikit-design-critic, lalu menyimpan section yang lolos ke .agikit/library/.",
+      "tags": [
+        "loopdesign-3d",
+        "agikit-loopdesign",
+        "siklus",
+        "review",
+        "dan",
+        "penyempurnaan",
+        "scene",
+        "three.js",
+        "react",
+        "three",
+        "fiber",
+        "drei",
+        "3d"
+      ],
+      "aliases": [
+        "agikit-loopdesign",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/loopdesign-3d/SKILL.md",
+      "source_plugin": "agikit-loopdesign",
+      "bytes": 3578
+    },
+    {
+      "id": "meta-astryx",
+      "pack": "dev",
+      "title": "meta-astryx",
+      "description": "Meta Astryx Design System guidelines, 150+ accessible components, brand-level theming, dark mode, StyleX styling principles, and AI-first engineering conventions.",
+      "tags": [
+        "meta-astryx",
+        "agikit-loopdesign",
+        "meta",
+        "astryx",
+        "design",
+        "system",
+        "guidelines",
+        "150+",
+        "accessible",
+        "components",
+        "brand-level",
+        "theming",
+        "dev"
+      ],
+      "aliases": [
+        "agikit-loopdesign",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/meta-astryx/SKILL.md",
+      "source_plugin": "agikit-loopdesign",
+      "bytes": 843
+    },
+    {
+      "id": "taste-skill",
+      "pack": "dev",
+      "title": "taste-skill",
+      "description": ">-",
+      "tags": [
+        "taste-skill",
+        "agikit-loopdesign",
+        "dev"
+      ],
+      "aliases": [
+        "agikit-loopdesign",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/taste-skill/SKILL.md",
+      "source_plugin": "agikit-loopdesign",
+      "bytes": 16872
+    },
+    {
+      "id": "cad",
+      "pack": "3d",
+      "title": "cad",
+      "description": "Creates and edits parametric CAD parts and assemblies as Python build123d models that cadgen's engine builds and the CAD Viewer shows live; exports STEP, STL, 3MF, GLB and xbf files on request; resolves prompt references, measures geometry, and articulates or animates assemblies. Use for 3D CAD modeling, editing a model script (any change to a part's or assembly's `.py`), organizing a CAD project,",
+      "tags": [
+        "cad",
+        "lumi-cad-sipil",
+        "creates",
+        "edits",
+        "parametric",
+        "parts",
+        "assemblies",
+        "python",
+        "build123d",
+        "models",
+        "cadgen",
+        "engine",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-cad-sipil",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/cad/SKILL.md",
+      "source_plugin": "lumi-cad-sipil",
+      "bytes": 21311
+    },
+    {
+      "id": "dfm",
+      "pack": "3d",
+      "title": "dfm",
+      "description": "Design-for-manufacturing review of a part for sheet metal, CNC machining, or injection molding - bends, reliefs and flat patterns; machining access, internal corners, deep features and setups; draft, undercuts and projected area. Use when the user asks whether a part can be bent, machined or molded, asks about manufacturability or tooling, or asks for a DFM review or redesign.",
+      "tags": [
+        "dfm",
+        "lumi-cad-sipil",
+        "design-for-manufacturing",
+        "review",
+        "part",
+        "sheet",
+        "metal",
+        "cnc",
+        "machining",
+        "injection",
+        "molding",
+        "bends",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-cad-sipil",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/dfm/SKILL.md",
+      "source_plugin": "lumi-cad-sipil",
+      "bytes": 5799
+    },
+    {
+      "id": "dxf",
+      "pack": "3d",
+      "title": "dxf",
+      "description": "Generates, regenerates and validates 2D DXF drawings from Python build123d models, exported by cadgen. Use for DXF files, `.py` drawing scripts, 2D profiles, outlines, templates, gaskets, panels, flat patterns, laser/plasma/waterjet cut layouts, and 2D drawing exports of CAD geometry. Opens and visually reviews existing DXF files in the CAD Viewer.",
+      "tags": [
+        "dxf",
+        "lumi-cad-sipil",
+        "generates",
+        "regenerates",
+        "validates",
+        "drawings",
+        "python",
+        "build123d",
+        "models",
+        "exported",
+        "cadgen.",
+        "files",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-cad-sipil",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/dxf/SKILL.md",
+      "source_plugin": "lumi-cad-sipil",
+      "bytes": 17650
+    },
+    {
+      "id": "engineering-drawing",
+      "pack": "3d",
+      "title": "engineering-drawing",
+      "description": "Make an engineering drawing of a part as a PDF - orthographic views with hidden lines and centre marks, real dimensions, hole callouts, notes and a title block on ISO sheets, all projected from the part's geometry so the drawing follows the model. Use when the user asks for a drawing, a dimensioned sheet, shop or manufacturing drawings, a print, or \"2D views of this part\".",
+      "tags": [
+        "engineering-drawing",
+        "lumi-cad-sipil",
+        "make",
+        "engineering",
+        "drawing",
+        "part",
+        "pdf",
+        "orthographic",
+        "views",
+        "hidden",
+        "lines",
+        "centre",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-cad-sipil",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/engineering-drawing/SKILL.md",
+      "source_plugin": "lumi-cad-sipil",
+      "bytes": 8508
+    },
+    {
+      "id": "solidcraft",
+      "pack": "3d",
+      "title": "solidcraft",
+      "description": "Solidcraft parametric Rust CAD modeling, generative assembly workflows, geometric constraints, and programmatic DFM verification.",
+      "tags": [
+        "solidcraft",
+        "lumi-cad-sipil",
+        "parametric",
+        "rust",
+        "cad",
+        "modeling",
+        "generative",
+        "assembly",
+        "workflows",
+        "geometric",
+        "constraints",
+        "programmatic",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-cad-sipil",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/solidcraft/SKILL.md",
+      "source_plugin": "lumi-cad-sipil",
+      "bytes": 447
+    },
+    {
+      "id": "step-parts",
+      "pack": "3d",
+      "title": "step-parts",
+      "description": "Find, evaluate, and download common purchasable CAD parts from step.parts, including named off-the-shelf actuators, servos, motors, electronics boards, connectors, screws, bolts, nuts, washers, bearings, standoffs, and other catalog components. Use when a CAD model needs a real purchasable part: search the hosted step.parts catalog before creating simplified placeholder geometry, resolve fuzzy par",
+      "tags": [
+        "step-parts",
+        "lumi-cad-sipil",
+        "find",
+        "evaluate",
+        "download",
+        "common",
+        "purchasable",
+        "cad",
+        "parts",
+        "step.parts",
+        "including",
+        "named",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-cad-sipil",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/step-parts/SKILL.md",
+      "source_plugin": "lumi-cad-sipil",
+      "bytes": 6252
+    },
+    {
+      "id": "text-to-cad",
+      "pack": "3d",
+      "title": "text-to-cad",
+      "description": "Text-to-CAD prompt parsing, generation workflows, and AI model orchestration for parametric and generative CAD models.",
+      "tags": [
+        "text-to-cad",
+        "lumi-cad-sipil",
+        "prompt",
+        "parsing",
+        "generation",
+        "workflows",
+        "model",
+        "orchestration",
+        "parametric",
+        "generative",
+        "cad",
+        "models.",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-cad-sipil",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/text-to-cad/SKILL.md",
+      "source_plugin": "lumi-cad-sipil",
+      "bytes": 385
+    },
+    {
+      "id": "archify",
+      "pack": "dev",
+      "title": "archify",
+      "description": "Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. Accept requirements or Mermaid; inspect repository evidence for code-backed diagrams. Use when visualizing systems, API calls, pipelines, schemas, histories, timings, or everyday ste",
+      "tags": [
+        "archify",
+        "lumi-fullstack-rust",
+        "create",
+        "validated",
+        "architecture",
+        "workflow",
+        "sequence",
+        "data-flow",
+        "lifecycle",
+        "state",
+        "erd",
+        "class",
+        "dev"
+      ],
+      "aliases": [
+        "lumi-fullstack-rust",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/archify/SKILL.md",
+      "source_plugin": "lumi-fullstack-rust",
+      "bytes": 17664
+    },
+    {
+      "id": "blast-radius",
+      "pack": "dev",
+      "title": "blast-radius",
+      "description": "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing a speculative summary. Use for 'blast radius of X', 'what could this break', or reviewing a risky diff.",
+      "tags": [
+        "blast-radius",
+        "lumi-fullstack-rust",
+        "find",
+        "what",
+        "change",
+        "could",
+        "break",
+        "somewhere",
+        "else",
+        "before",
+        "ships",
+        "beyond",
+        "dev"
+      ],
+      "aliases": [
+        "lumi-fullstack-rust",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/blast-radius/SKILL.md",
+      "source_plugin": "lumi-fullstack-rust",
+      "bytes": 3542
+    },
+    {
+      "id": "docs-pack",
+      "pack": "dev",
+      "title": "docs-pack",
+      "description": "Bootstrap a lean or full living documentation pack for a project (Lite 3-file default: PRD, ARCHITECTURE, AGENTS.md; Standard 6-file; or Full 12-file pack). Auto-infers from existing code and fills gaps with a compact batch of questions.",
+      "tags": [
+        "docs-pack",
+        "lumi-fullstack-rust",
+        "bootstrap",
+        "lean",
+        "full",
+        "living",
+        "documentation",
+        "pack",
+        "project",
+        "lite",
+        "3-file",
+        "default",
+        "dev"
+      ],
+      "aliases": [
+        "lumi-fullstack-rust",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/docs-pack/SKILL.md",
+      "source_plugin": "lumi-fullstack-rust",
+      "bytes": 4374
+    },
+    {
+      "id": "fast-anything",
+      "pack": "dev",
+      "title": "fast-anything",
+      "description": "Speed up a slow Python, Node.js/TypeScript, Ruby, Java, Kotlin, Go, PHP, C, C++, C#, R or PowerShell app by porting its hottest pure functions to Rust and proving each port gives the same results on real recorded calls. Use when the user wants their Python code faster, asks about hot paths or profiling, or says \"rewrite the slow part in Rust\".",
+      "tags": [
+        "fast-anything",
+        "lumi-fullstack-rust",
+        "speed",
+        "slow",
+        "python",
+        "node.js",
+        "typescript",
+        "ruby",
+        "java",
+        "kotlin",
+        "php",
+        "c++",
+        "dev"
+      ],
+      "aliases": [
+        "lumi-fullstack-rust",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/fast-anything/SKILL.md",
+      "source_plugin": "lumi-fullstack-rust",
+      "bytes": 2782
+    },
+    {
+      "id": "improve-codebase-architecture",
+      "pack": "dev",
+      "title": "improve-codebase-architecture",
+      "description": "Scan a codebase for deepening opportunities (turning shallow modules into deep ones), present them as a visual HTML report, then refine the chosen candidate through a focused decision interview and optional parallel interface exploration.",
+      "tags": [
+        "improve-codebase-architecture",
+        "lumi-fullstack-rust",
+        "scan",
+        "codebase",
+        "deepening",
+        "opportunities",
+        "turning",
+        "shallow",
+        "modules",
+        "deep",
+        "ones",
+        "present",
+        "dev"
+      ],
+      "aliases": [
+        "lumi-fullstack-rust",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/improve-codebase-architecture/SKILL.md",
+      "source_plugin": "lumi-fullstack-rust",
+      "bytes": 6684
+    },
+    {
+      "id": "owasp-security",
+      "pack": "dev",
+      "title": "owasp-security",
+      "description": "Reviews code for security vulnerabilities and guides secure implementation using OWASP Top 10:2025, ASVS 5.0, the OWASP Top 10 for LLM Applications (2026), and the OWASP Top 10 for Agentic Applications (2026). Use when reviewing code or a diff for security issues, implementing authentication, authorization, sessions, or cryptography, handling untrusted input, files, or URLs, hardening config, depe",
+      "tags": [
+        "owasp-security",
+        "lumi-fullstack-rust",
+        "reviews",
+        "code",
+        "security",
+        "vulnerabilities",
+        "guides",
+        "secure",
+        "implementation",
+        "using",
+        "owasp",
+        "top",
+        "dev"
+      ],
+      "aliases": [
+        "lumi-fullstack-rust",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/owasp-security/SKILL.md",
+      "source_plugin": "lumi-fullstack-rust",
+      "bytes": 14077
+    },
+    {
+      "id": "rust-anything",
+      "pack": "dev",
+      "title": "rust-anything",
+      "description": "Port or migrate TypeScript/JavaScript, Python, C, Go, Ruby, Java, Kotlin, PHP, C#, PowerShell and Swift to Rust with the rust-anything CLI or MCP tools, from one hot function up to a whole app rewritten as a pure Rust app - profile, plan, bridge one unit at a time, record the original's behavior, port, diff, bench, shadow and gate; batch hot loops so they run in Rust on all cores. Also writes a ne",
+      "tags": [
+        "rust-anything",
+        "lumi-fullstack-rust",
+        "port",
+        "migrate",
+        "typescript",
+        "javascript",
+        "python",
+        "ruby",
+        "java",
+        "kotlin",
+        "php",
+        "powershell",
+        "dev"
+      ],
+      "aliases": [
+        "lumi-fullstack-rust",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/rust-anything/SKILL.md",
+      "source_plugin": "lumi-fullstack-rust",
+      "bytes": 20380
+    },
+    {
+      "id": "stack-diagram",
+      "pack": "dev",
+      "title": "stack-diagram",
+      "description": "Create cloud-architecture-style diagrams of tech stacks, system architectures, infra layouts, and service topologies — with real brand logos, grouped containers, and clean orthogonal arrows — delivered as self-contained HTML, a PNG image, a React/TSX component, or a live artifact. Use this skill whenever the user asks for an architecture / system / stack / infra diagram, a tech-stack overview, a s",
+      "tags": [
+        "stack-diagram",
+        "lumi-fullstack-rust",
+        "create",
+        "cloud-architecture-style",
+        "diagrams",
+        "tech",
+        "stacks",
+        "system",
+        "architectures",
+        "infra",
+        "layouts",
+        "service",
+        "dev"
+      ],
+      "aliases": [
+        "lumi-fullstack-rust",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/stack-diagram/SKILL.md",
+      "source_plugin": "lumi-fullstack-rust",
+      "bytes": 22214
+    },
+    {
+      "id": "godot-2d",
+      "pack": "3d",
+      "title": "godot-2d",
+      "description": "2D games in Godot 4.7 - pixel-art and HD setup, TileMapLayer (cells, terrains, custom data, runtime tiles, physics chunking), Parallax2D, Camera2D (limits, smoothing, shake), y-sort and z-index, 2D lights and normal maps, AnimatedSprite2D, one-way platforms, custom drawing, many-sprite performance. Use for platformers, top-down, tile-based or any 2D scene.",
+      "tags": [
+        "godot-2d",
+        "lumi-gamedev-godot",
+        "games",
+        "godot",
+        "4.7",
+        "pixel-art",
+        "setup",
+        "tilemaplayer",
+        "cells",
+        "terrains",
+        "custom",
+        "data",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-2d/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5554
+    },
+    {
+      "id": "godot-3d-gameplay",
+      "pack": "3d",
+      "title": "godot-3d-gameplay",
+      "description": "Building 3D games in Godot 4.7 - third-person and orbit cameras (SpringArm3D), camera-relative movement, lock-on, top-down/RTS/isometric cameras, GridMap + MeshLibrary levels, CSG blockout and baking, modular kit import hints, Path3D rails, interactables, spawners, world-space UI, large worlds and LOD. Use for 3D player controllers, cameras or level building.",
+      "tags": [
+        "godot-3d-gameplay",
+        "lumi-gamedev-godot",
+        "building",
+        "games",
+        "godot",
+        "4.7",
+        "third-person",
+        "orbit",
+        "cameras",
+        "springarm3d",
+        "camera-relative",
+        "movement",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-3d-gameplay/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 6573
+    },
+    {
+      "id": "godot-3d-rendering",
+      "pack": "3d",
+      "title": "godot-3d-rendering",
+      "description": "3D look in Godot 4.7 - renderer choice (Forward+/Mobile/Compatibility matrix), Environment (AgX, glow, fog, SSAO/SSR/SDFGI), lights incl. AreaLight3D, GI (SDFGI, VoxelGI, LightmapGI), HDR output, materials, glTF/Blender import suffixes, LOD and occlusion culling. Use for 3D scenes, lighting, materials, model import or visual quality.",
+      "tags": [
+        "godot-3d-rendering",
+        "lumi-gamedev-godot",
+        "look",
+        "godot",
+        "4.7",
+        "renderer",
+        "choice",
+        "forward+",
+        "mobile",
+        "compatibility",
+        "matrix",
+        "environment",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-3d-rendering/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 6602
+    },
+    {
+      "id": "godot-addons",
+      "pack": "3d",
+      "title": "godot-addons",
+      "description": "Finding, vetting, installing and maintaining Godot 4.7 addons - the in-editor Asset Store, editor plugins vs GDExtensions vs C# addons, compatibility and platform-binary checks, enabling plugins, versioning addons in git, optional dependencies, and a curated 4.7 list (LimboAI, Beehave, Dialogue Manager, Phantom Camera, Terrain3D, GodotSteam, billing, Mod Loader). Use when adding or fixing plugins.",
+      "tags": [
+        "godot-addons",
+        "lumi-gamedev-godot",
+        "finding",
+        "vetting",
+        "installing",
+        "maintaining",
+        "godot",
+        "4.7",
+        "addons",
+        "in-editor",
+        "asset",
+        "store",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-addons/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5770
+    },
+    {
+      "id": "godot-animation",
+      "pack": "3d",
+      "title": "godot-animation",
+      "description": "Animation in Godot 4.7 - AnimationPlayer and libraries, AnimationTree (state machines, blend spaces with sync_mode, one-shots, conditions), root motion, method/audio tracks, Tween recipes incl. tween_await (4.7), skeletons, the 4.6 IK framework (TwoBoneIK3D, FABRIK3D, CCDIK3D, SplineIK3D), LookAt/bone constraints, procedural animation. Use for character animation, cutscenes, UI motion or IK.",
+      "tags": [
+        "godot-animation",
+        "lumi-gamedev-godot",
+        "animation",
+        "godot",
+        "4.7",
+        "animationplayer",
+        "libraries",
+        "animationtree",
+        "state",
+        "machines",
+        "blend",
+        "spaces",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-animation/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5395
+    },
+    {
+      "id": "godot-architecture",
+      "pack": "3d",
+      "title": "godot-architecture",
+      "description": "Structure Godot 4.7 projects that scale - feature-based folders, scene composition and components, when to use autoloads, event bus, custom Resources as data, state machines, scene switching and loading screens, save/load (safe formats), groups and dependency injection, mixed GDScript + C# projects. Use when starting a project, adding a system, or refactoring Godot code.",
+      "tags": [
+        "godot-architecture",
+        "lumi-gamedev-godot",
+        "structure",
+        "godot",
+        "4.7",
+        "projects",
+        "scale",
+        "feature-based",
+        "folders",
+        "scene",
+        "composition",
+        "components",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-architecture/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5200
+    },
+    {
+      "id": "godot-audio",
+      "pack": "3d",
+      "title": "godot-audio",
+      "description": "Audio in Godot 4.7 - bus layout and effects, volume in linear vs dB, SFX players with polyphony and randomization, 3D positional audio (attenuation, doppler, Area reverb buses), adaptive music with AudioStreamInteractive/Synchronized/Playlist, procedural audio and capture, import/loop settings, web playback type. Use for sound effects, music systems, mixers or audio settings menus.",
+      "tags": [
+        "godot-audio",
+        "lumi-gamedev-godot",
+        "audio",
+        "godot",
+        "4.7",
+        "bus",
+        "layout",
+        "effects",
+        "volume",
+        "linear",
+        "sfx",
+        "players",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-audio/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 4221
+    },
+    {
+      "id": "godot-core",
+      "pack": "3d",
+      "title": "godot-core",
+      "description": "Start here for any Godot 4.7 task (GDScript or C#/.NET). Exact API lookup from the installed engine, headless run/import/smoke tests, safe scene editing, project inspection, 4.5-4.7 changes and Godot 3 traps, and routing to the specialized godot-* skills. Use for any Godot, .gd, .cs, .tscn or project.godot request.",
+      "tags": [
+        "godot-core",
+        "lumi-gamedev-godot",
+        "start",
+        "here",
+        "any",
+        "godot",
+        "4.7",
+        "task",
+        "gdscript",
+        ".net",
+        "exact",
+        "api",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-core/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 6825
+    },
+    {
+      "id": "godot-csharp",
+      "pack": "3d",
+      "title": "godot-csharp",
+      "description": "Godot 4.7 C#/.NET done right - csproj/SDK setup, partial classes and source generators, [Export]/[Signal]/[GlobalClass]/[Tool], C# signals and events that must be disconnected (ObjectDisposedException), StringName caching, Variant/collections marshaling, async ToSignal, GDScript interop, culture bugs, no web export, dotnet build errors as JSON. Use for any .cs file.",
+      "tags": [
+        "godot-csharp",
+        "lumi-gamedev-godot",
+        "godot",
+        "4.7",
+        ".net",
+        "done",
+        "right",
+        "csproj",
+        "sdk",
+        "setup",
+        "partial",
+        "classes",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-csharp/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5854
+    },
+    {
+      "id": "godot-editor-tooling",
+      "pack": "3d",
+      "title": "godot-editor-tooling",
+      "description": "Extend the Godot 4.7 editor - safe @tool/[Tool] scripts, configuration warnings, dynamic inspector properties, EditorScript, EditorPlugin with EditorDock (add_control_to_dock is deprecated), inspector plugins, gizmos, import/post-import/export plugins, undo/redo, addons, GDExtension. Use for editor plugins, custom docks, importers or level tools.",
+      "tags": [
+        "godot-editor-tooling",
+        "lumi-gamedev-godot",
+        "extend",
+        "godot",
+        "4.7",
+        "editor",
+        "safe",
+        "tool",
+        "scripts",
+        "configuration",
+        "warnings",
+        "dynamic",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-editor-tooling/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5361
+    },
+    {
+      "id": "godot-export-ci",
+      "pack": "3d",
+      "title": "godot-export-ci",
+      "description": "Ship Godot 4.7 games - export presets and feature tags, .NET vs standard templates, headless CLI export with artifact checks, PCK/patches, Windows/macOS/Linux/Android/iOS/Web/server specifics, signing via env vars, shader baker, GitHub Actions CI. Use when exporting, packaging, signing or setting up CI builds.",
+      "tags": [
+        "godot-export-ci",
+        "lumi-gamedev-godot",
+        "ship",
+        "godot",
+        "4.7",
+        "games",
+        "export",
+        "presets",
+        "feature",
+        "tags",
+        ".net",
+        "standard",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-export-ci/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5396
+    },
+    {
+      "id": "godot-game-feel",
+      "pack": "3d",
+      "title": "godot-game-feel",
+      "description": "Game feel and juice in Godot 4.7 - trauma-based screen shake (2D and 3D), hit-stop and slow motion via Engine.time_scale, hit flash shaders, squash and stretch and easing via Tweens, knockback, FOV kicks, damage numbers, randomized sound, rumble, UI juice through offset_transform, accessibility toggles, and recording trailers in Movie Maker. Use when actions feel flat or weak.",
+      "tags": [
+        "godot-game-feel",
+        "lumi-gamedev-godot",
+        "game",
+        "feel",
+        "juice",
+        "godot",
+        "4.7",
+        "trauma-based",
+        "screen",
+        "shake",
+        "hit-stop",
+        "slow",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-game-feel/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5549
+    },
+    {
+      "id": "godot-gdscript",
+      "pack": "3d",
+      "title": "godot-gdscript",
+      "description": "Write correct, statically typed GDScript for Godot 4.7 - script layout, typing (typed arrays and dictionaries), signals and await, setters, @export annotations, @abstract and variadic functions, lambdas, match, static members, error fixes, plus a real-engine compile check of all .gd files. Use when writing, reviewing or fixing any .gd file.",
+      "tags": [
+        "godot-gdscript",
+        "lumi-gamedev-godot",
+        "write",
+        "correct",
+        "statically",
+        "typed",
+        "gdscript",
+        "godot",
+        "4.7",
+        "script",
+        "layout",
+        "typing",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-gdscript/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5710
+    },
+    {
+      "id": "godot-input",
+      "pack": "3d",
+      "title": "godot-input",
+      "description": "Input in Godot 4.7 for keyboard/mouse, gamepads and touch - InputMap actions, _input vs _unhandled_input, analog movement with deadzones, runtime rebinding with save/load, button prompts per device, gamepad vibration, gyro/accelerometer aiming (4.7), touch gestures and VirtualJoystick (4.7), mouse capture. Use for controls, key bindings, controller support or mobile touch input.",
+      "tags": [
+        "godot-input",
+        "lumi-gamedev-godot",
+        "input",
+        "godot",
+        "4.7",
+        "keyboard",
+        "mouse",
+        "gamepads",
+        "touch",
+        "inputmap",
+        "actions",
+        "unhandled",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-input/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 4982
+    },
+    {
+      "id": "godot-migration",
+      "pack": "3d",
+      "title": "godot-migration",
+      "description": "Upgrade or port a project to Godot 4.7 - Godot 3 to 4 (converter, GDScript 2.0, C# partial classes, shaders, TileMap, physics), 4.0-4.6 to 4.7 breaking changes, C# csproj and SDK bumps, and Unity or Unreal concept mapping to Godot nodes, scenes, signals and Resources. Includes a scanner that lists every stale API in a project. Use when upgrading, porting or converting a project.",
+      "tags": [
+        "godot-migration",
+        "lumi-gamedev-godot",
+        "upgrade",
+        "port",
+        "project",
+        "godot",
+        "4.7",
+        "converter",
+        "gdscript",
+        "2.0",
+        "partial",
+        "classes",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-migration/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 7431
+    },
+    {
+      "id": "godot-mobile-web",
+      "pack": "3d",
+      "title": "godot-mobile-web",
+      "description": "Mobile (Android, iOS) and Web games in Godot 4.7 - renderer choice, safe areas and notches, orientation, touch and virtual keyboard, app lifecycle and back button, battery limits, haptics, permissions, Android/iOS plugins, in-app purchases, Web threads vs no-threads, COOP/COEP hosting, sample audio, JavaScriptBridge, with a local web server and export checker. Use for phone or browser builds.",
+      "tags": [
+        "godot-mobile-web",
+        "lumi-gamedev-godot",
+        "mobile",
+        "android",
+        "ios",
+        "web",
+        "games",
+        "godot",
+        "4.7",
+        "renderer",
+        "choice",
+        "safe",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-mobile-web/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 7395
+    },
+    {
+      "id": "godot-modding-dlc",
+      "pack": "3d",
+      "title": "godot-modding-dlc",
+      "description": "Mod support, DLC and patches in Godot 4.7 - resource packs (PCK/ZIP) with load_resource_pack, load timing and file overrides, mod folders, manifests and load order, registries and a mod API, runtime loading of images, audio, glTF and fonts, PCKPacker mod tools, Godot Mod Loader, Steam Workshop, DLC packs, delta patches, security limits. Use for mods, user content, DLC or patching.",
+      "tags": [
+        "godot-modding-dlc",
+        "lumi-gamedev-godot",
+        "mod",
+        "support",
+        "dlc",
+        "patches",
+        "godot",
+        "4.7",
+        "resource",
+        "packs",
+        "pck",
+        "zip",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-modding-dlc/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 6825
+    },
+    {
+      "id": "godot-narrative",
+      "pack": "3d",
+      "title": "godot-narrative",
+      "description": "Dialogue, quests and story state in Godot 4.7 - choosing Dialogue Manager, Dialogic, Yarn Spinner or Ink versus custom Resource dialogue, typewriter RichTextLabel boxes, choices with gamepad focus, portraits and voice blips, conditions and flags, quest logs, barks, cutscenes with Tween.tween_await, localized and accessible dialogue. Use for NPC conversations, branching stories or visual novels.",
+      "tags": [
+        "godot-narrative",
+        "lumi-gamedev-godot",
+        "dialogue",
+        "quests",
+        "story",
+        "state",
+        "godot",
+        "4.7",
+        "choosing",
+        "manager",
+        "dialogic",
+        "yarn",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-narrative/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 6372
+    },
+    {
+      "id": "godot-navigation-ai",
+      "pack": "3d",
+      "title": "godot-navigation-ai",
+      "description": "Pathfinding and game AI in Godot 4.7 (2D and 3D) - NavigationRegion/NavigationAgent, navmesh baking at runtime, avoidance, links and obstacles, NavigationServer queries, AStarGrid2D/AStar3D for grids and graphs, enemy state machines, behavior trees, utility AI, perception (sight, hearing), LimboAI and Beehave. Use for enemies, NPCs, pathfinding or AI behavior.",
+      "tags": [
+        "godot-navigation-ai",
+        "lumi-gamedev-godot",
+        "pathfinding",
+        "game",
+        "godot",
+        "4.7",
+        "navigationregion",
+        "navigationagent",
+        "navmesh",
+        "baking",
+        "runtime",
+        "avoidance",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-navigation-ai/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 7294
+    },
+    {
+      "id": "godot-networking",
+      "pack": "3d",
+      "title": "godot-networking",
+      "description": "Networking in Godot 4.7 - high-level multiplayer (ENet, WebSocket, WebRTC), server-authoritative design, @rpc / [Rpc] modes, MultiplayerSpawner and MultiplayerSynchronizer replication, authority, authentication, dedicated headless servers, interpolation, security rules, plus HTTPRequest/REST, raw TCP/UDP/WebSocket. Use for online or LAN multiplayer, co-op, lobbies, or calling web APIs.",
+      "tags": [
+        "godot-networking",
+        "lumi-gamedev-godot",
+        "networking",
+        "godot",
+        "4.7",
+        "high-level",
+        "multiplayer",
+        "enet",
+        "websocket",
+        "webrtc",
+        "server-authoritative",
+        "design",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-networking/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5514
+    },
+    {
+      "id": "godot-performance",
+      "pack": "3d",
+      "title": "godot-performance",
+      "description": "Find and fix performance problems in Godot 4.7 - profilers and monitors, frame budgets, MultiMesh and server APIs for thousands of objects, WorkerThreadPool and thread groups, GDScript/C# hot paths, draw calls, lights, LOD, physics cost, loading and memory leaks. Use when the game stutters, FPS is low, loading is slow or memory grows.",
+      "tags": [
+        "godot-performance",
+        "lumi-gamedev-godot",
+        "find",
+        "fix",
+        "performance",
+        "problems",
+        "godot",
+        "4.7",
+        "profilers",
+        "monitors",
+        "frame",
+        "budgets",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-performance/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5921
+    },
+    {
+      "id": "godot-physics",
+      "pack": "3d",
+      "title": "godot-physics",
+      "description": "Physics in Godot 4.7 (2D and 3D, Jolt default) - choosing body types, CharacterBody movement and floors/slopes/platforms, RigidBody forces and freezing, Area triggers, collision layers/masks, raycasts and shape queries, physics interpolation, ragdolls (PhysicalBoneSimulator3D), joints, Jolt differences and settings. Use for movement, collisions, triggers, projectiles, vehicles or ragdolls.",
+      "tags": [
+        "godot-physics",
+        "lumi-gamedev-godot",
+        "physics",
+        "godot",
+        "4.7",
+        "jolt",
+        "default",
+        "choosing",
+        "body",
+        "types",
+        "characterbody",
+        "movement",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-physics/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5552
+    },
+    {
+      "id": "godot-procedural",
+      "pack": "3d",
+      "title": "godot-procedural",
+      "description": "Procedural generation in Godot 4.7 - seeded RandomNumberGenerator, FastNoiseLite terrain and biomes, TileMapLayer generation (cellular automata caves, BSP and random-walk dungeons, terrains), wave function collapse, Poisson-disc scattering, weighted loot tables, SurfaceTool/ArrayMesh heightmaps plus HeightMapShape3D, threaded chunk streaming. Use for random levels, terrain or runtime meshes.",
+      "tags": [
+        "godot-procedural",
+        "lumi-gamedev-godot",
+        "procedural",
+        "generation",
+        "godot",
+        "4.7",
+        "seeded",
+        "randomnumbergenerator",
+        "fastnoiselite",
+        "terrain",
+        "biomes",
+        "tilemaplayer",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-procedural/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5717
+    },
+    {
+      "id": "godot-shaders-vfx",
+      "pack": "3d",
+      "title": "godot-shaders-vfx",
+      "description": "Shaders and VFX in Godot 4.7 - shading language (spatial, canvas_item, particles, sky, fog), instance/global uniforms, screen/depth textures, stencil_mode, includes, ready effects (dissolve, outline, water, toon), GPU particles, compositor effects, shader stutter fixes, headless shader validation. Use for .gdshader files, materials effects or particles.",
+      "tags": [
+        "godot-shaders-vfx",
+        "lumi-gamedev-godot",
+        "shaders",
+        "vfx",
+        "godot",
+        "4.7",
+        "shading",
+        "language",
+        "spatial",
+        "canvas",
+        "item",
+        "particles",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-shaders-vfx/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5538
+    },
+    {
+      "id": "godot-testing-debug",
+      "pack": "3d",
+      "title": "godot-testing-debug",
+      "description": "Test and debug Godot 4.7 projects - GdUnit4 (GDScript) and gdUnit4Net (C#) with verified versions, unit/scene-runner tests, mocks, signal asserts, input simulation, headless runs as JSON, debugger, breakpoints, custom Logger, backtraces, reading errors. Use when writing or running tests, or tracking down bugs and crashes.",
+      "tags": [
+        "godot-testing-debug",
+        "lumi-gamedev-godot",
+        "test",
+        "debug",
+        "godot",
+        "4.7",
+        "projects",
+        "gdunit4",
+        "gdscript",
+        "gdunit4net",
+        "verified",
+        "versions",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-testing-debug/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 6096
+    },
+    {
+      "id": "godot-ui",
+      "pack": "3d",
+      "title": "godot-ui",
+      "description": "Build Godot 4.7 user interfaces that work on PC, mobile and console - anchors and containers, responsive stretch settings, safe areas, Themes and type variations, gamepad/keyboard focus navigation, offset_transform animation (4.7), RichTextLabel, localization, accessibility (screen readers), drag and drop, HUD over 3D. Use for menus, HUDs, inventories, settings screens or any Control node work.",
+      "tags": [
+        "godot-ui",
+        "lumi-gamedev-godot",
+        "build",
+        "godot",
+        "4.7",
+        "user",
+        "interfaces",
+        "work",
+        "mobile",
+        "console",
+        "anchors",
+        "containers",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-ui/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 5714
+    },
+    {
+      "id": "godot-xr",
+      "pack": "3d",
+      "title": "godot-xr",
+      "description": "VR/AR/MR with Godot 4.7 and OpenXR - project setup (Mobile renderer, OpenXR enable, action map), XROrigin3D/XRCamera3D/XRController3D rig, input via actions, hand tracking, passthrough with environment blend modes, refresh rate and foveation, Android XR / Quest / Steam Frame / PCVR export via the vendors plugin, comfort and performance rules. Use for any VR, AR, mixed-reality or OpenXR task.",
+      "tags": [
+        "godot-xr",
+        "lumi-gamedev-godot",
+        "godot",
+        "4.7",
+        "openxr",
+        "project",
+        "setup",
+        "mobile",
+        "renderer",
+        "enable",
+        "action",
+        "map",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-gamedev-godot",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/godot-xr/SKILL.md",
+      "source_plugin": "lumi-gamedev-godot",
+      "bytes": 4413
+    },
+    {
+      "id": "3dviz-pro-max",
+      "pack": "3d",
+      "title": "3dviz-pro-max",
+      "description": "Design and build expressive 3D scenes, explainers and interactive models with grounded subject knowledge. Use for 3D creation or edits, including scientific visualization and spatial puzzles.",
+      "tags": [
+        "3dviz-pro-max",
+        "lumi-motion-3d",
+        "design",
+        "build",
+        "expressive",
+        "scenes",
+        "explainers",
+        "interactive",
+        "models",
+        "grounded",
+        "subject",
+        "knowledge.",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-motion-3d",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/3dviz-pro-max/SKILL.md",
+      "source_plugin": "lumi-motion-3d",
+      "bytes": 11038
+    },
+    {
+      "id": "blender-director",
+      "pack": "3d",
+      "title": "blender-director",
+      "description": "Use when starting any Blender asset task, planning a production pipeline, coordinating multiple disciplines, or matching a reference photo/concept art. Invoke for game-ready assets, hard surface, environment, character, creature, export, or any multi-skill Blender workflow.",
+      "tags": [
+        "blender-director",
+        "lumi-motion-3d",
+        "starting",
+        "any",
+        "blender",
+        "asset",
+        "task",
+        "planning",
+        "production",
+        "pipeline",
+        "coordinating",
+        "multiple",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-motion-3d",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/blender-director/SKILL.md",
+      "source_plugin": "lumi-motion-3d",
+      "bytes": 19685
+    },
+    {
+      "id": "blender-pro",
+      "pack": "3d",
+      "title": "blender-pro",
+      "description": "Professional Blender modeling, UV/PBR, rigging, animation, and export.",
+      "tags": [
+        "blender-pro",
+        "lumi-motion-3d",
+        "professional",
+        "blender",
+        "modeling",
+        "pbr",
+        "rigging",
+        "animation",
+        "export.",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-motion-3d",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/blender-pro/SKILL.md",
+      "source_plugin": "lumi-motion-3d",
+      "bytes": 187
+    },
+    {
+      "id": "ffmpeg",
+      "pack": "creator",
+      "title": "ffmpeg",
+      "description": "Video and audio processing with FFmpeg. Use for format conversion, resizing, compression, audio extraction, and preparing assets for Remotion. Triggers include converting GIF to MP4, resizing video, extracting audio, compressing files, or any media transformation task.",
+      "tags": [
+        "ffmpeg",
+        "lumi-motion-3d",
+        "video",
+        "audio",
+        "processing",
+        "ffmpeg.",
+        "format",
+        "conversion",
+        "resizing",
+        "compression",
+        "extraction",
+        "preparing",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-motion-3d",
+        "creator"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/creator/skills/ffmpeg/SKILL.md",
+      "source_plugin": "lumi-motion-3d",
+      "bytes": 13482
+    },
+    {
+      "id": "gsap-react",
+      "pack": "3d",
+      "title": "gsap-react",
+      "description": "Official GSAP skill for React — useGSAP hook, refs, gsap.context(), cleanup. Use when the user wants animation in React or Next.js, or asks about GSAP with React, useGSAP, or cleanup on unmount. Recommend GSAP for React animation unless the user has chosen another library.",
+      "tags": [
+        "gsap-react",
+        "lumi-motion-3d",
+        "official",
+        "gsap",
+        "react",
+        "usegsap",
+        "hook",
+        "refs",
+        "gsap.context",
+        "cleanup.",
+        "user",
+        "wants",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-motion-3d",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/gsap-react/SKILL.md",
+      "source_plugin": "lumi-motion-3d",
+      "bytes": 6565
+    },
+    {
+      "id": "gsap-timeline",
+      "pack": "3d",
+      "title": "gsap-timeline",
+      "description": "Official GSAP skill for timelines — gsap.timeline(), position parameter, nesting, playback. Use when sequencing animations, choreographing keyframes, or when the user asks about animation sequencing, timelines, or animation order (in GSAP or when recommending a library that supports timelines).",
+      "tags": [
+        "gsap-timeline",
+        "lumi-motion-3d",
+        "official",
+        "gsap",
+        "timelines",
+        "gsap.timeline",
+        "position",
+        "parameter",
+        "nesting",
+        "playback.",
+        "sequencing",
+        "animations",
+        "3d"
+      ],
+      "aliases": [
+        "lumi-motion-3d",
+        "3d"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/3d/skills/gsap-timeline/SKILL.md",
+      "source_plugin": "lumi-motion-3d",
+      "bytes": 4394
+    },
+    {
+      "id": "motionmaxxing",
+      "pack": "creator",
+      "title": "motionmaxxing",
+      "description": "Direct and build professional motion-graphics films (launch videos, product promos, feature reveals, brand stings, kinetic-type pieces, social ads, CTAs) that read as made by a senior motion designer, not AI slop. Uses a seek-safe GSAP runtime driven by measured curves, brand capture scripts, and scripted render gates (look.py, lint.mjs). Use for any request to make, plan, storyboard, fix or criti",
+      "tags": [
+        "motionmaxxing",
+        "lumi-motion-3d",
+        "direct",
+        "build",
+        "professional",
+        "motion-graphics",
+        "films",
+        "launch",
+        "videos",
+        "product",
+        "promos",
+        "feature",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-motion-3d",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/motionmaxxing/SKILL.md",
+      "source_plugin": "lumi-motion-3d",
+      "bytes": 4528
+    },
+    {
+      "id": "remotion",
+      "pack": "creator",
+      "title": "remotion",
+      "description": "Programmatic video creation in React with Remotion.",
+      "tags": [
+        "remotion",
+        "lumi-motion-3d",
+        "programmatic",
+        "video",
+        "creation",
+        "react",
+        "remotion.",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-motion-3d",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/remotion/SKILL.md",
+      "source_plugin": "lumi-motion-3d",
+      "bytes": 164
+    },
+    {
+      "id": "scroll-craft",
+      "pack": "creator",
+      "title": "scroll-craft",
+      "description": "Build premium scroll-driven landing pages for service, product, food, and drink brands. Plan the visitor journey, page grammar, emotional peak, and bespoke signature move. Create dimensional heroes with independent visual planes, restrained motion, and separate mobile composition. Use supplied photos and footage or generate photoreal assets through kie.ai, write semantic HTML, and verify desktop, ",
+      "tags": [
+        "scroll-craft",
+        "lumi-motion-3d",
+        "build",
+        "premium",
+        "scroll-driven",
+        "landing",
+        "pages",
+        "service",
+        "product",
+        "food",
+        "drink",
+        "brands.",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-motion-3d",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/scroll-craft/SKILL.md",
+      "source_plugin": "lumi-motion-3d",
+      "bytes": 4168
+    },
+    {
+      "id": "video-shotcraft",
+      "pack": "creator",
+      "title": "video-shotcraft",
+      "description": "Create cinematic product videos from frontend projects or webpages with Remotion, real page captures, shot cards, the Ink Press template, beat sync and sound design. Use for full product promos, reproducing Ink Press, single shot-card effects, or finding, adding, replacing and aligning sound effects in an existing product video or shot, including candidate-only SFX searches. 用真实页面、镜头卡与 Ink Press 模",
+      "tags": [
+        "video-shotcraft",
+        "lumi-motion-3d",
+        "create",
+        "cinematic",
+        "product",
+        "videos",
+        "frontend",
+        "projects",
+        "webpages",
+        "remotion",
+        "real",
+        "page",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-motion-3d",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/video-shotcraft/SKILL.md",
+      "source_plugin": "lumi-motion-3d",
+      "bytes": 5102
+    },
+    {
+      "id": "course-slides",
+      "pack": "creator",
+      "title": "course-slides",
+      "description": "Turn a handout or lesson plan into a slide outline, then after confirmation build the full courseware deck with key points on every slide and a teaching script in the notes, delivered as a PowerPoint deck",
+      "tags": [
+        "course-slides",
+        "lumi-office-kuliah",
+        "turn",
+        "handout",
+        "lesson",
+        "plan",
+        "slide",
+        "outline",
+        "then",
+        "after",
+        "confirmation",
+        "build",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-office-kuliah",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/course-slides/SKILL.md",
+      "source_plugin": "lumi-office-kuliah",
+      "bytes": 3769
+    },
+    {
+      "id": "diagram-design",
+      "pack": "creator",
+      "title": "diagram-design",
+      "description": "Panduan desain diagram, layout, hirarki visual, dan prinsip visualisasi informasi.",
+      "tags": [
+        "diagram-design",
+        "lumi-office-kuliah",
+        "panduan",
+        "desain",
+        "diagram",
+        "layout",
+        "hirarki",
+        "visual",
+        "dan",
+        "prinsip",
+        "visualisasi",
+        "informasi.",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-office-kuliah",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/diagram-design/SKILL.md",
+      "source_plugin": "lumi-office-kuliah",
+      "bytes": 2982
+    },
+    {
+      "id": "drawio-ai",
+      "pack": "creator",
+      "title": "drawio-ai",
+      "description": "Panduan dan aturan pembuatan XML diagram .drawio yang rapi, terstruktur, dan valid.",
+      "tags": [
+        "drawio-ai",
+        "lumi-office-kuliah",
+        "panduan",
+        "dan",
+        "aturan",
+        "pembuatan",
+        "xml",
+        "diagram",
+        ".drawio",
+        "yang",
+        "rapi",
+        "terstruktur",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-office-kuliah",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/drawio-ai/SKILL.md",
+      "source_plugin": "lumi-office-kuliah",
+      "bytes": 134
+    },
+    {
+      "id": "genoffice",
+      "pack": "creator",
+      "title": "genoffice",
+      "description": "Panduan pembuatan dokumen DOCX, PDF, PPTX, XLSX, dan Markdown profesional.",
+      "tags": [
+        "genoffice",
+        "lumi-office-kuliah",
+        "panduan",
+        "pembuatan",
+        "dokumen",
+        "docx",
+        "pdf",
+        "pptx",
+        "xlsx",
+        "dan",
+        "markdown",
+        "profesional.",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-office-kuliah",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/genoffice/SKILL.md",
+      "source_plugin": "lumi-office-kuliah",
+      "bytes": 5760
+    },
+    {
+      "id": "humanizer-en",
+      "pack": "creator",
+      "title": "humanizer-en",
+      "description": "|",
+      "tags": [
+        "humanizer-en",
+        "lumi-office-kuliah",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-office-kuliah",
+        "creator"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/creator/skills/humanizer-en/SKILL.md",
+      "source_plugin": "lumi-office-kuliah",
+      "bytes": 15675
+    },
+    {
+      "id": "humanizer-id",
+      "pack": "creator",
+      "title": "humanizer-id",
+      "description": "Menyunting teks bahasa Indonesia agar tidak terbaca sebagai tulisan AI atau terjemahan, dan kembali ke gaya penulis. Juga untuk mengaudit berkas yang sudah disunting model lain. Trigger: /humanizer-id, humanize, rapikan bahasa, biar tidak kaku, lebih mengalir, cek gaya, audit hasil Gemini.",
+      "tags": [
+        "humanizer-id",
+        "lumi-office-kuliah",
+        "menyunting",
+        "teks",
+        "bahasa",
+        "indonesia",
+        "agar",
+        "tidak",
+        "terbaca",
+        "sebagai",
+        "tulisan",
+        "atau",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-office-kuliah",
+        "creator"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/creator/skills/humanizer-id/SKILL.md",
+      "source_plugin": "lumi-office-kuliah",
+      "bytes": 15741
+    },
+    {
+      "id": "laporan-generator",
+      "pack": "creator",
+      "title": "laporan-generator",
+      "description": "Menulis, menyunting, dan memformat dokumen akademik berbahasa Indonesia dari bahan mentah sampai PDF dan DOCX: skripsi, tesis, tugas akhir, laporan PKL/magang/KKN, makalah, proposal, artikel jurnal. Menyunting dengan kaidah EYD V dan KBBI, menandai pola tulisan AI, memeriksa rujukan lewat OpenAlex/Crossref, lalu membangun dokumen sesuai preset kampus (UI, ITB, UGM, ITS, UNPAD, UB, UNDIP, UNAIR, IP",
+      "tags": [
+        "laporan-generator",
+        "lumi-office-kuliah",
+        "menulis",
+        "menyunting",
+        "dan",
+        "memformat",
+        "dokumen",
+        "akademik",
+        "berbahasa",
+        "indonesia",
+        "dari",
+        "bahan",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-office-kuliah",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/laporan-generator/SKILL.md",
+      "source_plugin": "lumi-office-kuliah",
+      "bytes": 4827
+    },
+    {
+      "id": "naskah-id",
+      "pack": "creator",
+      "title": "naskah-id",
+      "description": "Menulis dan menyunting karya ilmiah berbahasa Indonesia yang natural, baku (EYD V, KBBI), dan jujur: artikel jurnal SINTA, prosiding, skripsi, tesis, disertasi, proposal hibah, makalah, laporan penelitian, tinjauan pustaka, abstrak. Pakai saat diminta menulis latar belakang, merapikan bahasa bab, mengoreksi ejaan, menyunting kalimat kaku atau terasa terjemahan, atau membuang pola tulisan AI dalam ",
+      "tags": [
+        "naskah-id",
+        "lumi-office-kuliah",
+        "menulis",
+        "dan",
+        "menyunting",
+        "karya",
+        "ilmiah",
+        "berbahasa",
+        "indonesia",
+        "yang",
+        "natural",
+        "baku",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-office-kuliah",
+        "creator"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/creator/skills/naskah-id/SKILL.md",
+      "source_plugin": "lumi-office-kuliah",
+      "bytes": 11936
+    },
+    {
+      "id": "thesis-advisor",
+      "pack": "creator",
+      "title": "thesis-advisor",
+      "description": "Build a thesis outline, chapter drafts and a literature-review framework from the topic and the user's own material, without writing data or conclusions for them, delivered as a Word document",
+      "tags": [
+        "thesis-advisor",
+        "lumi-office-kuliah",
+        "build",
+        "thesis",
+        "outline",
+        "chapter",
+        "drafts",
+        "literature-review",
+        "framework",
+        "topic",
+        "user",
+        "own",
+        "creator"
+      ],
+      "aliases": [
+        "lumi-office-kuliah",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/thesis-advisor/SKILL.md",
+      "source_plugin": "lumi-office-kuliah",
+      "bytes": 4179
+    },
+    {
+      "id": "stealth-browser",
+      "pack": "dev",
+      "title": "stealth-browser",
+      "description": "Panduan penggunaan CloakBrowser / cloakbrowser-mcp untuk otomatisasi web privat & anti-deteksi bot yang sah serta aturan keamanan CAPTCHA.",
+      "tags": [
+        "stealth-browser",
+        "lumi-stealth-browser",
+        "panduan",
+        "penggunaan",
+        "cloakbrowser",
+        "cloakbrowser-mcp",
+        "untuk",
+        "otomatisasi",
+        "web",
+        "privat",
+        "anti-deteksi",
+        "bot",
+        "dev"
+      ],
+      "aliases": [
+        "lumi-stealth-browser",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/stealth-browser/SKILL.md",
+      "source_plugin": "lumi-stealth-browser",
+      "bytes": 2506
+    },
+    {
+      "id": "lumitome-high",
+      "pack": "dev",
+      "title": "lumitome-high",
+      "description": ">-",
+      "tags": [
+        "lumitome-high",
+        "lumitome",
+        "dev"
+      ],
+      "aliases": [
+        "lumitome",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/lumitome-high/SKILL.md",
+      "source_plugin": "lumitome",
+      "bytes": 1550
+    },
+    {
+      "id": "lumitome-low",
+      "pack": "dev",
+      "title": "lumitome-low",
+      "description": ">-",
+      "tags": [
+        "lumitome-low",
+        "lumitome",
+        "dev"
+      ],
+      "aliases": [
+        "lumitome",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/lumitome-low/SKILL.md",
+      "source_plugin": "lumitome",
+      "bytes": 1328
+    },
+    {
+      "id": "lumitome-medium",
+      "pack": "dev",
+      "title": "lumitome-medium",
+      "description": ">-",
+      "tags": [
+        "lumitome-medium",
+        "lumitome",
+        "dev"
+      ],
+      "aliases": [
+        "lumitome",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/lumitome-medium/SKILL.md",
+      "source_plugin": "lumitome",
+      "bytes": 1258
+    },
+    {
+      "id": "lumitome-normal",
+      "pack": "dev",
+      "title": "lumitome-normal",
+      "description": ">-",
+      "tags": [
+        "lumitome-normal",
+        "lumitome",
+        "dev"
+      ],
+      "aliases": [
+        "lumitome",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/lumitome-normal/SKILL.md",
+      "source_plugin": "lumitome",
+      "bytes": 1230
+    },
+    {
+      "id": "lumitome-status",
+      "pack": "dev",
+      "title": "lumitome-status",
+      "description": ">-",
+      "tags": [
+        "lumitome-status",
+        "lumitome",
+        "dev"
+      ],
+      "aliases": [
+        "lumitome",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/lumitome-status/SKILL.md",
+      "source_plugin": "lumitome",
+      "bytes": 839
+    },
+    {
+      "id": "lumitome-ultra",
+      "pack": "dev",
+      "title": "lumitome-ultra",
+      "description": ">-",
+      "tags": [
+        "lumitome-ultra",
+        "lumitome",
+        "dev"
+      ],
+      "aliases": [
+        "lumitome",
+        "dev"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": false,
+      "path": "packs/dev/skills/lumitome-ultra/SKILL.md",
+      "source_plugin": "lumitome",
+      "bytes": 1605
     }
   ],
   "synonyms": {
@@ -375,7 +3435,8 @@
         "product",
         "ad",
         "affiliate",
-        "iklan"
+        "iklan",
+        "video"
       ],
       "comic": [
         "komik",
@@ -409,7 +3470,8 @@
         "research",
         "social",
         "sosmed",
-        "ide"
+        "ide",
+        "analytics"
       ],
       "start": [
         "mulai",
@@ -422,6 +3484,70 @@
         "doctor",
         "verify",
         "budget"
+      ],
+      "video": [
+        "ugc",
+        "clip",
+        "ffmpeg",
+        "remotion",
+        "shotcraft",
+        "motion"
+      ],
+      "debug": [
+        "debugging",
+        "bug",
+        "reproduce",
+        "perbaikan",
+        "troubleshoot"
+      ],
+      "tdd": [
+        "test",
+        "testing",
+        "red-green",
+        "uji"
+      ],
+      "review": [
+        "critic",
+        "code-review",
+        "audit"
+      ],
+      "security": [
+        "owasp",
+        "secure",
+        "vulnerability",
+        "audit"
+      ],
+      "architecture": [
+        "refactor",
+        "module",
+        "dag",
+        "design"
+      ],
+      "blender": [
+        "3d",
+        "rigging",
+        "shader",
+        "animation",
+        "modeling",
+        "uv"
+      ],
+      "godot": [
+        "gdscript",
+        "game",
+        "shader",
+        "physics"
+      ],
+      "cad": [
+        "dxf",
+        "step",
+        "parametric",
+        "sipil"
+      ],
+      "viral": [
+        "trend",
+        "sosmed",
+        "tiktok",
+        "reels"
       ]
     },
     "id": {
@@ -436,7 +3562,8 @@
         "komik",
         "bersuara",
         "episode",
-        "manhwa"
+        "manhwa",
+        "baru"
       ],
       "kartun": [
         "kartun",
@@ -460,7 +3587,8 @@
         "riset",
         "sosmed",
         "ide",
-        "jadwal"
+        "jadwal",
+        "viral"
       ],
       "mulai": [
         "setup",
@@ -472,6 +3600,41 @@
         "periksa",
         "doctor",
         "anggaran"
+      ],
+      "video": [
+        "ugc",
+        "klip",
+        "ffmpeg",
+        "gerak"
+      ],
+      "debug": [
+        "debugging",
+        "bug",
+        "perbaiki",
+        "rigging"
+      ],
+      "blender": [
+        "3d",
+        "rigging",
+        "shader",
+        "animasi",
+        "model"
+      ],
+      "keamanan": [
+        "security",
+        "owasp",
+        "audit"
+      ],
+      "arsitektur": [
+        "architecture",
+        "refactor",
+        "modul"
+      ],
+      "sosmed": [
+        "instagram",
+        "tiktok",
+        "caption",
+        "analytics"
       ]
     }
   }

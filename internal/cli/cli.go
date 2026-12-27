@@ -10,8 +10,10 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/fahmi0812/SSRAM7A/internal/guard"
 	"github.com/fahmi0812/SSRAM7A/internal/harness"
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
+	"github.com/fahmi0812/SSRAM7A/internal/mcp"
 	"github.com/fahmi0812/SSRAM7A/internal/menu"
 	"github.com/fahmi0812/SSRAM7A/internal/paths"
 	"github.com/fahmi0812/SSRAM7A/internal/pstack"
@@ -60,6 +62,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdRoute(rest, stdout, stderr)
 	case "pstack":
 		return cmdPstack(rest, stdout, stderr)
+	case "mcp":
+		return cmdMCP(rest, stdout, stderr)
 	case "help":
 		printHelp(stdout)
 		return 0
@@ -85,7 +89,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "help":
+	case "install", "route", "pstack", "mcp", "help":
 		return s, rest
 	}
 	return "", rest
@@ -102,8 +106,9 @@ Commands:
   ship    /kirim     export / deliver / backup
   update  /update    pull, rebuild, re-sync harnesses
   install --target <muse|antigravity|claude|cursor|codex|opencode|gemini|all> --pack <creator|dev|3d|trend|full>
-  route   "<query>" [--pack <pack>] [--top <k>]
+  route   "<query>" [--pack <pack>] [--harness <name>] [--top <k>] [--json]
   pstack  <status|start|advance|verify|block>
+  mcp     <list|status|install <name|all>|verify> [--manifest <path>]
 `)
 }
 
@@ -340,6 +345,17 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
+	catRep := guard.CheckCatalog(root)
+	report["catalog"] = catRep
+	if !catRep.OK {
+		report["ok"] = false
+	}
+	if err := guard.CheckNoBinaries(root); err != nil {
+		fail("binaries", err)
+	} else {
+		report["no_binaries"] = true
+	}
+
 	roles := pstack.MultiModelRoles("cursor")
 	report["pstack_roles"] = roles
 	report["pstack_muse_phases"] = pstack.Phases
@@ -394,6 +410,7 @@ func cmdInstall(args []string, stdout, stderr io.Writer) int {
 	target := fs.String("target", "", "harness target")
 	pack := fs.String("pack", "creator", "pack")
 	dir := fs.String("dir", "", "install dir")
+	profiles := fs.String("profiles-dir", "", "antigravity profiles dir")
 	dry := fs.Bool("dry-run", false, "dry run")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -403,12 +420,13 @@ func cmdInstall(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	err := harness.Install(harness.Options{
-		Root:   paths.Root(),
-		Target: *target,
-		Pack:   *pack,
-		Dir:    *dir,
-		DryRun: *dry,
-		Stdout: stdout,
+		Root:        paths.Root(),
+		Target:      *target,
+		Pack:        *pack,
+		Dir:         *dir,
+		ProfilesDir: *profiles,
+		DryRun:      *dry,
+		Stdout:      stdout,
 	})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -417,17 +435,41 @@ func cmdInstall(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+func splitFlags(args []string) (flags []string, rest []string) {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if strings.HasPrefix(a, "-") {
+			flags = append(flags, a)
+			if !strings.Contains(a, "=") && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+				// boolean flags have no value
+				switch strings.TrimLeft(a, "-") {
+				case "json", "dry-run", "gas":
+				default:
+					i++
+					flags = append(flags, args[i])
+				}
+			}
+			continue
+		}
+		rest = append(rest, a)
+	}
+	return flags, rest
+}
+
 func cmdRoute(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("route", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	pack := fs.String("pack", "", "pack filter")
+	harnessName := fs.String("harness", "", "harness filter")
 	top := fs.Int("top", 5, "top K")
-	if err := fs.Parse(args); err != nil {
+	asJSON := fs.Bool("json", false, "JSON output")
+	flags, rest := splitFlags(args)
+	if err := fs.Parse(flags); err != nil {
 		return 2
 	}
-	query := strings.Join(fs.Args(), " ")
+	query := strings.Join(rest, " ")
 	if query == "" {
-		fmt.Fprintln(stderr, "usage: ssram route \"<query>\" [--pack <pack>] [--top <k>]")
+		fmt.Fprintln(stderr, "usage: ssram route \"<query>\" [--pack <pack>] [--harness <name>] [--top <k>] [--json]")
 		return 2
 	}
 	cat, err := router.LoadCatalog(router.DefaultCatalogPath(paths.Root()))
@@ -435,11 +477,106 @@ func cmdRoute(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	hits := cat.Route(query, *pack, *top)
+	hits := cat.RouteFiltered(query, *pack, *harnessName, *top)
+	if *asJSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(hits)
+		return 0
+	}
+	if len(hits) == 0 {
+		fmt.Fprintln(stdout, "no skills matched")
+		return 0
+	}
+	for i, h := range hits {
+		fmt.Fprintf(stdout, "%d. %s [%s] score=%.3f\n   %s\n", i+1, h.Skill.ID, h.Skill.Pack, h.Score, h.Skill.Description)
+	}
+	return 0
+}
+
+func cmdMCP(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "usage: ssram mcp <list|status|install <name|all>|verify> [--manifest <path>]")
+		return 2
+	}
+	fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	manifest := fs.String("manifest", "", "manifest path")
+	flags, rest := splitFlags(args)
+	if err := fs.Parse(flags); err != nil {
+		return 2
+	}
+	if len(rest) == 0 {
+		fmt.Fprintln(stderr, "usage: ssram mcp <list|status|install <name|all>|verify>")
+		return 2
+	}
+	data, err := paths.EnsureData()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	man := *manifest
+	if man == "" {
+		man = filepath.Join(paths.Root(), "registry", "mcp_manifest.json")
+	}
+	client := &mcp.Client{ManifestPath: man, DataDir: data}
 	enc := json.NewEncoder(stdout)
 	enc.SetIndent("", "  ")
-	_ = enc.Encode(hits)
-	return 0
+	switch rest[0] {
+	case "list":
+		list, err := client.List()
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		_ = enc.Encode(list)
+		return 0
+	case "status":
+		st, err := client.Status()
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		_ = enc.Encode(st)
+		return 0
+	case "verify":
+		st, err := client.Verify()
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		_ = enc.Encode(st)
+		for _, s := range st {
+			if !s.Installed {
+				return 1
+			}
+		}
+		return 0
+	case "install":
+		if len(rest) < 2 {
+			fmt.Fprintln(stderr, "usage: ssram mcp install <name|all>")
+			return 2
+		}
+		if rest[1] == "all" {
+			st, err := client.InstallAll()
+			if err != nil {
+				fmt.Fprintln(stderr, err)
+				return 1
+			}
+			_ = enc.Encode(st)
+			return 0
+		}
+		st, err := client.Install(rest[1])
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		_ = enc.Encode(st)
+		return 0
+	default:
+		fmt.Fprintf(stderr, "unknown mcp action %q\n", rest[0])
+		return 2
+	}
 }
 
 func cmdPstack(args []string, stdout, stderr io.Writer) int {
