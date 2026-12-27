@@ -1,0 +1,690 @@
+{
+  "schema_version": "1.1",
+  "sources_and_licenses": [
+    {
+      "title": "apimodels/muse-video-prompts",
+      "url": "https://github.com/apimodels/muse-video-prompts",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Adapted state-triad, wear progression, and cut-marker concepts only; no verbatim prompts copied."
+    },
+    {
+      "title": "museaigen/awesome-muse-prompts",
+      "url": "https://github.com/museaigen/awesome-muse-prompts",
+      "license": "MIT",
+      "license_url": "https://opensource.org/licenses/MIT",
+      "modifications": "Adapted framing percentages and wipe hard-cut anchor pattern."
+    },
+    {
+      "title": "lonely-dance-lab/muse-real-person-skill",
+      "url": "https://github.com/lonely-dance-lab/muse-real-person-skill",
+      "license": "MIT",
+      "license_url": "https://opensource.org/licenses/MIT",
+      "modifications": "Adapted single-light consistency, closed-mouth silent lock, and still-frame negative tokens."
+    },
+    {
+      "title": "Linaqruf/kanadeus",
+      "url": "https://github.com/Linaqruf/kanadeus",
+      "license": "Apache-2.0",
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "modifications": "Adapted dual-verdict review terms (likeness vs performance) and targeted single-wave revision concept."
+    },
+    {
+      "title": "haskaomni/mawari",
+      "url": "https://github.com/haskaomni/mawari",
+      "license": "MIT",
+      "license_url": "https://opensource.org/licenses/MIT",
+      "modifications": "Adapted #FFFFFF arms-clear turnaround reference note only."
+    }
+  ],
+  "state_wear_levels": [
+    "clean",
+    "dusty",
+    "windblown_sweaty",
+    "scuffed_damaged",
+    "exhausted_torn"
+  ],
+  "spatial_anchor_defaults": {
+    "wide": {
+      "head_top_pct": 22,
+      "eyes_pct": 28,
+      "subject_width_pct": 28
+    },
+    "medium": {
+      "head_top_pct": 14,
+      "eyes_pct": 24,
+      "subject_width_pct": 48
+    },
+    "close_up": {
+      "head_top_pct": 10,
+      "eyes_pct": 30,
+      "subject_width_pct": 68
+    }
+  },
+  "cut_markers": [
+    "time_skip",
+    "hard_cut_wipe",
+    "flashback",
+    "establishing_cut",
+    "pivot_turn"
+  ],
+  "negative_prompt_presets": {
+    "core_identity": "extra limbs, fused fingers, deformed hands, distorted face, mismatched eye color, wrong outfit, duplicate character, off-model anatomy, cropped head, watermark, text overlay",
+    "cel_anime_clean": "photorealistic skin pores, muddy gradients, airbrush plastic sheen, noisy background clutter, harsh bloom halo, unstable line weight, sketchy rough draft lines, jagged aliasing",
+    "motion_continuity": "teleporting pose, floating feet, broken ground shadow, reversed facing direction, missing held prop, inconsistent lighting direction, warped doorway perspective, bent weapon blade"
+  },
+  "grammars": {
+    "leave_room": {
+      "id": "leave_room",
+      "trigger_keywords_id_en": [
+        "keluar",
+        "meninggalkan",
+        "bangkit",
+        "berangkat",
+        "leave",
+        "exit",
+        "depart",
+        "step out"
+      ],
+      "required_transition_type": "travel_bridge",
+      "default_cel_preset": "limited_anime",
+      "compact_beats": [
+        {
+          "phase": "travel_or_process",
+          "step": "rise_cross_threshold",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "subject rises, crosses the interior floor, and passes the open doorway as exterior light hits the shoulders",
+          "locomotion": "rise from current posture, walk to the door, cross the threshold",
+          "foley": "cloth rustle, footsteps, latch click, outdoor air",
+          "camera": "lateral_dolly"
+        }
+      ],
+      "full_beats": [
+        {
+          "phase": "setup",
+          "step": "rise_gather",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "subject shifts weight, rises, and gathers the carried prop while facing the exit",
+          "locomotion": "weight shift then stand; hands collect the held prop",
+          "foley": "chair or floor creak, fabric settle",
+          "camera": "push_in_subtle"
+        },
+        {
+          "phase": "travel_or_process",
+          "step": "cross_floor",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "full-body walk across the interior floor toward the door with grounded foot contact",
+          "locomotion": "continuous stride from room center to the doorway",
+          "foley": "footsteps on interior floor",
+          "camera": "lateral_dolly"
+        },
+        {
+          "phase": "action",
+          "step": "door_threshold",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "hand opens the door; body crosses the threshold without a cut",
+          "locomotion": "reach, open door, step through the frame",
+          "foley": "hinge and latch, threshold footfall",
+          "camera": "front_tracking"
+        },
+        {
+          "phase": "reaction",
+          "step": "exterior_light_shift",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "subject arrives outside as key light shifts from interior practicals to exterior daylight or night air",
+          "locomotion": "one settling step beyond the threshold, posture recovers",
+          "foley": "outdoor ambience replaces room tone",
+          "camera": "pull_out_reveal"
+        }
+      ]
+    },
+    "enter_room": {
+      "id": "enter_room",
+      "trigger_keywords_id_en": [
+        "masuk",
+        "memasuki",
+        "tiba",
+        "sampai",
+        "enter",
+        "arrive",
+        "step into",
+        "reach"
+      ],
+      "required_transition_type": "travel_bridge",
+      "default_cel_preset": "limited_anime",
+      "compact_beats": [
+        {
+          "phase": "travel_or_process",
+          "step": "approach_cross_inside",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "subject approaches the entrance, opens it, and steps into the interior light change",
+          "locomotion": "walk up to the door, cross the threshold, enter the room",
+          "foley": "approach footsteps, door swing, interior room tone",
+          "camera": "front_tracking"
+        }
+      ],
+      "full_beats": [
+        {
+          "phase": "setup",
+          "step": "approach_entrance",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "wide approach toward the entrance landmark with readable ground contact",
+          "locomotion": "walk toward the door from exterior or corridor",
+          "foley": "footsteps approaching",
+          "camera": "pull_out_reveal"
+        },
+        {
+          "phase": "travel_or_process",
+          "step": "push_open",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "over-shoulder view as the door opens and interior depth appears",
+          "locomotion": "hand contacts the door and pushes it open while stepping in",
+          "foley": "door swing and hinge",
+          "camera": "front_tracking"
+        },
+        {
+          "phase": "action",
+          "step": "step_inside",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "body crosses from exterior light into interior shadow with continuous stride",
+          "locomotion": "step through the threshold into the room",
+          "foley": "threshold footfall, interior hush",
+          "camera": "lateral_dolly"
+        },
+        {
+          "phase": "reaction",
+          "step": "scan_interior",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "head and eyes scan the new room; shoulders settle after the step",
+          "locomotion": "stop inside, weight settles, gaze travels the space",
+          "foley": "soft interior room tone",
+          "camera": "push_in_subtle"
+        }
+      ]
+    },
+    "journey_travel": {
+      "id": "journey_travel",
+      "trigger_keywords_id_en": [
+        "perjalanan",
+        "menuju",
+        "lorong",
+        "jalan",
+        "berjalan",
+        "travel",
+        "journey",
+        "corridor",
+        "path",
+        "bridge"
+      ],
+      "required_transition_type": "travel_bridge",
+      "default_cel_preset": "limited_anime",
+      "compact_beats": [
+        {
+          "phase": "travel_or_process",
+          "step": "corridor_stride",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "subject walks a connecting corridor or path; background layers slide with parallax",
+          "locomotion": "continuous walk from origin threshold through corridor to destination approach",
+          "foley": "footsteps, corridor air, distant destination tone",
+          "camera": "lateral_dolly"
+        }
+      ],
+      "full_beats": [
+        {
+          "phase": "setup",
+          "step": "depart_origin",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "subject leaves the previous landmark and faces the route ahead",
+          "locomotion": "turn onto the path and take the first strides",
+          "foley": "departing footsteps",
+          "camera": "pull_out_reveal"
+        },
+        {
+          "phase": "travel_or_process",
+          "step": "mid_route_stride",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "side-tracking walk with hair and cloth trailing from forward motion",
+          "locomotion": "steady stride along the corridor or open route",
+          "foley": "rhythmic footsteps and wind",
+          "camera": "lateral_dolly"
+        },
+        {
+          "phase": "action",
+          "step": "clear_terrain",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "weight shift over uneven ground; dust or grit reacts under the boot",
+          "locomotion": "step across slope, stair, or obstacle without a jump cut",
+          "foley": "boot scrape, grit, cloth flap",
+          "camera": "subtle_handheld"
+        },
+        {
+          "phase": "reaction",
+          "step": "arrive_destination",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "destination architecture enters frame as the stride decelerates",
+          "locomotion": "slow the walk and arrive at the next threshold",
+          "foley": "footsteps ease, destination ambience",
+          "camera": "front_tracking"
+        }
+      ]
+    },
+    "battle_exchange": {
+      "id": "battle_exchange",
+      "trigger_keywords_id_en": [
+        "serang",
+        "lawan",
+        "bertarung",
+        "tebas",
+        "pukul",
+        "battle",
+        "fight",
+        "clash",
+        "strike",
+        "attack",
+        "slash"
+      ],
+      "required_transition_type": "continuous_action",
+      "default_cel_preset": "cel_classic",
+      "compact_beats": [
+        {
+          "phase": "travel_or_process",
+          "step": "approach_telegraph",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "fighters close distance with visible footwork and a readable wind-up",
+          "locomotion": "approach, plant, telegraph the strike",
+          "foley": "foot scrape, breath, cloth snap",
+          "camera": "subtle_handheld"
+        },
+        {
+          "phase": "action",
+          "step": "clash_reposition",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "weapons or bodies meet; both sides displace across the floor",
+          "locomotion": "clash impact then lateral reposition",
+          "foley": "impact hit, grit skid",
+          "camera": "slow_orbit"
+        },
+        {
+          "phase": "reaction",
+          "step": "recoil_wear",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "recoil, breath recovery, and fresh scuff wear on cloth and stance",
+          "locomotion": "slide back, regain guard in a new floor position",
+          "foley": "heavy breath, settling dust",
+          "camera": "push_in_subtle"
+        }
+      ],
+      "full_beats": [
+        {
+          "phase": "setup",
+          "step": "spatial_setup",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "wide spatial read of both bodies, floor marks, and distance before contact",
+          "locomotion": "settle into stance and measure the gap",
+          "foley": "quiet breath, distant ambience",
+          "camera": "pull_out_reveal"
+        },
+        {
+          "phase": "travel_or_process",
+          "step": "footwork_approach",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "footwork closes distance; camera tracks the approach vector",
+          "locomotion": "advance with planted steps toward the opponent",
+          "foley": "quick footsteps, cloth",
+          "camera": "front_tracking"
+        },
+        {
+          "phase": "action",
+          "step": "telegraph",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "shoulders coil and the weapon or fist loads before release",
+          "locomotion": "anticipation lean and telegraph",
+          "foley": "inhale, grip tighten",
+          "camera": "push_in_subtle"
+        },
+        {
+          "phase": "action",
+          "step": "clash_impact",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "contact frame with locked weapon geometry and a short shock through both bodies",
+          "locomotion": "strike meets guard or body at the contact point",
+          "foley": "sharp impact, brief ring",
+          "camera": "slow_orbit"
+        },
+        {
+          "phase": "travel_or_process",
+          "step": "spatial_reposition",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "both bodies slide or circle to a new floor position after contact",
+          "locomotion": "displace laterally and re-square the stance",
+          "foley": "skid, grit, cloth",
+          "camera": "lateral_dolly"
+        },
+        {
+          "phase": "reaction",
+          "step": "recoil_wear",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "recoil settle, heavier breath, and progressive scuff or sweat wear",
+          "locomotion": "recover balance in the new position",
+          "foley": "exhale, dust settle",
+          "camera": "push_in_subtle"
+        }
+      ]
+    },
+    "chase_pursuit": {
+      "id": "chase_pursuit",
+      "trigger_keywords_id_en": [
+        "kejar",
+        "lari",
+        "kabur",
+        "melarikan",
+        "chase",
+        "pursuit",
+        "sprint",
+        "escape",
+        "flee"
+      ],
+      "required_transition_type": "continuous_action",
+      "default_cel_preset": "cel_classic",
+      "compact_beats": [
+        {
+          "phase": "travel_or_process",
+          "step": "pursuit_sprint",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "forward sprint with background streaking past; feet stay in contact with the ground plane",
+          "locomotion": "accelerate into a run along the escape lane",
+          "foley": "rapid footsteps, breath, wind",
+          "camera": "front_tracking"
+        }
+      ],
+      "full_beats": [
+        {
+          "phase": "setup",
+          "step": "alarm_pivot",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "head turns first, then the body pivots onto the escape line",
+          "locomotion": "pivot and plant the first running step",
+          "foley": "sharp foot plant, breath catch",
+          "camera": "push_in_subtle"
+        },
+        {
+          "phase": "travel_or_process",
+          "step": "full_sprint",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "low tracking run; coat and hair trail opposite the motion",
+          "locomotion": "full sprint along the lane",
+          "foley": "pounding footsteps",
+          "camera": "front_tracking"
+        },
+        {
+          "phase": "action",
+          "step": "vault_turn",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "mid-stride vault over a low obstacle then a banked turn",
+          "locomotion": "jump the barrier and change direction",
+          "foley": "landing thud, scrape",
+          "camera": "subtle_handheld"
+        },
+        {
+          "phase": "reaction",
+          "step": "check_gap",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "brief deceleration, glance back, then resume or settle",
+          "locomotion": "slow, look back, recover breath",
+          "foley": "heavy breath, distant pursuit",
+          "camera": "pull_out_reveal"
+        }
+      ]
+    },
+    "craft_or_transform": {
+      "id": "craft_or_transform",
+      "trigger_keywords_id_en": [
+        "buat",
+        "merakit",
+        "ubah",
+        "berubah",
+        "racik",
+        "craft",
+        "build",
+        "transform",
+        "forge",
+        "prepare"
+      ],
+      "required_transition_type": "travel_bridge",
+      "default_cel_preset": "limited_anime",
+      "compact_beats": [
+        {
+          "phase": "travel_or_process",
+          "step": "hands_process",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "hands move the workpiece through a visible intermediate state on the bench",
+          "locomotion": "reach, seat the piece, apply the tool, lift the changed object",
+          "foley": "tool contact, bench tap",
+          "camera": "topdown_lock_off"
+        }
+      ],
+      "full_beats": [
+        {
+          "phase": "setup",
+          "step": "layout_materials",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "materials rest on the work surface; hands enter frame and take the first piece",
+          "locomotion": "sit or lean in and pick up the raw piece",
+          "foley": "object set-down",
+          "camera": "topdown_lock_off"
+        },
+        {
+          "phase": "travel_or_process",
+          "step": "shaping_pass",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "tool stays in contact while the form changes gradually",
+          "locomotion": "measured hand travel across the workpiece",
+          "foley": "scrape or stitch rhythm",
+          "camera": "push_in_subtle"
+        },
+        {
+          "phase": "action",
+          "step": "join_finish",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "final join seats; highlight lands on the completed edge",
+          "locomotion": "press, lock, and release the finished piece",
+          "foley": "click or tap of completion",
+          "camera": "push_in_subtle"
+        },
+        {
+          "phase": "reaction",
+          "step": "inspect_result",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "subject lifts the finished piece and the eyes travel its surface",
+          "locomotion": "raise the object to chest height and hold",
+          "foley": "soft cloth and room tone",
+          "camera": "pull_out_reveal"
+        }
+      ]
+    },
+    "dialogue_walk_talk": {
+      "id": "dialogue_walk_talk",
+      "trigger_keywords_id_en": [
+        "bicara",
+        "obrol",
+        "jelaskan",
+        "diskusi",
+        "cerita",
+        "talk",
+        "speak",
+        "discuss",
+        "explain",
+        "walk and talk"
+      ],
+      "required_transition_type": "travel_bridge",
+      "default_cel_preset": "limited_anime",
+      "compact_beats": [
+        {
+          "phase": "travel_or_process",
+          "step": "walk_talk_stride",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "front-tracking walk; background slides while the speaker keeps pace",
+          "locomotion": "continuous easy stride with natural shoulder sway",
+          "foley": "footsteps under the spoken line",
+          "camera": "front_tracking"
+        }
+      ],
+      "full_beats": [
+        {
+          "phase": "setup",
+          "step": "start_stride",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "speakers match eye-line then take the first walking steps",
+          "locomotion": "begin walking from a standing start",
+          "foley": "first footsteps",
+          "camera": "push_in_subtle"
+        },
+        {
+          "phase": "travel_or_process",
+          "step": "pace_match",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "matched stride; background parallax behind the shoulders",
+          "locomotion": "walk side by side or toward camera",
+          "foley": "steady footsteps",
+          "camera": "front_tracking"
+        },
+        {
+          "phase": "action",
+          "step": "gesture_on_beat",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "one clear hand gesture lands on the spoken point without stopping the walk",
+          "locomotion": "gesture while the stride continues",
+          "foley": "cloth and footfalls",
+          "camera": "subtle_handheld"
+        },
+        {
+          "phase": "reaction",
+          "step": "stride_settle",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "pace eases; nod or glance settles the thought",
+          "locomotion": "shorten the stride and settle",
+          "foley": "footsteps slow",
+          "camera": "push_in_subtle"
+        }
+      ]
+    },
+    "outfit_or_scene_wipe": {
+      "id": "outfit_or_scene_wipe",
+      "trigger_keywords_id_en": [
+        "ganti",
+        "kostum",
+        "baju",
+        "berpindah",
+        "potong",
+        "wipe",
+        "outfit",
+        "wardrobe",
+        "scene change",
+        "hard cut"
+      ],
+      "required_transition_type": "hard_cut_wipe",
+      "default_cel_preset": "limited_anime",
+      "compact_beats": [
+        {
+          "phase": "action",
+          "step": "occlusion_wipe",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "foreground body, door, or cloth occludes the frame; the next look appears on the same eye-height",
+          "locomotion": "pass through an occluder rather than popping to a new pose",
+          "foley": "cloth whoosh or door pass",
+          "camera": "lateral_dolly"
+        }
+      ],
+      "full_beats": [
+        {
+          "phase": "setup",
+          "step": "anchor_pose",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "head and shoulder height lock before the wipe begins",
+          "locomotion": "hold the current stance",
+          "foley": "room tone",
+          "camera": "static_lock_off"
+        },
+        {
+          "phase": "travel_or_process",
+          "step": "wipe_occlude",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "foreground mass crosses and fully covers the lens",
+          "locomotion": "subject or camera moves into the occluder",
+          "foley": "cloth or door pass",
+          "camera": "lateral_dolly"
+        },
+        {
+          "phase": "action",
+          "step": "reveal_new_state",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "new wardrobe or backdrop appears at the same framing anchor as the occluder clears",
+          "locomotion": "emerge from the wipe in the new state",
+          "foley": "new-space ambience",
+          "camera": "front_tracking"
+        },
+        {
+          "phase": "reaction",
+          "step": "hold_new_anchor",
+          "narration_id": "",
+          "narration_en": "",
+          "visual_action": "short settle so the new cloth folds and ground shadow read clearly",
+          "locomotion": "plant the feet and settle",
+          "foley": "fabric settle",
+          "camera": "push_in_subtle"
+        }
+      ]
+    }
+  },
+  "canned_narration_bans": [
+    "merapikan barang dan menarik napas",
+    "gather their gear and take a breath",
+    "langkah kakinya melintasi lantai",
+    "dia menempuh perjalanan panjang",
+    "setiap bagian disusun teliti",
+    "sambil terus berjalan santai"
+  ]
+}

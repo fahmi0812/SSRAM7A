@@ -1,0 +1,478 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "id": "ssram-start",
+      "pack": "creator",
+      "title": "SSRAM Start",
+      "description": "Step 0 Picture/No-Picture, menu 1-6, Improve Presets, gas approval.",
+      "path": "packs/creator/skills/ssram-start/SKILL.md",
+      "tags": [
+        "mulai",
+        "setup",
+        "picture",
+        "menu"
+      ],
+      "aliases": [
+        "start",
+        "creator"
+      ]
+    },
+    {
+      "id": "ssram-make",
+      "pack": "creator",
+      "title": "SSRAM Make",
+      "description": "Delegate ugc komik kartun remake clip sosmed to engines/studio.",
+      "path": "packs/creator/skills/ssram-make/SKILL.md",
+      "tags": [
+        "buat",
+        "ugc",
+        "komik",
+        "remake",
+        "clip",
+        "sosmed"
+      ],
+      "aliases": [
+        "make",
+        "creator"
+      ]
+    },
+    {
+      "id": "ssram-trend",
+      "pack": "creator",
+      "title": "SSRAM Trend",
+      "description": "Phase-4 TrendRadar interface: tren, bedah F01-F12, ide.",
+      "path": "packs/creator/skills/ssram-trend/SKILL.md",
+      "tags": [
+        "riset",
+        "tren",
+        "bedah",
+        "ide"
+      ],
+      "aliases": [
+        "trend",
+        "creator"
+      ]
+    },
+    {
+      "id": "ssram-check",
+      "pack": "creator",
+      "title": "SSRAM Check",
+      "description": "Go doctor, Muse byte budgets, pstack gate, studio verify.",
+      "path": "packs/creator/skills/ssram-check/SKILL.md",
+      "tags": [
+        "cek",
+        "doctor",
+        "budget"
+      ],
+      "aliases": [
+        "check",
+        "creator"
+      ]
+    },
+    {
+      "id": "ssram-ship",
+      "pack": "creator",
+      "title": "SSRAM Ship",
+      "description": "Export, deliver, and backup wrapper.",
+      "path": "packs/creator/skills/ssram-ship/SKILL.md",
+      "tags": [
+        "kirim",
+        "export",
+        "backup"
+      ],
+      "aliases": [
+        "ship",
+        "creator"
+      ]
+    },
+    {
+      "id": "ssram-update",
+      "pack": "creator",
+      "title": "SSRAM Update",
+      "description": "Pull, rebuild ssram, re-sync harnesses.",
+      "path": "packs/creator/skills/ssram-update/SKILL.md",
+      "tags": [
+        "update",
+        "perbarui"
+      ],
+      "aliases": [
+        "update",
+        "creator"
+      ]
+    },
+    {
+      "id": "ugc-review",
+      "pack": "creator",
+      "title": "UGC Review Demo",
+      "description": "Mode 1A review and product demo shorts.",
+      "path": "packs/creator/skills/ugc-review/SKILL.md",
+      "tags": [
+        "ugc",
+        "review",
+        "demo",
+        "1A"
+      ],
+      "aliases": [
+        "make",
+        "creator"
+      ]
+    },
+    {
+      "id": "komik-pilot",
+      "pack": "creator",
+      "title": "Komik Pilot",
+      "description": "Mode 2A voiced comic pilot 8-12 shots.",
+      "path": "packs/creator/skills/komik-pilot/SKILL.md",
+      "tags": [
+        "komik",
+        "pilot",
+        "episode",
+        "2A"
+      ],
+      "aliases": [
+        "make",
+        "creator"
+      ]
+    },
+    {
+      "id": "remake-formula",
+      "pack": "creator",
+      "title": "Remake Formula",
+      "description": "Mode 4A bedah formula then remake.",
+      "path": "packs/creator/skills/remake-formula/SKILL.md",
+      "tags": [
+        "remake",
+        "viral",
+        "formula",
+        "4A"
+      ],
+      "aliases": [
+        "make",
+        "creator"
+      ]
+    },
+    {
+      "id": "clip-hook",
+      "pack": "creator",
+      "title": "Clipper Hook",
+      "description": "Mode 5A find 3-5 hook moments 9:16.",
+      "path": "packs/creator/skills/clip-hook/SKILL.md",
+      "tags": [
+        "clip",
+        "potong",
+        "hook",
+        "5A"
+      ],
+      "aliases": [
+        "make",
+        "creator"
+      ]
+    },
+    {
+      "id": "tdd-discipline",
+      "pack": "dev",
+      "title": "TDD Discipline",
+      "description": "Red-green-refactor with verification evidence.",
+      "path": "packs/dev/skills/tdd-discipline/SKILL.md",
+      "tags": [
+        "test",
+        "tdd",
+        "uji"
+      ],
+      "aliases": [
+        "check",
+        "dev"
+      ]
+    },
+    {
+      "id": "systematic-debugging",
+      "pack": "dev",
+      "title": "Systematic Debugging",
+      "description": "Reproduce before edit, FactGate proof.",
+      "path": "packs/dev/skills/systematic-debugging/SKILL.md",
+      "tags": [
+        "debug",
+        "bug",
+        "perbaikan"
+      ],
+      "aliases": [
+        "check",
+        "dev"
+      ]
+    },
+    {
+      "id": "codebase-architecture",
+      "pack": "dev",
+      "title": "Codebase Architecture",
+      "description": "Deepen modules and keep DAG boundaries.",
+      "path": "packs/dev/skills/codebase-architecture/SKILL.md",
+      "tags": [
+        "architecture",
+        "refactor"
+      ],
+      "aliases": [
+        "check",
+        "dev"
+      ]
+    },
+    {
+      "id": "code-review-rigor",
+      "pack": "dev",
+      "title": "Code Review Rigor",
+      "description": "Independent critic of diffs and tests.",
+      "path": "packs/dev/skills/code-review-rigor/SKILL.md",
+      "tags": [
+        "review",
+        "critic"
+      ],
+      "aliases": [
+        "check",
+        "dev"
+      ]
+    },
+    {
+      "id": "kartun-stickman",
+      "pack": "3d",
+      "title": "Kartun Stickman",
+      "description": "Phase 5 scaffold for FK-rig stickman explainer 3A.",
+      "path": "packs/3d/skills/kartun-stickman/SKILL.md",
+      "tags": [
+        "kartun",
+        "stickman",
+        "3A",
+        "2d"
+      ],
+      "aliases": [
+        "make",
+        "3d"
+      ]
+    },
+    {
+      "id": "kartun-storytime",
+      "pack": "3d",
+      "title": "Kartun Storytime",
+      "description": "Phase 5 scaffold for 2D storytime sketches 3B.",
+      "path": "packs/3d/skills/kartun-storytime/SKILL.md",
+      "tags": [
+        "kartun",
+        "storytime",
+        "sketsa",
+        "3B"
+      ],
+      "aliases": [
+        "make",
+        "3d"
+      ]
+    },
+    {
+      "id": "motion-infographic",
+      "pack": "3d",
+      "title": "Motion Infographic",
+      "description": "Phase 5 scaffold for motion infographic 3C.",
+      "path": "packs/3d/skills/motion-infographic/SKILL.md",
+      "tags": [
+        "infographic",
+        "motion",
+        "3C"
+      ],
+      "aliases": [
+        "make",
+        "3d"
+      ]
+    },
+    {
+      "id": "showcase-25d",
+      "pack": "3d",
+      "title": "Showcase 2.5D",
+      "description": "Phase 5 scaffold for 2.5D showcase addon 3D.",
+      "path": "packs/3d/skills/showcase-25d/SKILL.md",
+      "tags": [
+        "2.5d",
+        "showcase",
+        "blender",
+        "3D"
+      ],
+      "aliases": [
+        "make",
+        "3d"
+      ]
+    },
+    {
+      "id": "trend-today",
+      "pack": "trend",
+      "title": "Trend Today",
+      "description": "Mode 6A pull today trends.",
+      "path": "packs/trend/skills/trend-today/SKILL.md",
+      "tags": [
+        "tren",
+        "hari",
+        "ini",
+        "6A"
+      ],
+      "aliases": [
+        "trend",
+        "trend"
+      ]
+    },
+    {
+      "id": "trend-bedah",
+      "pack": "trend",
+      "title": "Trend Bedah",
+      "description": "Mode 6B dissect viral formulas F01-F12.",
+      "path": "packs/trend/skills/trend-bedah/SKILL.md",
+      "tags": [
+        "bedah",
+        "viral",
+        "F01",
+        "F12",
+        "6B"
+      ],
+      "aliases": [
+        "trend",
+        "trend"
+      ]
+    },
+    {
+      "id": "trend-ide",
+      "pack": "trend",
+      "title": "Trend Ide",
+      "description": "Mode 6C ideas and content calendar into menu 1-5.",
+      "path": "packs/trend/skills/trend-ide/SKILL.md",
+      "tags": [
+        "ide",
+        "jadwal",
+        "konten",
+        "6C"
+      ],
+      "aliases": [
+        "trend",
+        "trend"
+      ]
+    },
+    {
+      "id": "sosmed-draft",
+      "pack": "trend",
+      "title": "Sosmed Draft",
+      "description": "Draft-only social distribution, no auto-post.",
+      "path": "packs/trend/skills/sosmed-draft/SKILL.md",
+      "tags": [
+        "sosmed",
+        "caption",
+        "distro"
+      ],
+      "aliases": [
+        "make",
+        "trend"
+      ]
+    }
+  ],
+  "synonyms": {
+    "en": {
+      "ugc": [
+        "review",
+        "demo",
+        "product",
+        "ad",
+        "affiliate",
+        "iklan"
+      ],
+      "comic": [
+        "komik",
+        "manhwa",
+        "manga",
+        "webtoon",
+        "episode"
+      ],
+      "cartoon": [
+        "kartun",
+        "stickman",
+        "2d",
+        "2.5d",
+        "explainer"
+      ],
+      "remake": [
+        "viral",
+        "recreate",
+        "formula",
+        "bedah"
+      ],
+      "clip": [
+        "clipper",
+        "cut",
+        "podcast",
+        "highlight",
+        "potong"
+      ],
+      "trend": [
+        "riset",
+        "research",
+        "social",
+        "sosmed",
+        "ide"
+      ],
+      "start": [
+        "mulai",
+        "setup",
+        "onboard",
+        "menu"
+      ],
+      "check": [
+        "cek",
+        "doctor",
+        "verify",
+        "budget"
+      ]
+    },
+    "id": {
+      "ugc": [
+        "ulasan",
+        "produk",
+        "iklan",
+        "afiliasi",
+        "review"
+      ],
+      "komik": [
+        "komik",
+        "bersuara",
+        "episode",
+        "manhwa"
+      ],
+      "kartun": [
+        "kartun",
+        "stickman",
+        "sketsa",
+        "infografis"
+      ],
+      "remake": [
+        "buat ulang",
+        "viral",
+        "rumus",
+        "bedah"
+      ],
+      "klip": [
+        "potong",
+        "clipper",
+        "podcast",
+        "highlight"
+      ],
+      "tren": [
+        "riset",
+        "sosmed",
+        "ide",
+        "jadwal"
+      ],
+      "mulai": [
+        "setup",
+        "menu",
+        "gambar",
+        "teks"
+      ],
+      "cek": [
+        "periksa",
+        "doctor",
+        "anggaran"
+      ]
+    }
+  }
+}

@@ -1,0 +1,137 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/fahmi0812/SSRAM7A/internal/menu"
+)
+
+func testEnv(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("SSRAM_DATA_DIR", dir)
+	t.Setenv("SSRAM_ROOT", findRoot(t))
+	return dir
+}
+
+func findRoot(t *testing.T) string {
+	t.Helper()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := wd
+	for i := 0; i < 6; i++ {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			if _, err := os.Stat(filepath.Join(dir, "engines", "studio")); err == nil {
+				return dir
+			}
+		}
+		dir = filepath.Dir(dir)
+	}
+	t.Fatal("repo root not found")
+	return ""
+}
+
+func run(t *testing.T, args ...string) (int, string, string) {
+	t.Helper()
+	var out, errb bytes.Buffer
+	code := Run(args, &out, &errb)
+	return code, out.String(), errb.String()
+}
+
+func TestUnifiedCommandsAndAliases(t *testing.T) {
+	testEnv(t)
+	cases := [][]string{
+		{"start", "--setup", "text", "--menu", "1A", "--json"},
+		{"/mulai", "--setup", "2", "--menu", "2A", "--json"},
+		{"mulai", "--setup", "text", "--json"},
+		{"make", "kartun", "stickman explainer"},
+		{"/buat", "kartun"},
+		{"trend", "tren"},
+		{"/riset", "bedah"},
+		{"check"},
+		{"/cek"},
+		{"update"},
+	}
+	t.Setenv("SSRAM_UPDATE_SKIP_GIT", "1")
+	for _, args := range cases {
+		code, out, errb := run(t, args...)
+		if args[0] == "update" {
+			// rebuild may succeed; skip git
+			if code != 0 {
+				t.Fatalf("%v failed: %s %s", args, out, errb)
+			}
+			continue
+		}
+		if code != 0 {
+			t.Fatalf("%v exit %d\nstdout=%s\nstderr=%s", args, code, out, errb)
+		}
+	}
+}
+
+func TestNaturalLanguageFallback(t *testing.T) {
+	testEnv(t)
+	code, out, errb := run(t, "buat video ugc review kopi susu")
+	if code != 0 {
+		t.Fatalf("nl route failed: %s %s", out, errb)
+	}
+	code, out, errb = run(t, "riset tren hari ini")
+	if code != 0 {
+		t.Fatalf("nl trend failed: %s %s", out, errb)
+	}
+	if !strings.Contains(out, "TrendRadar") && !strings.Contains(out, "READY") {
+		t.Fatalf("expected trend payload, got %s", out)
+	}
+}
+
+func TestStep0PictureAndTextAndMenuCodes(t *testing.T) {
+	dir := testEnv(t)
+	code, out, errb := run(t, "start", "--setup", "picture", "--menu", "1A", "--json")
+	if code != 0 {
+		t.Fatalf("picture start: %s %s", out, errb)
+	}
+	preview := filepath.Join(dir, "cache", "previews")
+	if _, err := os.Stat(filepath.Join(preview, "step0-picture.svg")); err != nil {
+		t.Fatal("picture preview missing")
+	}
+	if _, err := os.Stat(filepath.Join(preview, "1A.svg")); err != nil {
+		t.Fatal("1A preview missing")
+	}
+	code, out, errb = run(t, "start", "--setup", "text", "--json")
+	if code != 0 {
+		t.Fatalf("text start: %s %s", out, errb)
+	}
+	for _, c := range menu.AllCodes() {
+		code, out, errb = run(t, "start", "--setup", "text", "--menu", c, "--kontrol", "Manual", "--intensitas", "Cinematic", "--transisi", "Dissolve", "--pacing", "Cepat", "--audio", "Polos", "--gas", "--json")
+		if code != 0 {
+			t.Fatalf("menu %s: %s %s", c, out, errb)
+		}
+		var payload map[string]any
+		if err := json.Unmarshal([]byte(out), &payload); err != nil {
+			t.Fatal(err)
+		}
+		if payload["menu"] != c {
+			t.Fatalf("menu want %s got %v", c, payload["menu"])
+		}
+		if payload["approved"] != true {
+			t.Fatalf("gas approval missing for %s", c)
+		}
+	}
+}
+
+func TestMakeKartunScaffold(t *testing.T) {
+	testEnv(t)
+	code, out, errb := run(t, "make", "kartun", "stickman")
+	if code != 0 {
+		t.Fatalf("kartun: %s %s", out, errb)
+	}
+	if !strings.Contains(out, "SCAFFOLD") || !strings.Contains(out, "Phase 5") && !strings.Contains(out, `"phase":5`) {
+		t.Fatalf("expected phase 5 scaffold, got %s", out)
+	}
+}
