@@ -1,0 +1,234 @@
+package ledger
+
+import (
+	"database/sql"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+// Store is the SQLite WAL + FTS5 persistence layer.
+type Store struct {
+	db   *sql.DB
+	path string
+}
+
+// Prefs are the persisted setup and improve-preset choices.
+type Prefs struct {
+	SetupMode          string
+	ImproveMode        string
+	CinematicIntensity string
+	TransitionStyle    string
+	PacingStyle        string
+	AudioMode          string
+}
+
+func DefaultPrefs() Prefs {
+	return Prefs{
+		SetupMode:          "text",
+		ImproveMode:        "auto",
+		CinematicIntensity: "brutal",
+		TransitionStyle:    "panel_halus",
+		PacingStyle:        "adem",
+		AudioMode:          "3layer",
+	}
+}
+
+// Open opens or creates the ledger database.
+func Open(path string) (*Store, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)")
+	if err != nil {
+		return nil, err
+	}
+	s := &Store{db: db, path: path}
+	if err := s.migrate(); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
+func (s *Store) Close() error {
+	if s == nil || s.db == nil {
+		return nil
+	}
+	return s.db.Close()
+}
+
+func (s *Store) migrate() error {
+	stmts := []string{
+		`PRAGMA journal_mode=WAL;`,
+		`CREATE TABLE IF NOT EXISTS prefs (
+			key TEXT PRIMARY KEY,
+			value TEXT NOT NULL
+		);`,
+		`CREATE TABLE IF NOT EXISTS runs (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			created_at TEXT NOT NULL,
+			command TEXT NOT NULL,
+			menu_code TEXT,
+			payload TEXT
+		);`,
+		`CREATE TABLE IF NOT EXISTS pstack_checkpoints (
+			run_id TEXT PRIMARY KEY,
+			harness TEXT NOT NULL,
+			phase TEXT NOT NULL,
+			status TEXT NOT NULL,
+			evidence TEXT,
+			updated_at TEXT NOT NULL
+		);`,
+		`CREATE VIRTUAL TABLE IF NOT EXISTS skill_fts USING fts5(
+			skill_id,
+			pack,
+			title,
+			body,
+			tokenize = 'porter'
+		);`,
+	}
+	for _, q := range stmts {
+		if _, err := s.db.Exec(q); err != nil {
+			return fmt.Errorf("migrate: %w", err)
+		}
+	}
+	return nil
+}
+
+func (s *Store) SetPref(key, value string) error {
+	_, err := s.db.Exec(`INSERT INTO prefs(key, value) VALUES(?, ?)
+		ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
+	return err
+}
+
+func (s *Store) GetPref(key string) (string, error) {
+	var v string
+	err := s.db.QueryRow(`SELECT value FROM prefs WHERE key=?`, key).Scan(&v)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return v, err
+}
+
+func (s *Store) SavePrefs(p Prefs) error {
+	pairs := map[string]string{
+		"setup_mode":          p.SetupMode,
+		"improve_mode":        p.ImproveMode,
+		"cinematic_intensity": p.CinematicIntensity,
+		"transition_style":    p.TransitionStyle,
+		"pacing_style":        p.PacingStyle,
+		"audio_mode":          p.AudioMode,
+	}
+	for k, v := range pairs {
+		if err := s.SetPref(k, v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Store) LoadPrefs() (Prefs, error) {
+	p := DefaultPrefs()
+	rows, err := s.db.Query(`SELECT key, value FROM prefs`)
+	if err != nil {
+		return p, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			return p, err
+		}
+		switch k {
+		case "setup_mode":
+			p.SetupMode = v
+		case "improve_mode":
+			p.ImproveMode = v
+		case "cinematic_intensity":
+			p.CinematicIntensity = v
+		case "transition_style":
+			p.TransitionStyle = v
+		case "pacing_style":
+			p.PacingStyle = v
+		case "audio_mode":
+			p.AudioMode = v
+		}
+	}
+	return p, rows.Err()
+}
+
+func (s *Store) RecordRun(command, menu, payload string) error {
+	_, err := s.db.Exec(`INSERT INTO runs(created_at, command, menu_code, payload) VALUES(?,?,?,?)`,
+		time.Now().UTC().Format(time.RFC3339), command, menu, payload)
+	return err
+}
+
+// Checkpoint is a Persistence Ultrathink row.
+type Checkpoint struct {
+	RunID     string
+	Harness   string
+	Phase     string
+	Status    string
+	Evidence  string
+	UpdatedAt string
+}
+
+func (s *Store) SaveCheckpoint(c Checkpoint) error {
+	if c.UpdatedAt == "" {
+		c.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	_, err := s.db.Exec(`INSERT INTO pstack_checkpoints(run_id, harness, phase, status, evidence, updated_at)
+		VALUES(?,?,?,?,?,?)
+		ON CONFLICT(run_id) DO UPDATE SET
+			harness=excluded.harness,
+			phase=excluded.phase,
+			status=excluded.status,
+			evidence=excluded.evidence,
+			updated_at=excluded.updated_at`,
+		c.RunID, c.Harness, c.Phase, c.Status, c.Evidence, c.UpdatedAt)
+	return err
+}
+
+func (s *Store) LoadCheckpoint(runID string) (Checkpoint, error) {
+	var c Checkpoint
+	err := s.db.QueryRow(`SELECT run_id, harness, phase, status, evidence, updated_at
+		FROM pstack_checkpoints WHERE run_id=?`, runID).
+		Scan(&c.RunID, &c.Harness, &c.Phase, &c.Status, &c.Evidence, &c.UpdatedAt)
+	return c, err
+}
+
+func (s *Store) IndexSkill(id, pack, title, body string) error {
+	_, _ = s.db.Exec(`DELETE FROM skill_fts WHERE skill_id=?`, id)
+	_, err := s.db.Exec(`INSERT INTO skill_fts(skill_id, pack, title, body) VALUES(?,?,?,?)`, id, pack, title, body)
+	return err
+}
+
+func (s *Store) SearchSkills(query string, limit int) ([]string, error) {
+	if limit <= 0 {
+		limit = 5
+	}
+	rows, err := s.db.Query(`SELECT skill_id FROM skill_fts WHERE skill_fts MATCH ? LIMIT ?`, query, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) JournalMode() (string, error) {
+	var mode string
+	err := s.db.QueryRow(`PRAGMA journal_mode;`).Scan(&mode)
+	return mode, err
+}

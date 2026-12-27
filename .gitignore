@@ -1,0 +1,39 @@
+# Go build artifacts — never commit binaries
+/ssram
+/ssram.exe
+/cmd/ssram
+/cmd/ssram.exe
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Runtime data
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+tmp/
+.ssram/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.secret
+
+# OS/Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

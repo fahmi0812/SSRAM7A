@@ -1,0 +1,234 @@
+package menu
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Step0Choice is the binary picture/text setup.
+type Step0Choice struct {
+	ID    string
+	Label string
+}
+
+var Step0 = []Step0Choice{
+	{ID: "picture", Label: "1. Setup with Picture"},
+	{ID: "text", Label: "2. Setup no Picture"},
+}
+
+// SubMode is a second-level menu entry.
+type SubMode struct {
+	Code  string
+	Title string
+}
+
+// TopMode is a first-level menu entry.
+type TopMode struct {
+	Number int
+	Title  string
+	Subs   []SubMode
+}
+
+// Catalog is the 2-level numbered menu.
+var Catalog = []TopMode{
+	{1, "UGC & Iklan Produk", []SubMode{
+		{"1A", "Review/Demo"},
+		{"1B", "Problem-Solusi"},
+		{"1C", "Storytelling/Founder"},
+		{"1D", "Battle A vs B"},
+		{"1E", "Wild/Eksperimental"},
+	}},
+	{2, "Komik Bergerak & Bersuara", []SubMode{
+		{"2A", "Pilot Episode Baru 8-12 shot"},
+		{"2B", "Lanjut Episode"},
+		{"2C", "Action/Battle"},
+		{"2D", "Slice-of-Life/Komedi/Emosional"},
+		{"2E", "Trailer/Teaser"},
+	}},
+	{3, "Kartun 2D / 2.5D Studio", []SubMode{
+		{"3A", "Stickman Explainer FK-rig"},
+		{"3B", "Storytime/Sketsa 2D"},
+		{"3C", "Motion Infographic"},
+		{"3D", "2.5D Showcase addon"},
+	}},
+	{4, "Remake Video Viral", []SubMode{
+		{"4A", "Bedah Formula -> Remake"},
+		{"4B", "Ganti Karakter/Niche"},
+		{"4C", "Upgrade Sinematik"},
+		{"4D", "Dari Top Tren"},
+	}},
+	{5, "Clipper & Potong Video Panjang", []SubMode{
+		{"5A", "Auto-Cari 3-5 Momen Hook 9:16"},
+		{"5B", "Potong + Upgrade Audio 3-Layer & Subtitle"},
+		{"5C", "Highlight/Montage"},
+	}},
+	{6, "Riset Tren & Sosmed", []SubMode{
+		{"6A", "Tarik Tren Hari Ini"},
+		{"6B", "Bedah Video Viral F01-F12"},
+		{"6C", "Ide & Jadwal Konten -> Menu 1-5"},
+	}},
+}
+
+// ImprovePreset is one granular per-run control.
+type ImprovePreset struct {
+	Key     string
+	Label   string
+	Default string
+	Options []string
+}
+
+var ImprovePresets = []ImprovePreset{
+	{Key: "improve_mode", Label: "Kontrol", Default: "Auto", Options: []string{"Auto", "Manual"}},
+	{Key: "cinematic_intensity", Label: "Intensitas", Default: "Brutal", Options: []string{"Brutal", "Cinematic", "Subtle"}},
+	{Key: "transition_style", Label: "Transisi", Default: "Panel Halus", Options: []string{"Panel Halus", "Dissolve", "Impact Cepat"}},
+	{Key: "pacing_style", Label: "Pacing", Default: "Adem & Kebaca (2.0-3.5s)", Options: []string{"Adem & Kebaca (2.0-3.5s)", "Seimbang", "Cepat"}},
+	{Key: "audio_mode", Label: "Audio", Default: "3-Layer Lengkap", Options: []string{"3-Layer Lengkap", "Voice + Ambience", "Polos"}},
+}
+
+// AllCodes returns every 2-level menu code.
+func AllCodes() []string {
+	var out []string
+	for _, top := range Catalog {
+		for _, sub := range top.Subs {
+			out = append(out, sub.Code)
+		}
+	}
+	return out
+}
+
+// Lookup finds a sub-mode by code (case-insensitive).
+func Lookup(code string) (TopMode, SubMode, bool) {
+	want := strings.ToUpper(strings.TrimSpace(code))
+	for _, top := range Catalog {
+		for _, sub := range top.Subs {
+			if sub.Code == want {
+				return top, sub, true
+			}
+		}
+	}
+	return TopMode{}, SubMode{}, false
+}
+
+// ParseStep0 maps user input to picture|text.
+func ParseStep0(raw string) (string, error) {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	switch s {
+	case "1", "picture", "gambar", "with picture", "setup with picture", "ya", "yes":
+		return "picture", nil
+	case "2", "text", "teks", "no picture", "setup no picture", "tidak", "no", "":
+		return "text", nil
+	default:
+		return "", fmt.Errorf("unknown Step 0 choice %q (use 1/picture or 2/text)", raw)
+	}
+}
+
+// NormalizeImprove maps a preset value to a canonical ledger token.
+func NormalizeImprove(key, raw string) string {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	switch key {
+	case "improve_mode":
+		if strings.Contains(s, "manual") {
+			return "manual"
+		}
+		return "auto"
+	case "cinematic_intensity":
+		if strings.Contains(s, "cine") {
+			return "cinematic"
+		}
+		if strings.Contains(s, "sub") {
+			return "subtle"
+		}
+		return "brutal"
+	case "transition_style":
+		if strings.Contains(s, "diss") {
+			return "dissolve"
+		}
+		if strings.Contains(s, "impact") || strings.Contains(s, "cepat") {
+			return "impact"
+		}
+		return "panel_halus"
+	case "pacing_style":
+		if strings.Contains(s, "seimbang") || strings.Contains(s, "balance") {
+			return "seimbang"
+		}
+		if strings.Contains(s, "cepat") || strings.Contains(s, "fast") {
+			return "cepat"
+		}
+		return "adem"
+	case "audio_mode":
+		if strings.Contains(s, "polos") || strings.Contains(s, "plain") {
+			return "polos"
+		}
+		if strings.Contains(s, "voice") || strings.Contains(s, "ambience") {
+			return "voice_ambience"
+		}
+		return "3layer"
+	}
+	return s
+}
+
+// MakeModeFor maps a menu code onto a make/trend verb.
+func MakeModeFor(code string) string {
+	if code == "" {
+		return ""
+	}
+	switch code[0] {
+	case '1':
+		return "ugc"
+	case '2':
+		return "komik"
+	case '3':
+		return "kartun"
+	case '4':
+		return "remake"
+	case '5':
+		return "clip"
+	case '6':
+		return "sosmed"
+	}
+	return ""
+}
+
+// RenderText prints the Step 0 prompt and 2-level menu.
+func RenderText(setup string, previewDir string) string {
+	var b strings.Builder
+	b.WriteString("SSRAM7A — Step 0\n")
+	for _, c := range Step0 {
+		b.WriteString("  " + c.Label + "\n")
+		if setup == "picture" && previewDir != "" {
+			b.WriteString("    preview: " + previewDir + "/step0-" + c.ID + ".svg\n")
+		}
+	}
+	b.WriteString("\nMenu 1-6\n")
+	for _, top := range Catalog {
+		b.WriteString(fmt.Sprintf("%d. %s\n", top.Number, top.Title))
+		if setup == "picture" && previewDir != "" {
+			b.WriteString(fmt.Sprintf("   preview: %s/menu-%d.svg\n", previewDir, top.Number))
+		}
+		for _, sub := range top.Subs {
+			b.WriteString(fmt.Sprintf("   %s  %s\n", sub.Code, sub.Title))
+			if setup == "picture" && previewDir != "" {
+				b.WriteString(fmt.Sprintf("      preview: %s/%s.svg\n", previewDir, sub.Code))
+			}
+		}
+	}
+	b.WriteString("\nImprove Presets (defaults)\n")
+	for _, p := range ImprovePresets {
+		b.WriteString(fmt.Sprintf("  %s: %s  [%s]\n", p.Label, p.Default, strings.Join(p.Options, " / ")))
+	}
+	b.WriteString("\nPre-render check: review script + shotlist, then ketik gas.\n")
+	return b.String()
+}
+
+// PreRenderSummary is the always-on script + shotlist gate.
+func PreRenderSummary(code, prompt string) string {
+	top, sub, ok := Lookup(code)
+	if !ok {
+		return "Pre-render: pilih kode menu 1A-6C dulu.\nKetik gas untuk lanjut setelah ringkasan tampil."
+	}
+	if prompt == "" {
+		prompt = "(prompt belum diisi — pakai default mode)"
+	}
+	return fmt.Sprintf("Pre-render check\nMode: %s %s / %s\nPrompt: %s\nShotlist/angle: hook 0-3s, bukti, payoff; 9:16; improve defaults aktif.\nKetik gas untuk 1-step approval.\n",
+		sub.Code, top.Title, sub.Title, prompt)
+}

@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "sources_and_licenses": [
+    {
+      "title": "lonely-dance-lab/muse-real-person-skill",
+      "url": "https://github.com/lonely-dance-lab/muse-real-person-skill",
+      "license": "MIT",
+      "modifications": "Adapted the ten anti-CG realism rules into selectable prompt profiles; no verbatim prompt copied."
+    },
+    {
+      "title": "Linaqruf/kanadeus",
+      "url": "https://github.com/Linaqruf/kanadeus",
+      "license": "Apache-2.0",
+      "modifications": "Adapted anticipation-action-settle, line of action, and occlusion-join acting checks."
+    }
+  ],
+  "profiles": {
+    "live_action_real": {
+      "label": "Live-action real-person",
+      "skin": "mostly matte skin with visible pores, slight oil on the nose tip, small moles kept in place, real shadow under brows and chin",
+      "lens": "ordinary camera or phone capture: slight handheld drift, focus breathing, motion blur along the move, mild shadow noise",
+      "light": "one motivated key light with a readable catchlight that shifts across the iris and hides on a blink",
+      "eyes": "eyes lead the head; lids follow half a beat later; at most two slow blinks unless the beat needs more",
+      "hair": "loose strands stay where they fall and settle after motion; never brushed aside as a pose",
+      "secondary": "fine hair moves first, heavier cloth follows; wind direction stays unified across hair, hem, curtain, and dust",
+      "mouth": "mouth closed or lips slightly parted when silent; no idle lip-sync",
+      "scene": "everyday clutter plus one or two fixed background anchors so perspective stays stable while the subject moves",
+      "acting": "anticipation, then the action, then a settle; line of action stays readable; occlusion joins hide cuts",
+      "negatives": "plastic skin, beauty-filter wax, frequent mechanical blinking, looping mouth, freeze-frame ending, extra fingers, face swap"
+    },
+    "cinematic_film": {
+      "label": "Cinematic film",
+      "skin": "film-latitude skin with pore texture, natural specular breakup, and contact shadow under the jaw",
+      "lens": "24fps cinema cadence, motivated camera move, shallow but stable depth, grain without digital smear",
+      "light": "single motivated key plus controlled rim; catchlights stay consistent with the key direction",
+      "eyes": "gaze arc is timed to the beat: notice, settle, then recover; blinks are sparse and physical",
+      "hair": "hair mass follows inertia and settles after the body stops",
+      "secondary": "wardrobe, dust, and practicals share one wind or impact direction",
+      "mouth": "silent beats keep the mouth closed; spoken beats match only the written line",
+      "scene": "lived-in set dressing and fixed architectural anchors across the take",
+      "acting": "weight shift before travel, readable silhouette on action, follow-through after impact",
+      "negatives": "teleport, frozen idle stand, plastic skin, morphing wardrobe, jump-cut geography, on-screen text"
+    },
+    "anime_sakuga": {
+      "label": "Anime sakuga",
+      "skin": "clean cel planes, stable line weight, no photoreal pore noise",
+      "lens": "held drawings with smear frames only on peak action; camera tracks the line of action",
+      "light": "one key direction with a hard cel shadow and a simple rim",
+      "eyes": "eyes snap first, head follows; blinks are drawn, not fluttered",
+      "hair": "hair clumps follow through after the head stop",
+      "secondary": "cloth and debris share the action vector",
+      "mouth": "closed mouth on silent holds",
+      "scene": "background layers shift with travel; identity sheet stays locked",
+      "acting": "anticipation squash, peak smear, recoil, then settle drawing",
+      "negatives": "off-model face, extra limbs, muddy gradients, static standing loop, teleport pose"
+    }
+  }
+}

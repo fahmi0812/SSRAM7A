@@ -1,0 +1,215 @@
+package harness
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/fahmi0812/SSRAM7A/internal/pstack"
+	"github.com/fahmi0812/SSRAM7A/internal/router"
+)
+
+// Options control install.
+type Options struct {
+	Root   string
+	Target string
+	Pack   string
+	Dir    string
+	DryRun bool
+	Stdout io.Writer
+}
+
+func defaultDir(target string) string {
+	home, _ := os.UserHomeDir()
+	switch target {
+	case "muse":
+		return filepath.Join(home, ".ssram", "harness", "muse")
+	case "antigravity":
+		return filepath.Join(home, ".gemini", "config", "plugins", "ssram7a")
+	case "claude":
+		return filepath.Join(home, ".claude", "ssram7a")
+	case "cursor":
+		return filepath.Join(home, ".cursor", "ssram7a")
+	case "codex":
+		return filepath.Join(home, ".codex", "ssram7a")
+	case "opencode":
+		return filepath.Join(home, ".opencode", "ssram7a")
+	case "gemini":
+		return filepath.Join(home, ".gemini", "ssram7a")
+	}
+	return filepath.Join(home, ".ssram", "harness", target)
+}
+
+func writeFile(path, body string, dry bool) error {
+	if dry {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(body), 0o644)
+}
+
+func copyTree(src, dst string, dry bool) error {
+	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		if info.IsDir() {
+			if dry {
+				return nil
+			}
+			return os.MkdirAll(target, 0o755)
+		}
+		if dry {
+			return nil
+		}
+		in, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
+		return os.WriteFile(target, in, info.Mode())
+	})
+}
+
+// Install compiles and writes a harness pack.
+func Install(opt Options) error {
+	if !ValidTarget(opt.Target) {
+		return fmt.Errorf("unknown target %q", opt.Target)
+	}
+	if !ValidPack(opt.Pack) {
+		return fmt.Errorf("unknown pack %q", opt.Pack)
+	}
+	if opt.Target == "all" {
+		for _, t := range Targets {
+			sub := opt
+			sub.Target = t
+			if opt.Dir != "" {
+				sub.Dir = filepath.Join(opt.Dir, t)
+			} else {
+				sub.Dir = ""
+			}
+			if err := Install(sub); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if opt.Dir == "" {
+		opt.Dir = defaultDir(opt.Target)
+	}
+	cat, err := loadCatalog(opt.Root)
+	if err != nil {
+		return err
+	}
+	skills := skillsForPack(cat, opt.Pack)
+	logf := func(format string, args ...any) {
+		if opt.Stdout != nil {
+			fmt.Fprintf(opt.Stdout, format, args...)
+		}
+	}
+	logf("install target=%s pack=%s dir=%s dry_run=%v\n", opt.Target, opt.Pack, opt.Dir, opt.DryRun)
+
+	switch opt.Target {
+	case "muse":
+		return installMuse(opt, skills, logf)
+	case "antigravity":
+		return installAntigravity(opt, skills, logf)
+	default:
+		return installUniversal(opt, skills, logf)
+	}
+}
+
+func installMuse(opt Options, skills []router.Skill, logf func(string, ...any)) error {
+	if err := writeFile(filepath.Join(opt.Dir, "AGENTS.md"), museAgents(), opt.DryRun); err != nil {
+		return err
+	}
+	if err := writeFile(filepath.Join(opt.Dir, "IDENTITY.md"), museIdentity(), opt.DryRun); err != nil {
+		return err
+	}
+	if err := writeFile(filepath.Join(opt.Dir, "autonomy.yaml"), museAutonomy(), opt.DryRun); err != nil {
+		return err
+	}
+	kept := shrinkMuseSkills(opt.Root, skills)
+	for _, sk := range kept {
+		p := filepath.Join(opt.Dir, "custom-skills", sk.ID, "SKILL.md")
+		if err := writeFile(p, sk.Body, opt.DryRun); err != nil {
+			return err
+		}
+	}
+	assetsSrc := filepath.Join(opt.Root, "engines", "studio", "assets")
+	if st, err := os.Stat(assetsSrc); err == nil && st.IsDir() {
+		if err := copyTree(assetsSrc, filepath.Join(opt.Dir, "assets"), opt.DryRun); err != nil {
+			return err
+		}
+	}
+	if !opt.DryRun {
+		rep := ValidateMuseDir(opt.Dir)
+		raw, _ := json.MarshalIndent(rep, "", "  ")
+		logf("%s\n", raw)
+		if !rep.OK {
+			return fmt.Errorf("muse budget failed: %s", strings.Join(rep.Issues, "; "))
+		}
+	}
+	logf("muse skills installed: %d\n", len(kept))
+	return nil
+}
+
+func installAntigravity(opt Options, skills []router.Skill, logf func(string, ...any)) error {
+	if err := writeFile(filepath.Join(opt.Dir, "plugin.json"), antigravityPlugin(opt.Pack), opt.DryRun); err != nil {
+		return err
+	}
+	roles, _ := json.MarshalIndent(pstack.MultiModelRoles("antigravity"), "", "  ")
+	if err := writeFile(filepath.Join(opt.Dir, "pstack.json"), string(roles)+"\n", opt.DryRun); err != nil {
+		return err
+	}
+	if err := writeFile(filepath.Join(opt.Dir, "mcp_manifest.json"), mcpManifest(), opt.DryRun); err != nil {
+		return err
+	}
+	for _, s := range skills {
+		body, err := readSkill(opt.Root, s)
+		if err != nil {
+			return err
+		}
+		if len(body) > 24*1024 {
+			return fmt.Errorf("antigravity skill %s exceeds 24 KB", s.ID)
+		}
+		if err := writeFile(filepath.Join(opt.Dir, "skills", s.ID, "SKILL.md"), body, opt.DryRun); err != nil {
+			return err
+		}
+	}
+	logf("antigravity skills installed: %d\n", len(skills))
+	return nil
+}
+
+func installUniversal(opt Options, skills []router.Skill, logf func(string, ...any)) error {
+	if err := writeFile(filepath.Join(opt.Dir, "AGENTS.md"), universalRules(opt.Target, opt.Pack), opt.DryRun); err != nil {
+		return err
+	}
+	roles, _ := json.MarshalIndent(pstack.MultiModelRoles(opt.Target), "", "  ")
+	if err := writeFile(filepath.Join(opt.Dir, "pstack.json"), string(roles)+"\n", opt.DryRun); err != nil {
+		return err
+	}
+	for _, s := range skills {
+		body, err := readSkill(opt.Root, s)
+		if err != nil {
+			return err
+		}
+		if err := writeFile(filepath.Join(opt.Dir, "skills", s.ID, "SKILL.md"), body, opt.DryRun); err != nil {
+			return err
+		}
+	}
+	logf("%s skills installed: %d\n", opt.Target, len(skills))
+	return nil
+}
