@@ -1,6 +1,6 @@
 ---
 name: SSRAM Make
-description: Delegate ugc komik kartun remake clip sosmed to engines/studio.
+description: Make ugc komik kartun remake clip sosmed. Kartun uses motion-2d.
 ---
 
 # SSRAM Make

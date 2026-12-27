@@ -1,9 +1,9 @@
 ---
 name: Motion Infographic
-description: Phase 5 scaffold for motion infographic 3C.
+description: Motion Infographic mode 3C via workers/motion-2d.
 ---
 
 # Motion Infographic
 
-Run `ssram make`. Persistence Ultrathink: plan -> build -> critic -> verify.
+Run `ssram make kartun --submode 3C`. Persistence Ultrathink: plan -> build -> critic -> verify.
 Pack: 3d. Tags: infographic motion 3C.

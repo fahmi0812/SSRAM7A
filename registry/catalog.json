@@ -34,7 +34,7 @@
       "id": "ssram-make",
       "pack": "creator",
       "title": "SSRAM Make",
-      "description": "Delegate ugc komik kartun remake clip sosmed to engines/studio.",
+      "description": "Make ugc komik kartun remake clip sosmed. Kartun uses motion-2d.",
       "tags": [
         "buat",
         "ugc",
@@ -59,7 +59,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-make/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 250
+      "bytes": 251
     },
     {
       "id": "ssram-trend",
@@ -399,7 +399,7 @@
       "id": "kartun-stickman",
       "pack": "3d",
       "title": "Kartun Stickman",
-      "description": "Phase 5 scaffold for FK-rig stickman explainer 3A.",
+      "description": "Stickman Explainer FK-rig mode 3A via workers/motion-2d.",
       "tags": [
         "kartun",
         "stickman",
@@ -421,13 +421,13 @@
       "muse_eligible": false,
       "path": "packs/3d/skills/kartun-stickman/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 230
+      "bytes": 256
     },
     {
       "id": "kartun-storytime",
       "pack": "3d",
       "title": "Kartun Storytime",
-      "description": "Phase 5 scaffold for 2D storytime sketches 3B.",
+      "description": "Storytime / Sketsa 2D mode 3B via workers/motion-2d.",
       "tags": [
         "kartun",
         "storytime",
@@ -449,13 +449,13 @@
       "muse_eligible": false,
       "path": "packs/3d/skills/kartun-storytime/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 233
+      "bytes": 259
     },
     {
       "id": "motion-infographic",
       "pack": "3d",
       "title": "Motion Infographic",
-      "description": "Phase 5 scaffold for motion infographic 3C.",
+      "description": "Motion Infographic mode 3C via workers/motion-2d.",
       "tags": [
         "infographic",
         "motion",
@@ -476,13 +476,13 @@
       "muse_eligible": false,
       "path": "packs/3d/skills/motion-infographic/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 229
+      "bytes": 255
     },
     {
       "id": "showcase-25d",
       "pack": "3d",
       "title": "Showcase 2.5D",
-      "description": "Phase 5 scaffold for 2.5D showcase addon 3D.",
+      "description": "2.5D Showcase addon mode 3D via workers/motion-2d.",
       "tags": [
         "2.5d",
         "showcase",
@@ -504,7 +504,7 @@
       "muse_eligible": false,
       "path": "packs/3d/skills/showcase-25d/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 223
+      "bytes": 249
     },
     {
       "id": "trend-today",

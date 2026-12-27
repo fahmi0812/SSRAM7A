@@ -54,6 +54,7 @@ func TestUnifiedCommandsAndAliases(t *testing.T) {
 		{"mulai", "--setup", "text", "--json"},
 		{"make", "kartun", "stickman explainer"},
 		{"/buat", "kartun"},
+		{"motion", "props"},
 		{"trend", "tren"},
 		{"/riset", "bedah"},
 		{"check"},
@@ -169,7 +170,72 @@ func TestMakeKartunScaffold(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("kartun: %s %s", out, errb)
 	}
-	if !strings.Contains(out, "SCAFFOLD") || !strings.Contains(out, "Phase 5") && !strings.Contains(out, `"phase":5`) {
-		t.Fatalf("expected phase 5 scaffold, got %s", out)
+	if !strings.Contains(out, `"submode"`) || !strings.Contains(out, "shotlist") {
+		t.Fatalf("expected kartun preview, got %s", out)
+	}
+}
+
+func TestMakeKartunPreviewFlagsAndFromTrend(t *testing.T) {
+	testEnv(t)
+	code, out, errb := run(t, "make", "kartun", "--submode", "3C", "--preview-only", "--improve", "Manual", "--intensity", "Cinematic", "--transition", "Dissolve", "--pacing", "Seimbang", "--audio", "Polos", "infographic")
+	if code != 0 {
+		t.Fatalf("kartun preview: %s %s", out, errb)
+	}
+	if !strings.Contains(out, `"submode": "3C"`) || !strings.Contains(out, "PREVIEW") {
+		t.Fatalf("preview payload: %s", out)
+	}
+	code, out, errb = run(t, "motion", "props")
+	if code != 0 {
+		t.Fatalf("motion props: %s %s", out, errb)
+	}
+	if !strings.Contains(out, `"count"`) {
+		t.Fatalf("props: %s", out)
+	}
+
+	code, out, errb = run(t, "trend", "ide", "--niche", "edukasi", "--mode", "kartun", "--handoff", "--json")
+	if code != 0 {
+		t.Fatalf("ide kartun: %s %s", out, errb)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal([]byte(out), &payload); err != nil {
+		t.Fatal(err)
+	}
+	hands, _ := payload["handoffs"].([]any)
+	if len(hands) == 0 {
+		t.Fatalf("no handoffs: %s", out)
+	}
+	first, _ := hands[0].(map[string]any)
+	id, _ := first["id"].(string)
+	code, out, errb = run(t, "make", "kartun", "--from-trend", id, "--preview-only")
+	if code != 0 {
+		t.Fatalf("kartun from-trend: %s %s", out, errb)
+	}
+	if !strings.Contains(out, id) && !strings.Contains(out, "from-trend") && !strings.Contains(out, "from_trend") {
+		t.Fatalf("from-trend context missing: %s", out)
+	}
+}
+
+func TestMotionLintDemo(t *testing.T) {
+	dir := testEnv(t)
+	code, out, errb := run(t, "make", "kartun", "--preview-only", "lint me")
+	if code != 0 {
+		t.Fatalf("preview: %s %s", out, errb)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal([]byte(out), &payload); err != nil {
+		t.Fatal(err)
+	}
+	tl := payload["timeline"]
+	raw, err := json.Marshal(tl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "timeline.json")
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errb = run(t, "motion", "lint", path)
+	if code != 0 {
+		t.Fatalf("motion lint: %s %s", out, errb)
 	}
 }

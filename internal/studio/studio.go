@@ -87,7 +87,7 @@ func Make(mode, prompt string, extra []string) (string, int, error) {
 		}
 		return Run(append(args, extra...)...)
 	case "kartun":
-		payload := `{"status":"SCAFFOLD","phase":5,"mode":"kartun","hook":"2D/2.5D studio lands in Phase 5","prompt":` + jsonString(prompt) + `}`
+		payload := `{"status":"READY","phase":4,"mode":"kartun","engine":"workers/motion-2d","prompt":` + jsonString(prompt) + `}`
 		return payload, 0, nil
 	case "remake":
 		args := []string{"remake", "menu", "--json"}

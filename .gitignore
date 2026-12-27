@@ -17,6 +17,11 @@ __pycache__/
 workers/bedah-ml/.venv/
 workers/bedah-ml/**/stems/
 workers/bedah-ml/**/*.onnx
+workers/motion-2d/.venv/
+workers/motion-2d/**/frames/
+workers/motion-2d/**/*.mp4
+workers/motion-2d/**/*.wav
+workers/motion-2d/**/contact_sheet.png
 
 # Runtime data
 data/

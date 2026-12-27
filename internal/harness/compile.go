@@ -94,7 +94,7 @@ Commands: start /mulai, make /buat, trend /riset, check /cek, ship /kirim, updat
 
 Step 0: 1 Setup with Picture, 2 Setup no Picture. Then menu 1-6 and sub-modes 1A-6C. Improve defaults: Auto, Brutal, Panel Halus, Adem 2.0-3.5s, 3-Layer. Pre-render: show script+shotlist, approve with gas.
 
-Studio engine: engines/studio. Kartun is Phase 5 scaffold. TrendRadar is Phase 4.
+Studio: engines/studio. Kartun 3A-3D: workers/motion-2d. TrendRadar is Go.
 
 ## Rule table
 | Rule | Enforced by |

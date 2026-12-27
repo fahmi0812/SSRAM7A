@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ssram.local/motion-2d/timeline_schema.json",
+  "title": "SSRAM Motion-2D Declarative Timeline",
+  "type": "object",
+  "required": ["version", "mode", "width", "height", "fps", "duration", "scenes"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "mode": { "type": "string", "enum": ["3A", "3B", "3C", "3D"] },
+    "title": { "type": "string" },
+    "width": { "type": "integer", "minimum": 160 },
+    "height": { "type": "integer", "minimum": 160 },
+    "fps": { "type": "integer", "minimum": 8, "maximum": 30 },
+    "duration": { "type": "number", "minimum": 1.8 },
+    "background": { "type": "string" },
+    "camera": {
+      "type": "object",
+      "properties": {
+        "framing": { "type": "string" },
+        "shake": { "type": "number", "minimum": 0 },
+        "parallax": { "type": "boolean" }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "properties": {
+        "bed": { "type": "string" },
+        "mode": { "type": "string" }
+      }
+    },
+    "improve": { "type": "object" },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "start", "end", "beats"],
+        "properties": {
+          "id": { "type": "string" },
+          "start": { "type": "number" },
+          "end": { "type": "number" },
+          "transition": { "type": "string" },
+          "beats": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "start", "end"],
+              "properties": {
+                "id": { "type": "string" },
+                "start": { "type": "number" },
+                "end": { "type": "number" },
+                "dialogue": { "type": "string" },
+                "track": { "type": "string" },
+                "calm": { "type": "boolean" },
+                "shake": { "type": "number" },
+                "subtitle": { "type": "string" },
+                "visemes": { "type": "array" },
+                "actors": { "type": "array" },
+                "props": { "type": "array" },
+                "camera": { "type": "object" },
+                "infographic": { "type": "object" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
