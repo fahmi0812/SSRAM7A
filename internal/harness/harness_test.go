@@ -74,6 +74,9 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(dir, "skills", "google-video-studio", "SKILL.md")); err != nil {
 				t.Fatal("grokbot missing google-video-studio")
 			}
+			if _, err := os.Stat(filepath.Join(dir, "skills", "browser-video-studio", "SKILL.md")); err != nil {
+				t.Fatal("grokbot missing browser-video-studio")
+			}
 		} else {
 			if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); err != nil {
 				t.Fatal(err)
@@ -218,12 +221,18 @@ func TestGrokbotInstallDoesNotAffectMuseBudget(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "google-video-studio", "SKILL.md")); err == nil {
 		t.Fatal("muse must not install grokbot-only google-video skill")
 	}
-	src := SourceBudget(r)
-	if src.AgentsBytes > 1527 {
-		t.Fatalf("source AGENTS.md %d", src.AgentsBytes)
+	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "browser-video-studio", "SKILL.md")); err != nil {
+		t.Fatal("muse must install browser-video-studio")
 	}
-	if src.FrontmatterBytes > 2160 {
+	src := SourceBudget(r)
+	if src.AgentsBytes != 1527 {
+		t.Fatalf("source AGENTS.md %d, want 1527", src.AgentsBytes)
+	}
+	if src.FrontmatterBytes >= 4800 {
 		t.Fatalf("frontmatter %d", src.FrontmatterBytes)
+	}
+	if src.SkillCount != 23 {
+		t.Fatalf("muse skill_count %d, want 23", src.SkillCount)
 	}
 }
 

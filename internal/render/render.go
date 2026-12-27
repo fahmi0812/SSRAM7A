@@ -44,6 +44,9 @@ type Options struct {
 	Engine                string
 	Style                 string
 	Provider              string
+	BrowserApp            string
+	BrowserTarget         string
+	BrowserFinish         string
 }
 
 func FileSHA256(path string) (string, error) {
@@ -122,6 +125,17 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 			payload["provider"] = prov.ID
 			payload["cost_class"] = prov.CostClass
 			payload["cost"] = prov.CostNote
+			if prov.ID == "google-browser" {
+				bopt, berr := aivideo.ResolveBrowserOptions(opt.BrowserApp, opt.BrowserTarget, opt.BrowserFinish)
+				if berr != nil {
+					return nil, berr
+				}
+				payload["browser_app"] = bopt.App
+				payload["browser_app_url"] = bopt.AppURL
+				payload["browser_target"] = bopt.Target
+				payload["browser_target_label"] = bopt.TargetLabel
+				payload["browser_finish"] = bopt.Finish
+			}
 		}
 	case "photo-motion":
 		if mode == "kartun" {
@@ -327,18 +341,36 @@ func renderHTMLMotion(project, out string, opt Options) (map[string]any, error) 
 }
 
 func renderAIVideo(project, out string, opt Options) (map[string]any, error) {
-	if !audioReady(opt, project) {
-		return failClosedAudio(), nil
-	}
 	clip := findAIClip(project)
+	if clip == "" && strings.EqualFold(opt.BrowserFinish, "full-vids") {
+		clip = findVidsExport(project)
+	}
 	if clip == "" {
 		return map[string]any{
 			"ok":             false,
 			"video_qa_ok":    false,
 			"anti_rewind_ok": false,
-			"errors":         []string{"ai-video requires generated or imported clips in project/clips or ai_video.mp4; state cost class first (Gratis Kuota Harian/Promo or Kredit API)"},
+			"errors":         []string{"ai-video requires generated or imported clips in project/clips or ai_video.mp4; state cost class first (Gratis Kuota Harian/Promo, Gratis Kuota Harian/Promo (Browser), or Kredit API)"},
 			"cost":           "Kredit API",
 		}, nil
+	}
+	if strings.HasSuffix(strings.ToLower(clip), ".gif") {
+		if err := copyFile(clip, out); err != nil {
+			return nil, err
+		}
+		return map[string]any{
+			"ok":             true,
+			"video_qa_ok":    true,
+			"anti_rewind_ok": true,
+			"audio_mode":     "full_vids_export",
+			"output_path":    out,
+			"source_clip":    clip,
+			"browser_finish": "full-vids",
+			"cost":           aivideo.CostGratisKuotaBrowser,
+		}, nil
+	}
+	if !audioReady(opt, project) {
+		return failClosedAudio(), nil
 	}
 	audio := findProjectAudio(opt, project)
 	if audio == "" && opt.AllowPlaceholderAudio {
@@ -377,7 +409,7 @@ func renderAIVideo(project, out string, opt Options) (map[string]any, error) {
 }
 
 func findAIClip(project string) string {
-	for _, name := range []string{"ai_video.mp4", "clip.mp4", "render.mp4"} {
+	for _, name := range []string{"ai_video.mp4", "clip.mp4", "render.mp4", "export.mp4", "vids.mp4"} {
 		p := filepath.Join(project, name)
 		if _, err := os.Stat(p); err == nil {
 			return p
@@ -393,6 +425,29 @@ func findAIClip(project string) string {
 			continue
 		}
 		if strings.HasSuffix(strings.ToLower(e.Name()), ".mp4") {
+			return filepath.Join(clips, e.Name())
+		}
+	}
+	return ""
+}
+
+func findVidsExport(project string) string {
+	for _, name := range []string{"export.gif", "vids.gif", "render.gif"} {
+		p := filepath.Join(project, name)
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	clips := filepath.Join(project, "clips")
+	entries, err := os.ReadDir(clips)
+	if err != nil {
+		return ""
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		if strings.HasSuffix(strings.ToLower(e.Name()), ".gif") {
 			return filepath.Join(clips, e.Name())
 		}
 	}

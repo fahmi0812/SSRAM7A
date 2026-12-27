@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/fahmi0812/SSRAM7A/internal/aivideo"
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
 )
 
@@ -286,6 +287,76 @@ func TestHTMLMotionEngineFailClosedAndReceipt(t *testing.T) {
 	}
 	if rec.Engine != "html-motion" {
 		t.Fatalf("receipt engine=%q", rec.Engine)
+	}
+}
+
+func TestGoogleBrowserRenderRecordsOptionsAndFullVidsGIF(t *testing.T) {
+	root := findRoot(t)
+	t.Setenv("SSRAM_ROOT", root)
+	data := t.TempDir()
+	t.Setenv("SSRAM_DATA_DIR", data)
+	store, err := ledger.Open(filepath.Join(data, "ssram.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	missing := t.TempDir()
+	payload, err := Run(store, Options{
+		Mode: "ugc", Engine: "ai-video", Provider: "google-browser",
+		BrowserApp: "google-flow", BrowserTarget: "extension", BrowserFinish: "hybrid",
+		Project: missing, RunID: "gb-missing", Output: filepath.Join(missing, "out.mp4"),
+		AllowPlaceholderAudio: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := payload["ok"].(bool); ok {
+		t.Fatalf("google-browser without clips must fail closed: %v", payload)
+	}
+
+	gifProj := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(gifProj, "clips"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gif := []byte("GIF89a-ssram-full-vids")
+	if err := os.WriteFile(filepath.Join(gifProj, "clips", "export.gif"), gif, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gifOut := filepath.Join(gifProj, "export.gif")
+	payload, err = Run(store, Options{
+		Mode: "ugc", Engine: "ai-video", Provider: "google-browser",
+		BrowserApp: "google-vids", BrowserTarget: "vm", BrowserFinish: "full-vids",
+		Project: gifProj, RunID: "gb-gif", Output: gifOut,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := payload["ok"].(bool); !ok {
+		t.Fatalf("full-vids gif export must pass: %v", payload)
+	}
+	if payload["provider"] != "google-browser" {
+		t.Fatalf("provider=%v", payload["provider"])
+	}
+	if payload["cost_class"] != aivideo.CostGratisKuotaBrowser {
+		t.Fatalf("cost_class=%v", payload["cost_class"])
+	}
+	if payload["browser_app"] != "google-vids" || payload["browser_target"] != "vm" || payload["browser_finish"] != "full-vids" {
+		t.Fatalf("browser payload=%v", payload)
+	}
+	if written, _ := payload["receipt_written"].(bool); !written {
+		t.Fatalf("full-vids must write receipt: %v", payload)
+	}
+	if err := VerifyReceipt(store, gifOut, "gb-gif"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := Run(store, Options{
+		Mode: "ugc", Engine: "ai-video", Provider: "google-browser",
+		BrowserApp: "google-flow", BrowserFinish: "full-vids",
+		Project: gifProj, RunID: "gb-bad", Output: filepath.Join(gifProj, "bad.gif"),
+	}); err == nil {
+		t.Fatal("full-vids with google-flow must fail validation")
 	}
 }
 

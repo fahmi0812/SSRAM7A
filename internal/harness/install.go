@@ -152,7 +152,7 @@ func installGrokbot(opt Options, skills []router.Skill, logf func(string, ...any
 	}
 	engines := `{
   "engines": [
-    {"id": "ai-video", "cost": "Kredit API / Gratis Kuota Harian/Promo", "providers": ["elevenlabs", "google-omni", "google-veo", "google-flow-free"]},
+    {"id": "ai-video", "cost": "Kredit API / Gratis Kuota Harian/Promo / Gratis Kuota Harian/Promo (Browser)", "providers": ["elevenlabs", "google-omni", "google-veo", "google-flow-free", "google-browser"]},
     {"id": "html-motion", "cost": "Gratis Lokal"},
     {"id": "motion-2d", "cost": "Gratis Lokal"},
     {"id": "photo-motion", "cost": "Gratis Lokal / Ultra-Ringan", "forced_default": false}

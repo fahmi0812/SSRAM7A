@@ -3687,6 +3687,41 @@
       "path": "packs/creator/skills/google-video-studio/SKILL.md",
       "source_plugin": "ssram7a-grokbot",
       "bytes": 3439
+    },
+    {
+      "id": "browser-video-studio",
+      "pack": "creator",
+      "title": "Browser Video Studio",
+      "description": "Synced Flow/Vids browser video for Muse and Grok Bot.",
+      "tags": [
+        "google-browser",
+        "google-flow",
+        "google-vids",
+        "browser",
+        "ai-video",
+        "muse",
+        "grokbot"
+      ],
+      "aliases": [
+        "google-browser",
+        "browser-video",
+        "flow-browser",
+        "vids-browser"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini",
+        "grokbot"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/browser-video-studio/SKILL.md",
+      "source_plugin": "ssram7a-google-browser",
+      "bytes": 2344
     }
   ],
   "synonyms": {

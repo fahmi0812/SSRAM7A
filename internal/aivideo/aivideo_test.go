@@ -5,6 +5,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestParseProviderAndCostClass(t *testing.T) {
@@ -19,6 +20,8 @@ func TestParseProviderAndCostClass(t *testing.T) {
 		{"veo-3.1", "google-veo", CostKreditAPI},
 		{"google-flow-free", "google-flow-free", CostGratisKuota},
 		{"vids", "google-flow-free", CostGratisKuota},
+		{"google-browser", "google-browser", CostGratisKuotaBrowser},
+		{"browser", "google-browser", CostGratisKuotaBrowser},
 	}
 	for _, c := range cases {
 		p, err := ParseProvider(c.in)
@@ -41,7 +44,7 @@ func TestInvalidProviderFailsCleanly(t *testing.T) {
 		t.Fatal("expected invalid provider error")
 	}
 	msg := err.Error()
-	for _, want := range []string{"elevenlabs", "google-omni", "google-veo", "google-flow-free"} {
+	for _, want := range []string{"elevenlabs", "google-omni", "google-veo", "google-flow-free", "google-browser"} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("error missing %s: %s", want, msg)
 		}
@@ -50,7 +53,7 @@ func TestInvalidProviderFailsCleanly(t *testing.T) {
 
 func TestCostBannerAndEstimates(t *testing.T) {
 	banner := CostBanner()
-	for _, want := range []string{CostGratisLokal, CostGratisKuota, CostKreditAPI, "google-omni", "google-flow-free"} {
+	for _, want := range []string{CostGratisLokal, CostGratisKuota, CostGratisKuotaBrowser, CostKreditAPI, "google-omni", "google-flow-free", "google-browser"} {
 		if !strings.Contains(banner, want) {
 			t.Fatalf("banner missing %s\n%s", want, banner)
 		}
@@ -65,6 +68,62 @@ func TestCostBannerAndEstimates(t *testing.T) {
 	free, err := EstimateUSD("google-flow-free", 8, "720p")
 	if err != nil || free != 0 {
 		t.Fatalf("flow-free estimate %v %v", free, err)
+	}
+	browser, err := EstimateUSD("google-browser", 8, "720p")
+	if err != nil || browser != 0 {
+		t.Fatalf("google-browser estimate %v %v", browser, err)
+	}
+}
+
+func TestBrowserOptionsNormalizeAndValidate(t *testing.T) {
+	opt, err := ResolveBrowserOptions("", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opt.App != BrowserAppFlow || opt.Target != BrowserTargetExtension || opt.Finish != BrowserFinishHybrid {
+		t.Fatalf("defaults %+v", opt)
+	}
+	opt, err = ResolveBrowserOptions("vids.new", "2. Browser VM", "hybrid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opt.App != BrowserAppVids || opt.Target != BrowserTargetVM || opt.AppURL != BrowserVidsURL {
+		t.Fatalf("vids vm %+v", opt)
+	}
+	opt, err = ResolveBrowserOptions("google-vids", "extension", "full-vids")
+	if err != nil || opt.Finish != BrowserFinishFullVids {
+		t.Fatalf("full-vids %+v %v", opt, err)
+	}
+	if _, err := ResolveBrowserOptions("google-flow", "extension", "full-vids"); err == nil {
+		t.Fatal("full-vids on google-flow must fail")
+	}
+	if _, _, err := ParseBrowserApp("midjourney"); err == nil {
+		t.Fatal("invalid browser app must fail")
+	}
+	if _, _, err := ParseBrowserTarget("phone"); err == nil {
+		t.Fatal("invalid browser target must fail")
+	}
+	if _, err := ParseBrowserFinish("raw"); err == nil {
+		t.Fatal("invalid browser finish must fail")
+	}
+	p, err := ParseProvider("google-flow")
+	if err != nil || p.ID != "google-flow-free" {
+		t.Fatalf("google-flow alias must stay google-flow-free, got %+v %v", p, err)
+	}
+	p, err = ParseProvider("google-vids")
+	if err != nil || p.ID != "google-flow-free" {
+		t.Fatalf("google-vids alias must stay google-flow-free, got %+v %v", p, err)
+	}
+}
+
+func TestFlowPeakHourWindow(t *testing.T) {
+	peak := time.Date(2026, 12, 27, 15, 0, 0, 0, time.UTC) // 22:00 WIB
+	off := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+	if !FlowPeakHour(peak) {
+		t.Fatal("15:00 UTC must be Flow peak hour")
+	}
+	if FlowPeakHour(off) {
+		t.Fatal("10:00 UTC must not be Flow peak hour")
 	}
 }
 
