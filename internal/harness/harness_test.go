@@ -125,6 +125,48 @@ func TestMuseCreatorInstallByteBudget(t *testing.T) {
 	}
 }
 
+func TestMuseSourceBudgetsAndFrontmatter(t *testing.T) {
+	r := root(t)
+	agents := MuseAgents()
+	if len([]byte(agents)) > 1550 {
+		t.Fatalf("AGENTS.md %d B exceeds 1550", len([]byte(agents)))
+	}
+	if 1600-len([]byte(agents)) < 50 {
+		t.Fatalf("AGENTS.md headroom %d < 50", 1600-len([]byte(agents)))
+	}
+	if !strings.Contains(agents, "Brain: ssram brain seed|move") {
+		t.Fatal("AGENTS.md missing Brain rule")
+	}
+	rep := SourceBudget(r)
+	if !rep.OK {
+		t.Fatalf("%+v", rep)
+	}
+	cat, err := loadCatalog(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	over := 0
+	for _, s := range cat.Skills {
+		if !s.MuseEligible {
+			continue
+		}
+		body, err := readSkill(r, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		n, err := frontmatterBytes(body)
+		if err != nil {
+			t.Fatalf("%s: %v", s.ID, err)
+		}
+		if n > 140 {
+			over++
+		}
+	}
+	if over > 0 && (4800-rep.FrontmatterBytes) < 500 {
+		t.Fatalf("muse frontmatter over 140 B on %d skills and aggregate headroom %d < 500", over, 4800-rep.FrontmatterBytes)
+	}
+}
+
 func TestDryRunDoesNotWrite(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "out")
 	if err := Install(Options{Root: root(t), Target: "cursor", Pack: "dev", Dir: dir, DryRun: true}); err != nil {

@@ -1,6 +1,6 @@
 ---
 name: video-shotcraft
-description: Create cinematic product videos from frontend projects or webpages with Remotion, real page captures, shot cards, the Ink Press template, beat sync and sound design. Use for ful...
+description: Cinematic product videos, shot cards, beat sync, SFX.
 ---
 
 # video-shotcraft：电影感产品视频制作

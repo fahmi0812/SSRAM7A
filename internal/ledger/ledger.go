@@ -24,6 +24,7 @@ type Prefs struct {
 	TransitionStyle    string
 	PacingStyle        string
 	AudioMode          string
+	VisualLayer        string
 }
 
 func DefaultPrefs() Prefs {
@@ -34,6 +35,7 @@ func DefaultPrefs() Prefs {
 		TransitionStyle:    "panel_halus",
 		PacingStyle:        "adem",
 		AudioMode:          "3layer",
+		VisualLayer:        "standard",
 	}
 }
 
@@ -165,6 +167,42 @@ func (s *Store) migrate() error {
 			mode TEXT NOT NULL,
 			created_at TEXT NOT NULL
 		);`,
+		`CREATE TABLE IF NOT EXISTS creative_seeds (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			kind TEXT NOT NULL,
+			axes_json TEXT NOT NULL,
+			anchor TEXT NOT NULL DEFAULT '',
+			setting TEXT NOT NULL DEFAULT '',
+			region TEXT NOT NULL DEFAULT '',
+			run_id TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL
+		);`,
+		`CREATE INDEX IF NOT EXISTS idx_creative_seeds_created ON creative_seeds(created_at);`,
+		`CREATE TABLE IF NOT EXISTS creative_moves (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			mode TEXT NOT NULL DEFAULT '',
+			default_avoided TEXT NOT NULL DEFAULT '',
+			move_summary TEXT NOT NULL DEFAULT '',
+			opening_hook TEXT NOT NULL DEFAULT '',
+			reason TEXT NOT NULL DEFAULT '',
+			run_id TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL
+		);`,
+		`CREATE INDEX IF NOT EXISTS idx_creative_moves_created ON creative_moves(created_at);`,
+		`CREATE TABLE IF NOT EXISTS brain_fresh_atoms (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			category TEXT NOT NULL,
+			value TEXT NOT NULL,
+			source TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			expires_at TEXT NOT NULL
+		);`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_brain_fresh_atoms_cat_val ON brain_fresh_atoms(category, value);`,
+		`CREATE TABLE IF NOT EXISTS creative_runs (
+			run_id TEXT PRIMARY KEY,
+			mode TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL
+		);`,
 	}
 	for _, q := range stmts {
 		if _, err := s.db.Exec(q); err != nil {
@@ -227,6 +265,7 @@ func (s *Store) SavePrefs(p Prefs) error {
 		"transition_style":    p.TransitionStyle,
 		"pacing_style":        p.PacingStyle,
 		"audio_mode":          p.AudioMode,
+		"visual_layer":        p.VisualLayer,
 	}
 	for k, v := range pairs {
 		if err := s.SetPref(k, v); err != nil {
@@ -261,6 +300,8 @@ func (s *Store) LoadPrefs() (Prefs, error) {
 			p.PacingStyle = v
 		case "audio_mode":
 			p.AudioMode = v
+		case "visual_layer":
+			p.VisualLayer = v
 		}
 	}
 	return p, rows.Err()

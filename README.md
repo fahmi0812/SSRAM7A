@@ -46,17 +46,17 @@ ssram check
 
 Free-text Indonesian or English prompts auto-route when no slash command is typed.
 
-System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `render`.
+System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `render`, `brain`.
 
 Creator renders must go through `ssram render`. `ssram pstack verify --output <mp4>` and `ssram ship --output <mp4>` fail closed without a SHA256-matched `render_receipt` whose `video_qa_ok` and `anti_rewind_ok` are true. Pose shots must progress `prep -> action -> peak -> settle` with holds `>= 0.55s`; `A-B-A-B` `0.22s` ping-pong is rejected by `MOTION-01` / `MOTION-02`.
 
 ## Domain Packs
 
-`registry/catalog.json` is the single skill index. **100** unique skills:
+`registry/catalog.json` is the single skill index. **102** unique skills:
 
 | Pack | Skills | Scope |
 | :--- | ---: | :--- |
-| `creator` | 24 | SSRAM commands, UGC/komik/clip/remake, video, writing, office |
+| `creator` | 26 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d |
 | `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
 | `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz, kartun 3A–3D |
 | `trend` | 4 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |
@@ -185,6 +185,7 @@ python3 -m unittest discover -s workers/motion-2d/tests -q
 | **2** | 100 skills / 4 Domain Packs, full-catalog BM25 router, Antigravity multi-profile sync, on-demand SHA256 MCP install |
 | **3** | TrendRadar Go API + formulas F01–F12 / K01–K05, `/riset` → `/buat` handoff, isolated `workers/bedah-ml` |
 | **4** | Motion-2D Studio `3A–3D`: FK rig, viseme lip-sync, 32 props, 5-gate harness, `ssram make kartun` |
+| **5** | Brain (`internal/brain`), `visualize-explainer`, `ply2d-sprite-stack` |
 
 ## Data directory
 

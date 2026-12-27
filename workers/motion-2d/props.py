@@ -154,9 +154,28 @@ def draw_prop(draw, prop_id: str, x: float, y: float, scale: float = 1.0, fill=(
     elif prop_id == "lock":
         draw.rectangle([x, y + r(12), x + r(20), y + r(28)], outline=ink, width=2)
         draw.arc([x + r(4), y, x + r(16), y + r(16)], 180, 0, fill=ink, width=2)
+    elif str(prop_id).startswith("ply2d_"):
+        _draw_ply2d_prop(draw, prop_id, x, y, s, ink)
     else:
         draw.rectangle([x, y, x + r(20), y + r(20)], outline=ink, width=2)
         draw.text((x + 2, y + 2), prop_id[:6], fill=ink)
+
+
+def _draw_ply2d_prop(draw, prop_id: str, x: float, y: float, s: float, ink) -> None:
+    """Cheap stacked-slice silhouette used when a full turntable frame is absent."""
+    layers = 6
+    w, h = 28 * s, 6 * s
+    colors = {
+        "ply2d_vehicle": (196, 92, 64),
+        "ply2d_building": (80, 120, 160),
+        "ply2d_product": (202, 138, 4),
+        "ply2d_prop": (30, 41, 59),
+    }
+    fill = colors.get(prop_id, ink)
+    for i in range(layers):
+        yy = y + i * (h * 0.55)
+        inset = i * 0.6 * s
+        draw.rectangle([x + inset, yy, x + w - inset, yy + h], outline=ink, fill=fill)
 
 
 def health() -> dict:

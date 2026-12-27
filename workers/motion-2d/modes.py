@@ -52,6 +52,8 @@ def build_timeline(
 ) -> dict:
     mode = (mode or "3A").upper()
     improve = improve or {}
+    visual = str(improve.get("visual_layer") or improve.get("visual") or "Standard")
+    use_ply2d = visual.lower().find("ply2d") >= 0 or visual.lower().find("sprite") >= 0 or mode == "3D"
     lines = [s.strip() for s in (prompt or "").split("|") if s.strip()]
     if len(lines) < 3:
         if mode == "3B":
@@ -97,14 +99,14 @@ def build_timeline(
             [{"id": "heart", "x": 470, "y": 90}, {"id": "sun", "x": 80, "y": 36}],
         ],
         "3C": [
-            [{"id": "chart", "x": 430, "y": 90}],
+            [{"id": "chart", "x": 430, "y": 90}] + ([{"id": "ply2d_prop", "x": 360, "y": 150}] if use_ply2d else []),
             [{"id": "chart", "x": 430, "y": 90}, {"id": "arrow", "x": 390, "y": 70}],
             [{"id": "trophy", "x": 470, "y": 100}, {"id": "checkmark", "x": 430, "y": 160}],
         ],
         "3D": [
-            [{"id": "laptop", "x": 430, "y": 140}, {"id": "cloud", "x": 70, "y": 30}],
-            [{"id": "phone", "x": 470, "y": 120}, {"id": "coin", "x": 430, "y": 80}],
-            [{"id": "rocket", "x": 470, "y": 70}, {"id": "star", "x": 90, "y": 40}],
+            [{"id": "laptop", "x": 430, "y": 140}, {"id": "cloud", "x": 70, "y": 30}, {"id": "ply2d_product", "x": 360, "y": 150}],
+            [{"id": "phone", "x": 470, "y": 120}, {"id": "coin", "x": 430, "y": 80}, {"id": "ply2d_vehicle", "x": 350, "y": 160}],
+            [{"id": "rocket", "x": 470, "y": 70}, {"id": "star", "x": 90, "y": 40}, {"id": "ply2d_building", "x": 340, "y": 140}],
         ],
     }[mode]
 
@@ -147,6 +149,9 @@ def build_timeline(
         "audio": {"bed": "synth", "mode": improve.get("audio", "3-Layer Lengkap")},
         "improve": improve,
         "blender_handoff": {"enabled": mode == "3D", "status": "stub"},
+        "visual_layer": visual,
+        "ply2d": use_ply2d,
+        "ply2d_angles": [i * 45.0 for i in range(8)] if use_ply2d else [],
         "scenes": [
             {
                 "id": "scene_01",

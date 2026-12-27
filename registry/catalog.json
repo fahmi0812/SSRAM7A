@@ -88,7 +88,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-trend/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 239
+      "bytes": 316
     },
     {
       "id": "ssram-check",
@@ -171,7 +171,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-update/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 214
+      "bytes": 266
     },
     {
       "id": "ugc-review",
@@ -2638,7 +2638,7 @@
       "muse_eligible": false,
       "path": "packs/3d/skills/blender-pro/SKILL.md",
       "source_plugin": "lumi-motion-3d",
-      "bytes": 187
+      "bytes": 317
     },
     {
       "id": "ffmpeg",
@@ -2755,7 +2755,7 @@
       "id": "motionmaxxing",
       "pack": "creator",
       "title": "motionmaxxing",
-      "description": "Direct and build professional motion-graphics films (launch videos, product promos, feature reveals, brand stings, kinetic-type pieces, social ads, CTAs) that read as made by a senior motion designer, not AI slop. Uses a seek-safe GSAP runtime driven by measured curves, brand capture scripts, and scripted render gates (look.py, lint.mjs). Use for any request to make, plan, storyboard, fix or criti",
+      "description": "Motion-graphics films, launch promos, kinetic type.",
       "tags": [
         "motionmaxxing",
         "lumi-motion-3d",
@@ -2787,7 +2787,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/motionmaxxing/SKILL.md",
       "source_plugin": "lumi-motion-3d",
-      "bytes": 4528
+      "bytes": 4400
     },
     {
       "id": "remotion",
@@ -2826,7 +2826,7 @@
       "id": "scroll-craft",
       "pack": "creator",
       "title": "scroll-craft",
-      "description": "Build premium scroll-driven landing pages for service, product, food, and drink brands. Plan the visitor journey, page grammar, emotional peak, and bespoke signature move. Create dimensional heroes with independent visual planes, restrained motion, and separate mobile composition. Use supplied photos and footage or generate photoreal assets through kie.ai, write semantic HTML, and verify desktop, ",
+      "description": "Scroll-driven landing pages with signature motion.",
       "tags": [
         "scroll-craft",
         "lumi-motion-3d",
@@ -2858,13 +2858,13 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/scroll-craft/SKILL.md",
       "source_plugin": "lumi-motion-3d",
-      "bytes": 4168
+      "bytes": 4038
     },
     {
       "id": "video-shotcraft",
       "pack": "creator",
       "title": "video-shotcraft",
-      "description": "Create cinematic product videos from frontend projects or webpages with Remotion, real page captures, shot cards, the Ink Press template, beat sync and sound design. Use for full product promos, reproducing Ink Press, single shot-card effects, or finding, adding, replacing and aligning sound effects in an existing product video or shot, including candidate-only SFX searches. 用真实页面、镜头卡与 Ink Press 模",
+      "description": "Cinematic product videos, shot cards, beat sync, SFX.",
       "tags": [
         "video-shotcraft",
         "lumi-motion-3d",
@@ -2896,7 +2896,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/video-shotcraft/SKILL.md",
       "source_plugin": "lumi-motion-3d",
-      "bytes": 5102
+      "bytes": 4975
     },
     {
       "id": "course-slides",
@@ -3118,7 +3118,7 @@
       "id": "laporan-generator",
       "pack": "creator",
       "title": "laporan-generator",
-      "description": "Menulis, menyunting, dan memformat dokumen akademik berbahasa Indonesia dari bahan mentah sampai PDF dan DOCX: skripsi, tesis, tugas akhir, laporan PKL/magang/KKN, makalah, proposal, artikel jurnal. Menyunting dengan kaidah EYD V dan KBBI, menandai pola tulisan AI, memeriksa rujukan lewat OpenAlex/Crossref, lalu membangun dokumen sesuai preset kampus (UI, ITB, UGM, ITS, UNPAD, UB, UNDIP, UNAIR, IP",
+      "description": "Dokumen akademik ID: skripsi, laporan, PDF/DOCX.",
       "tags": [
         "laporan-generator",
         "lumi-office-kuliah",
@@ -3150,7 +3150,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/laporan-generator/SKILL.md",
       "source_plugin": "lumi-office-kuliah",
-      "bytes": 4827
+      "bytes": 4695
     },
     {
       "id": "naskah-id",
@@ -3425,6 +3425,78 @@
       "path": "packs/dev/skills/lumitome-ultra/SKILL.md",
       "source_plugin": "lumitome",
       "bytes": 1605
+    },
+    {
+      "id": "visualize-explainer",
+      "pack": "creator",
+      "title": "Visualize Explainer",
+      "description": "Interactive explainer, 3D cutaway, diagram, PR diff.",
+      "tags": [
+        "visualize",
+        "explainer",
+        "interactive",
+        "3d",
+        "diagram",
+        "code-diff",
+        "dev",
+        "riset"
+      ],
+      "aliases": [
+        "visualize",
+        "explainer",
+        "cutaway",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/visualize-explainer/SKILL.md",
+      "source_plugin": "Aaryan1524/Visualize",
+      "bytes": 1624
+    },
+    {
+      "id": "ply2d-sprite-stack",
+      "pack": "creator",
+      "title": "ply2d Sprite Stack",
+      "description": "2.5D sprite-stack turntable from glb obj vox.",
+      "tags": [
+        "ply2d",
+        "2.5d",
+        "sprite-stack",
+        "pixel-art",
+        "turntable",
+        "motion-2d",
+        "3d",
+        "vox",
+        "glb",
+        "product"
+      ],
+      "aliases": [
+        "ply2d",
+        "sprite-stack",
+        "turntable",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini"
+      ],
+      "muse_eligible": true,
+      "path": "packs/creator/skills/ply2d-sprite-stack/SKILL.md",
+      "source_plugin": "danielwh2/ply2d",
+      "bytes": 1242
     }
   ],
   "synonyms": {
@@ -3548,6 +3620,28 @@
         "sosmed",
         "tiktok",
         "reels"
+      ],
+      "visualize": [
+        "explainer",
+        "interactive",
+        "cutaway",
+        "diagram",
+        "code-diff",
+        "3d"
+      ],
+      "ply2d": [
+        "sprite-stack",
+        "2.5d",
+        "turntable",
+        "pixel-art",
+        "vox",
+        "glb"
+      ],
+      "brain": [
+        "seed",
+        "antialgorithm",
+        "anti-slop",
+        "creative"
       ]
     },
     "id": {
@@ -3635,6 +3729,24 @@
         "tiktok",
         "caption",
         "analytics"
+      ],
+      "visualize": [
+        "penjelas",
+        "interaktif",
+        "potongan",
+        "diagram",
+        "riset"
+      ],
+      "ply2d": [
+        "tumpukan sprite",
+        "putar 360",
+        "produk",
+        "2.5d"
+      ],
+      "otak": [
+        "seed",
+        "anti generik",
+        "anti slop"
       ]
     }
   }

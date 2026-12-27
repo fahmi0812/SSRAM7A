@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fahmi0812/SSRAM7A/internal/brain"
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
 	"github.com/fahmi0812/SSRAM7A/internal/paths"
 )
@@ -66,6 +67,7 @@ func (e *Engine) Today(niche string, limit int) ([]Item, string, error) {
 	if err := e.Store.UpsertItems(items); err != nil {
 		return nil, "", err
 	}
+	_, _ = brain.IngestTrends(e.Ledger, trendLikes(items), source)
 	cached, err := e.Store.ListItems(niche, limit)
 	if err != nil {
 		return items, source, nil
@@ -99,6 +101,12 @@ func (e *Engine) Ide(niche, formula, mode string, handoff bool) ([]Idea, []Hando
 	ideas := GenerateIdeas(e.Library, niche, formula, mode, trends)
 	var hands []Handoff
 	for i := range ideas {
+		seed, _ := brain.Roll(e.Ledger, brain.SeedOptions{Kind: "idea", RunID: "trend-ide"})
+		avoided := "the first generic " + ideas[i].FormulaID + " hook about " + ideas[i].Niche
+		ideas[i].Title = ideas[i].Title + " · " + seed.Anchor
+		ideas[i].Hook = ideas[i].Hook + " | angle: " + seed.Setting + " / " + seed.Region
+		ideas[i].Brief = ideas[i].Brief + " Default avoided: " + avoided + ". Fresh seed: " + seed.AngleLine() + "."
+		ideas[i].ShotBrief = ideas[i].ShotBrief + " | setting " + seed.Setting + " | anchor " + seed.Anchor
 		ideas[i].ID = "idea_" + randID()
 		if err := e.Store.SaveIdea(ideas[i]); err != nil {
 			return nil, nil, err
@@ -119,6 +127,25 @@ func (e *Engine) Ide(niche, formula, mode string, handoff bool) ([]Idea, []Hando
 // LoadHandoff returns a saved brief for make --from-trend.
 func (e *Engine) LoadHandoff(id string) (Handoff, error) {
 	return e.Store.GetHandoff(id)
+}
+
+func trendLikes(items []Item) []brain.TrendLike {
+	out := make([]brain.TrendLike, 0, len(items))
+	for _, it := range items {
+		out = append(out, brain.TrendLike{
+			Title: it.Title, Topic: it.Topic, Niche: it.Niche, Platform: it.Platform, Country: it.Country,
+		})
+	}
+	return out
+}
+
+// RefreshBrain re-ingests live trend atoms and prunes expired rows.
+func (e *Engine) RefreshBrain() (map[string]any, error) {
+	items, _, err := e.Today("", 20)
+	if err != nil {
+		return nil, err
+	}
+	return brain.Refresh(e.Ledger, trendLikes(items))
 }
 
 func randID() string {

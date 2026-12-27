@@ -1,6 +1,6 @@
 ---
 name: scroll-craft
-description: Build premium scroll-driven landing pages for service, product, food, and drink brands. Plan the visitor journey, page grammar, emotional peak, and bespoke signature move. Creat...
+description: Scroll-driven landing pages with signature motion.
 ---
 
 # scroll-craft

@@ -61,6 +61,8 @@ func TestUnifiedCommandsAndAliases(t *testing.T) {
 		{"check"},
 		{"/cek"},
 		{"update"},
+		{"brain", "seed", "idea", "--json"},
+		{"brain", "refresh"},
 	}
 	t.Setenv("SSRAM_UPDATE_SKIP_GIT", "1")
 	for _, args := range cases {
@@ -361,6 +363,77 @@ with wave.open(path, "w") as wf:
 	if code != 0 {
 		t.Fatalf("ship: %s %s", out, errb)
 	}
+}
+
+func TestBrainSmokeSeedSlopAndRefresh(t *testing.T) {
+	dir := testEnv(t)
+	code, out, errb := run(t, "brain", "seed", "visual", "--json")
+	if code != 0 {
+		t.Fatalf("seed: %s %s", out, errb)
+	}
+	var first map[string]any
+	if err := json.Unmarshal([]byte(out), &first); err != nil {
+		t.Fatal(err)
+	}
+	axes, _ := first["axes"].(map[string]any)
+	method, _ := axes["method"].(string)
+	if method == "" {
+		t.Fatalf("seed missing method: %s", out)
+	}
+	seen := map[string]bool{method: true}
+	for i := 0; i < 11; i++ {
+		code, out, errb = run(t, "brain", "seed", "visual", "--json")
+		if code != 0 {
+			t.Fatalf("seed loop: %s %s", out, errb)
+		}
+		var payload map[string]any
+		_ = json.Unmarshal([]byte(out), &payload)
+		ax, _ := payload["axes"].(map[string]any)
+		m, _ := ax["method"].(string)
+		seen[m] = true
+	}
+	code, out, errb = run(t, "brain", "seed", "visual", "--json")
+	if code != 0 {
+		t.Fatalf("seed 13: %s %s", out, errb)
+	}
+	var thirteenth map[string]any
+	_ = json.Unmarshal([]byte(out), &thirteenth)
+	ax, _ := thirteenth["axes"].(map[string]any)
+	m13, _ := ax["method"].(string)
+	if seen[m13] && len(seen) >= 12 {
+		// last-12 exclusion: 13th method should not repeat a last-12 value when the pool is large
+		t.Fatalf("13th seed reused last-12 method %q seen=%v", m13, seen)
+	}
+
+	code, out, errb = run(t, "brain", "check", "Di era digital ini kita siap membawa brand ke level berikutnya.")
+	if code == 0 {
+		t.Fatalf("BRAIN-01 must reject AI-slop: %s", out)
+	}
+	code, out, errb = run(t, "brain", "move", "add", "--default-avoided", "generic", "--move", "open on the cracked case at the warung counter")
+	if code == 0 {
+		t.Fatalf("vague default_avoided must fail: %s %s", out, errb)
+	}
+
+	code, out, errb = run(t, "trend", "fetch", "--json")
+	if code != 0 {
+		t.Fatalf("trend fetch: %s %s", out, errb)
+	}
+	code, out, errb = run(t, "brain", "refresh")
+	if code != 0 {
+		t.Fatalf("refresh: %s %s", out, errb)
+	}
+	var refresh map[string]any
+	if err := json.Unmarshal([]byte(out), &refresh); err != nil {
+		t.Fatal(err)
+	}
+	if refresh["ok"] != true {
+		t.Fatalf("refresh payload: %s", out)
+	}
+	live, _ := refresh["live_atoms"].(float64)
+	if live <= 0 {
+		t.Fatalf("brain refresh must populate brain_fresh_atoms: %s", out)
+	}
+	_ = dir
 }
 
 func itoaCLI(v int) string {

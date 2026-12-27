@@ -1,6 +1,6 @@
 ---
 name: laporan-generator
-description: Menulis, menyunting, dan memformat dokumen akademik berbahasa Indonesia dari bahan mentah sampai PDF dan DOCX: skripsi, tesis, tugas akhir, laporan PKL/magang/KKN, makalah, prop...
+description: Dokumen akademik ID: skripsi, laporan, PDF/DOCX.
 ---
 
 # Laporan Generator — Mesin Dokumen Akademik & Preset Kampus
