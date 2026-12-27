@@ -54,15 +54,13 @@ func (e *Engine) Today(niche string, limit int) ([]Item, string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	items, err := e.Fetcher.Fetch(ctx, niche, limit)
-	source := "live"
+	source := sourceLabel(items)
 	if err != nil || len(items) == 0 {
 		items, err = SeedFetcher{}.Fetch(ctx, niche, limit)
 		source = "seed"
 		if err != nil {
 			return nil, "", err
 		}
-	} else if len(items) > 0 && items[0].Source == "seed" {
-		source = "seed"
 	}
 	if err := e.Store.UpsertItems(items); err != nil {
 		return nil, "", err
@@ -76,6 +74,34 @@ func (e *Engine) Today(niche string, limit int) ([]Item, string, error) {
 		return cached, source, nil
 	}
 	return items, source, nil
+}
+
+// sourceLabel names where fetched rows came from: local TrendRadar,
+// the hosted board, both merged, or the offline seed.
+func sourceLabel(items []Item) string {
+	local, live, seed := false, false, false
+	for _, it := range items {
+		switch it.Source {
+		case "local":
+			local = true
+		case "seed":
+			seed = true
+		default:
+			live = true
+		}
+	}
+	switch {
+	case local && live:
+		return "local+live"
+	case local:
+		return "local"
+	case live:
+		return "live"
+	case seed:
+		return "seed"
+	default:
+		return "live"
+	}
 }
 
 // Bedah runs the deterministic matcher and optional deep ML.

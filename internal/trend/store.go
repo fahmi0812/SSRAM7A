@@ -25,6 +25,19 @@ func (s *Store) UpsertItems(items []Item) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	// Prune pre-local-first cache rows: legacy IDs look like
+	// "live-<index>-<slug>", current IDs embed the observed date
+	// ("live-2026-12-25-..."). Without this, old and new copies of
+	// the same row both surface in ListItems.
+	if _, err := tx.Exec(`DELETE FROM trend_fts WHERE item_id IN (
+		SELECT id FROM trend_items
+		WHERE id LIKE 'live-%' AND substr(id, 6, 4) NOT GLOB '[0-9][0-9][0-9][0-9]')`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM trend_items
+		WHERE id LIKE 'live-%' AND substr(id, 6, 4) NOT GLOB '[0-9][0-9][0-9][0-9]'`); err != nil {
+		return err
+	}
 	for _, it := range items {
 		payload, _ := json.Marshal(it)
 		if _, err := tx.Exec(`INSERT INTO trend_items(id, source, niche, title, topic, country, platform, rank, score, url, observed_on, payload)
@@ -55,7 +68,10 @@ func (s *Store) ListItems(niche string, limit int) ([]Item, error) {
 		like := "%" + strings.ToLower(niche) + "%"
 		args = append(args, like, like, like)
 	}
-	q += ` ORDER BY score DESC, rank ASC LIMIT ?`
+	// Freshest first: norm scores are only comparable inside one
+	// platform/country/day slice, so a stale high score must not
+	// outrank today's rows. Seed rows always sort last.
+	q += ` ORDER BY (source = 'seed') ASC, observed_on DESC, score DESC, rank ASC LIMIT ?`
 	args = append(args, limit)
 	rows, err := s.db.Query(q, args...)
 	if err != nil {

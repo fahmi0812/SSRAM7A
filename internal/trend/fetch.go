@@ -6,11 +6,51 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
 const defaultLiveURL = "https://trend-radar-8cc6.apps.grok.bot/data/samples.json"
+const defaultLocalURL = "http://127.0.0.1:8000/data/samples.json"
+
+// localSamplesFile is the exported board of a local TrendRadar install.
+// TREND_RADAR_HOME overrides the default ~/TrendRadar location.
+func localSamplesFile() string {
+	if v := strings.TrimSpace(os.Getenv("TREND_RADAR_HOME")); v != "" {
+		return filepath.Join(v, "public", "data", "samples.json")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return ""
+	}
+	return filepath.Join(home, "TrendRadar", "public", "data", "samples.json")
+}
+
+// DefaultFetcher resolves trend sources local-first.
+//
+// SSRAM_TREND_URL, when set, is the only source (explicit override).
+// Otherwise the local TrendRadar export (file, then local HTTP) is merged
+// with the hosted public board: local rows are fresher, hosted rows cover
+// platforms a keyless local install misses (YouTube, X, TikTok). Rows are
+// deduped and ordered newest first. Seed stays the offline fallback in
+// FallbackFetcher.
+func DefaultFetcher() Fetcher {
+	if v := strings.TrimSpace(os.Getenv("SSRAM_TREND_URL")); v != "" {
+		if strings.HasPrefix(v, "file://") {
+			return FileFetcher{Path: strings.TrimPrefix(v, "file://")}
+		}
+		return HTTPFetcher{URL: v, Source: "live"}
+	}
+	return MergedFetcher{Sources: []Fetcher{
+		FileFetcher{},
+		HTTPFetcher{URL: defaultLocalURL, Source: "local", Client: &http.Client{Timeout: 800 * time.Millisecond}},
+		HTTPFetcher{URL: defaultLiveURL, Source: "live"},
+	}}
+}
 
 // Fetcher loads trend rows. Tests inject a mock.
 type Fetcher interface {
@@ -24,9 +64,10 @@ func (SeedFetcher) Fetch(_ context.Context, niche string, limit int) ([]Item, er
 	return filterItems(SeedItems(), niche, limit), nil
 }
 
-// HTTPFetcher pulls the public read-only TrendRadar samples board.
+// HTTPFetcher pulls a read-only TrendRadar samples board.
 type HTTPFetcher struct {
 	URL    string
+	Source string // item source label; defaults to "live"
 	Client *http.Client
 }
 
@@ -56,11 +97,116 @@ func (f HTTPFetcher) Fetch(ctx context.Context, niche string, limit int) ([]Item
 	if err != nil {
 		return nil, err
 	}
-	items, err := parseLiveSamples(body)
+	source := f.Source
+	if source == "" {
+		source = "live"
+	}
+	items, err := parseSamples(body, source)
 	if err != nil {
 		return nil, err
 	}
 	return filterItems(items, niche, limit), nil
+}
+
+// FileFetcher reads a local TrendRadar export (public/data/samples.json).
+type FileFetcher struct {
+	Path string // defaults to localSamplesFile()
+}
+
+func (f FileFetcher) Fetch(_ context.Context, niche string, limit int) ([]Item, error) {
+	path := f.Path
+	if path == "" {
+		path = localSamplesFile()
+	}
+	if path == "" {
+		return nil, fmt.Errorf("no local TrendRadar samples file")
+	}
+	body, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if len(body) > 8<<20 {
+		return nil, fmt.Errorf("local samples file too large: %d bytes", len(body))
+	}
+	items, err := parseSamples(body, "local")
+	if err != nil {
+		return nil, err
+	}
+	return filterItems(items, niche, limit), nil
+}
+
+// MergedFetcher queries every source in parallel and merges the rows.
+// Earlier sources win ties, so local rows beat hosted duplicates.
+// A source that errors or returns nothing is skipped; the fetch only
+// fails when every source fails.
+type MergedFetcher struct {
+	Sources []Fetcher
+}
+
+func (f MergedFetcher) Fetch(ctx context.Context, niche string, limit int) ([]Item, error) {
+	type result struct {
+		idx   int
+		items []Item
+		err   error
+	}
+	results := make(chan result, len(f.Sources))
+	var wg sync.WaitGroup
+	for i, src := range f.Sources {
+		wg.Add(1)
+		go func(idx int, src Fetcher) {
+			defer wg.Done()
+			items, err := src.Fetch(ctx, "", 0)
+			results <- result{idx: idx, items: items, err: err}
+		}(i, src)
+	}
+	wg.Wait()
+	close(results)
+
+	bySource := make([][]Item, len(f.Sources))
+	var lastErr error
+	ok := 0
+	for r := range results {
+		if r.err != nil || len(r.items) == 0 {
+			if r.err != nil {
+				lastErr = r.err
+			}
+			continue
+		}
+		bySource[r.idx] = r.items
+		ok++
+	}
+	if ok == 0 {
+		if lastErr != nil {
+			return nil, lastErr
+		}
+		return nil, fmt.Errorf("no trend source returned rows")
+	}
+
+	seen := map[string]int{} // dedupe key -> index in merged
+	var merged []Item
+	for _, items := range bySource {
+		for _, it := range items {
+			key := strings.ToLower(it.Platform + "|" + it.Country + "|" + it.ObservedOn + "|" + it.Title)
+			if prev, dup := seen[key]; dup {
+				if it.Score > merged[prev].Score {
+					merged[prev] = it
+				}
+				continue
+			}
+			seen[key] = len(merged)
+			merged = append(merged, it)
+		}
+	}
+	sort.SliceStable(merged, func(i, j int) bool {
+		if merged[i].ObservedOn != merged[j].ObservedOn {
+			return merged[i].ObservedOn > merged[j].ObservedOn
+		}
+		if merged[i].Score != merged[j].Score {
+			return merged[i].Score > merged[j].Score
+		}
+		return merged[i].Rank < merged[j].Rank
+	})
+	return filterItems(merged, niche, limit), nil
 }
 
 // FallbackFetcher tries live, then seed.
@@ -72,7 +218,7 @@ type FallbackFetcher struct {
 func (f FallbackFetcher) Fetch(ctx context.Context, niche string, limit int) ([]Item, error) {
 	live := f.Live
 	if live == nil {
-		live = HTTPFetcher{}
+		live = DefaultFetcher()
 	}
 	seed := f.Seed
 	if seed == nil {
@@ -86,6 +232,10 @@ func (f FallbackFetcher) Fetch(ctx context.Context, niche string, limit int) ([]
 }
 
 func parseLiveSamples(body []byte) ([]Item, error) {
+	return parseSamples(body, "live")
+}
+
+func parseSamples(body []byte, source string) ([]Item, error) {
 	var rows []map[string]any
 	if err := json.Unmarshal(body, &rows); err != nil {
 		var wrap struct {
@@ -107,18 +257,21 @@ func parseLiveSamples(body []byte) ([]Item, error) {
 		if title == "" {
 			continue
 		}
+		country := strField(row, "country")
+		platform := strField(row, "platform")
+		observed := strField(row, "observed_on")
 		out = append(out, Item{
-			ID:         fmt.Sprintf("live-%d-%s", i+1, slug(title)),
-			Source:     "live",
+			ID:         fmt.Sprintf("%s-%s-%s-%s-%s", source, observed, slug(platform), slug(country), slug(title)),
+			Source:     source,
 			Niche:      nicheFrom(title, strField(row, "format", "platform")),
 			Title:      title,
 			Topic:      title,
-			Country:    strField(row, "country"),
-			Platform:   strField(row, "platform"),
+			Country:    country,
+			Platform:   platform,
 			Rank:       intField(row, "rank", i+1),
 			Score:      floatField(row, "norm_score", "score"),
 			URL:        strField(row, "source_url", "url"),
-			ObservedOn: strField(row, "observed_on"),
+			ObservedOn: observed,
 		})
 	}
 	return out, nil
