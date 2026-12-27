@@ -18,6 +18,7 @@ import (
 	"github.com/fahmi0812/SSRAM7A/internal/motion"
 	"github.com/fahmi0812/SSRAM7A/internal/paths"
 	"github.com/fahmi0812/SSRAM7A/internal/pstack"
+	"github.com/fahmi0812/SSRAM7A/internal/render"
 	"github.com/fahmi0812/SSRAM7A/internal/router"
 	"github.com/fahmi0812/SSRAM7A/internal/studio"
 	"github.com/fahmi0812/SSRAM7A/internal/trend"
@@ -68,6 +69,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdMCP(rest, stdout, stderr)
 	case "motion":
 		return cmdMotion(rest, stdout, stderr)
+	case "render":
+		return cmdRender(rest, stdout, stderr)
 	case "help":
 		printHelp(stdout)
 		return 0
@@ -93,7 +96,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "mcp", "motion", "help":
+	case "install", "route", "pstack", "mcp", "motion", "render", "help":
 		return s, rest
 	}
 	return "", rest
@@ -114,6 +117,7 @@ Commands:
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
+  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <id>] [--output <mp4>] [--json]
 `)
 }
 
@@ -644,6 +648,24 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 }
 
 func cmdShip(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("ship", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	output := fs.String("output", "", "rendered mp4 that must match a render_receipt")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if strings.TrimSpace(*output) != "" {
+		store, err := openLedger()
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		defer store.Close()
+		if err := render.VerifyReceipt(store, *output, ""); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+	}
 	out, code, err := studio.Ship()
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -651,6 +673,45 @@ func cmdShip(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprint(stdout, out)
 	return code
+}
+
+func cmdRender(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("render", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	mode := fs.String("mode", "", "komik|ugc|remake|clip|kartun")
+	project := fs.String("project", "", "project directory")
+	runID := fs.String("run", "", "run id")
+	output := fs.String("output", "", "output mp4")
+	asJSON := fs.Bool("json", false, "JSON output")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if *mode == "" || *project == "" {
+		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--run <run_id>] [--output <mp4>] [--json]")
+		return 2
+	}
+	store, err := openLedger()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	defer store.Close()
+	payload, err := render.Run(store, render.Options{
+		Mode: *mode, Project: *project, RunID: *runID, Output: *output,
+	})
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if *asJSON {
+		_ = encodeJSON(stdout, payload)
+	} else {
+		_ = encodeJSON(stdout, payload)
+	}
+	if ok, _ := payload["ok"].(bool); !ok {
+		return 1
+	}
+	return 0
 }
 
 func cmdUpdate(args []string, stdout, stderr io.Writer) int {
@@ -923,6 +984,8 @@ func cmdPstack(args []string, stdout, stderr io.Writer) int {
 	runID := fs.String("run", "default", "run id")
 	harnessName := fs.String("harness", "muse", "harness")
 	evidence := fs.String("evidence", "", "evidence")
+	output := fs.String("output", "", "rendered mp4 requiring a matching render_receipt")
+	requireReceipt := fs.Bool("require-receipt", false, "fail closed unless a valid render_receipt exists")
 	if err := fs.Parse(args[1:]); err != nil {
 		return 2
 	}
@@ -957,6 +1020,12 @@ func cmdPstack(args []string, stdout, stderr io.Writer) int {
 	case "advance":
 		cp, err = eng.Advance(*runID, *evidence)
 	case "verify":
+		if render.RequiresReceipt(store, *runID, *output, *requireReceipt) {
+			if err := render.VerifyReceipt(store, *output, *runID); err != nil {
+				fmt.Fprintln(stderr, err)
+				return 1
+			}
+		}
 		cp, err = eng.Verify(*runID, *evidence)
 	case "block":
 		cp, err = eng.Block(*runID, *evidence)

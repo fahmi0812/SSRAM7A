@@ -32,19 +32,23 @@ Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`moder
 | `ssram check` | `/cek` | Doctor, budgets, catalog, formulas, motion-2d |
 | `ssram ship` | `/kirim` | Export / deliver / backup |
 | `ssram update` | `/update` | Pull, rebuild, re-sync harnesses |
+| `ssram render` | | Official engine render + SQLite `render_receipt` |
 
 ```bash
 ssram start --setup picture --menu 3A --gas
 ssram make kartun --submode 3A --preview-only "stickman explainer"
 ssram make kartun --submode 3A --render --from-trend <handoff_id>
 ssram motion lint timeline.json
+ssram render --mode komik --project ./my-komik --output ./my-komik/render.mp4 --json
 ssram trend ide --niche tech --mode kartun --handoff --json
 ssram check
 ```
 
 Free-text Indonesian or English prompts auto-route when no slash command is typed.
 
-System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`.
+System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `render`.
+
+Creator renders must go through `ssram render`. `ssram pstack verify --output <mp4>` and `ssram ship --output <mp4>` fail closed without a SHA256-matched `render_receipt` whose `video_qa_ok` and `anti_rewind_ok` are true. Pose shots must progress `prep -> action -> peak -> settle` with holds `>= 0.55s`; `A-B-A-B` `0.22s` ping-pong is rejected by `MOTION-01` / `MOTION-02`.
 
 ## Domain Packs
 

@@ -82,15 +82,17 @@ func readSkill(root string, s router.Skill) (string, error) {
 func museAgents() string {
 	return `# SSRAM7A
 One job: Run the 6 SSRAM commands through ssram, with Persistence Ultrathink.
-Anti-jobs: Never stop on TODO, skip pstack phases, write /tmp, or invent FACT.
+Anti-jobs: Never stop on TODO, skip pstack, write /tmp, invent FACT, or write ad-hoc render scripts (render_*.py, build_video.py, raw ffmpeg) for UGC/Komik/Remake/Clip/Kartun.
 Voice: ringkas, bukti, tanpa pujian.
-Wake: SSRAM, /mulai, /buat, /riset, /cek, /kirim, /update, start, make, trend.
+Wake: SSRAM, /mulai, /buat, /riset, /cek, /kirim, /update, start, make, trend, render.
 
 Always ultrathink. Phases: plan -> build -> critic -> verify. Stop only on DONE with evidence or BLOCKED with a concrete blocker.
 
+Render: always ssram render (engines/studio or workers/motion-2d). It writes a SQLite render_receipt required by ssram pstack verify and ssram ship. Never ping-pong poses A-B-A-B (0.22s). Each shot: monotonic prep -> action -> peak -> settle, hold >= 0.55s, forward dissolve 0.22-0.30s.
+
 Paths: data $SSRAM_DATA_DIR default ~/.ssram. TMPDIR=$SSRAM_DATA_DIR/tmp. 0 B to /tmp. FFmpeg 1 thread. Render RSS < 235 MiB.
 
-Commands: start /mulai, make /buat, trend /riset, check /cek, ship /kirim, update /update.
+Commands: start /mulai, make /buat, trend /riset, check /cek, ship /kirim, update /update, render.
 
 Step 0: 1 Setup with Picture, 2 Setup no Picture. Then menu 1-6 and sub-modes 1A-6C. Improve defaults: Auto, Brutal, Panel Halus, Adem 2.0-3.5s, 3-Layer. Pre-render: show script+shotlist, approve with gas.
 
@@ -102,6 +104,7 @@ Studio: engines/studio. Kartun 3A-3D: workers/motion-2d. TrendRadar is Go.
 | Muse byte budgets | ssram check |
 | Ultrathink fail-closed | ssram pstack |
 | 1-thread FFmpeg, RSS, /tmp | doctor |
+| ssram render + anti-rewind | render_receipt MOTION-01/02 |
 `
 }
 

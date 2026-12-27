@@ -146,6 +146,24 @@ func (s *Store) migrate() error {
 			payload TEXT NOT NULL DEFAULT '{}',
 			consumed_at TEXT NOT NULL DEFAULT ''
 		);`,
+		`CREATE TABLE IF NOT EXISTS render_receipts (
+			receipt_id TEXT PRIMARY KEY,
+			run_id TEXT NOT NULL DEFAULT '',
+			mode TEXT NOT NULL,
+			engine TEXT NOT NULL,
+			output_path TEXT NOT NULL,
+			sha256 TEXT NOT NULL,
+			video_qa_ok INTEGER NOT NULL DEFAULT 0,
+			anti_rewind_ok INTEGER NOT NULL DEFAULT 0,
+			created_at TEXT NOT NULL
+		);`,
+		`CREATE INDEX IF NOT EXISTS idx_render_receipts_run ON render_receipts(run_id);`,
+		`CREATE INDEX IF NOT EXISTS idx_render_receipts_path ON render_receipts(output_path);`,
+		`CREATE TABLE IF NOT EXISTS render_runs (
+			run_id TEXT PRIMARY KEY,
+			mode TEXT NOT NULL,
+			created_at TEXT NOT NULL
+		);`,
 	}
 	for _, q := range stmts {
 		if _, err := s.db.Exec(q); err != nil {
@@ -295,4 +313,84 @@ func (s *Store) SQL() *sql.DB {
 		return nil
 	}
 	return s.db
+}
+
+// RenderReceipt is a verified official-engine render record.
+type RenderReceipt struct {
+	ReceiptID    string `json:"receipt_id"`
+	RunID        string `json:"run_id"`
+	Mode         string `json:"mode"`
+	Engine       string `json:"engine"`
+	OutputPath   string `json:"output_path"`
+	SHA256       string `json:"sha256"`
+	VideoQAOK    bool   `json:"video_qa_ok"`
+	AntiRewindOK bool   `json:"anti_rewind_ok"`
+	CreatedAt    string `json:"created_at"`
+}
+
+func boolToInt(v bool) int {
+	if v {
+		return 1
+	}
+	return 0
+}
+
+// SaveRenderReceipt inserts a receipt only after official QA gates pass.
+func (s *Store) SaveRenderReceipt(r RenderReceipt) error {
+	if r.ReceiptID == "" {
+		return fmt.Errorf("receipt_id required")
+	}
+	if r.CreatedAt == "" {
+		r.CreatedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	_, err := s.db.Exec(`INSERT INTO render_receipts(
+		receipt_id, run_id, mode, engine, output_path, sha256, video_qa_ok, anti_rewind_ok, created_at
+	) VALUES(?,?,?,?,?,?,?,?,?)`,
+		r.ReceiptID, r.RunID, r.Mode, r.Engine, r.OutputPath, r.SHA256,
+		boolToInt(r.VideoQAOK), boolToInt(r.AntiRewindOK), r.CreatedAt)
+	return err
+}
+
+func scanReceipt(scanner interface{ Scan(dest ...any) error }) (RenderReceipt, error) {
+	var r RenderReceipt
+	var vqa, ar int
+	err := scanner.Scan(&r.ReceiptID, &r.RunID, &r.Mode, &r.Engine, &r.OutputPath, &r.SHA256, &vqa, &ar, &r.CreatedAt)
+	r.VideoQAOK = vqa == 1
+	r.AntiRewindOK = ar == 1
+	return r, err
+}
+
+// FindReceiptByPath returns the newest receipt for an output path.
+func (s *Store) FindReceiptByPath(outputPath string) (RenderReceipt, error) {
+	row := s.db.QueryRow(`SELECT receipt_id, run_id, mode, engine, output_path, sha256, video_qa_ok, anti_rewind_ok, created_at
+		FROM render_receipts WHERE output_path=? ORDER BY created_at DESC LIMIT 1`, outputPath)
+	return scanReceipt(row)
+}
+
+// FindReceiptByRun returns the newest receipt for a run id.
+func (s *Store) FindReceiptByRun(runID string) (RenderReceipt, error) {
+	row := s.db.QueryRow(`SELECT receipt_id, run_id, mode, engine, output_path, sha256, video_qa_ok, anti_rewind_ok, created_at
+		FROM render_receipts WHERE run_id=? ORDER BY created_at DESC LIMIT 1`, runID)
+	return scanReceipt(row)
+}
+
+// RegisterRenderRun marks a run as a creator/video mode that requires a receipt.
+func (s *Store) RegisterRenderRun(runID, mode string) error {
+	if runID == "" {
+		return nil
+	}
+	_, err := s.db.Exec(`INSERT INTO render_runs(run_id, mode, created_at) VALUES(?,?,?)
+		ON CONFLICT(run_id) DO UPDATE SET mode=excluded.mode`,
+		runID, mode, time.Now().UTC().Format(time.RFC3339))
+	return err
+}
+
+// RenderRunMode returns the registered creator/video mode for a run, if any.
+func (s *Store) RenderRunMode(runID string) (string, error) {
+	var mode string
+	err := s.db.QueryRow(`SELECT mode FROM render_runs WHERE run_id=?`, runID).Scan(&mode)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return mode, err
 }

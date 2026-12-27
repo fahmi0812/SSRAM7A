@@ -2031,21 +2031,18 @@ def verify_pose_motion(
                 f"Strobe cut rate detected: {cut_rate_per_sec:.2f} cut/s (> 2.0 cut/s) in story_beats mode"
             )
     elif animation_mode == "cel_frames":
-        # Forward cel animation swaps rapidly inside shots; reject only severe A-B-A ping-pong oscillation.
-        sched_paths = [str(entry.get("path")) for entry in schedule]
-        if len(sched_paths) >= 4 and len(set(sched_paths)) >= 2:
-            triplets = len(sched_paths) - 2
-            ping_pong_hits = sum(
-                1
-                for i in range(triplets)
-                if sched_paths[i] == sched_paths[i + 2] and sched_paths[i] != sched_paths[i + 1]
-            )
-            if ping_pong_hits * 2 > triplets:
-                strobe_fail = True
-                strobe_warning = (
-                    f"Severe A-B-A ping-pong oscillation in cel_frames ({ping_pong_hits}/{triplets} triplets)"
-                )
-                errors.append(strobe_warning)
+        from studio.anti_rewind import validate_cel_schedule
+
+        gate = validate_cel_schedule(schedule, enforce_min_hold=True)
+        if not gate.get("ok"):
+            strobe_fail = True
+            first = (gate.get("issues") or [{}])[0]
+            strobe_warning = str(first.get("message") or "MOTION-01/MOTION-02 cel sequence failed")
+            if "ping-pong" not in strobe_warning.lower() and "rewind" not in strobe_warning.lower():
+                strobe_warning = f"ping-pong/anti-rewind: {strobe_warning}"
+            errors.append(strobe_warning)
+            for item in (gate.get("issues") or [])[1:]:
+                errors.append(str(item.get("message") or item))
 
     chosen: List[float] = []
     if len(candidates) <= 3:

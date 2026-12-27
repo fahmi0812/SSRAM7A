@@ -340,6 +340,7 @@ def evaluate_video_qa(
     silent_ok: bool = False,
     allow_letterbox: bool = False,
     produce_meta: Optional[Dict[str, Any]] = None,
+    check_anti_rewind: bool = True,
 ) -> Dict[str, Any]:
     """PASS only when a mastered MP4 clears media_qa plus remake quality gates."""
     if report is not None:
@@ -410,6 +411,16 @@ def evaluate_video_qa(
                     "Use full-bleed crop (scale=W:H:force_original_aspect_ratio=increase,crop=W:H). "
                     "Pass --allow-letterbox only as an explicit override."
                 )
+        if check_anti_rewind:
+            from studio.anti_rewind import evaluate_visual_anti_rewind
+
+            visual = evaluate_visual_anti_rewind(mp4)
+            quality["anti_rewind"] = visual
+            out["anti_rewind"] = visual
+            out["anti_rewind_ok"] = bool(visual.get("ok"))
+            if not visual.get("ok"):
+                for item in visual.get("issues") or []:
+                    extra.append(str(item.get("message") or item))
 
     if meta:
         coverage = meta.get("visual_anchor_coverage")
