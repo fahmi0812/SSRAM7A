@@ -39,7 +39,7 @@ ssram start --setup picture --menu 3A --gas
 ssram make kartun --submode 3A --preview-only "stickman explainer"
 ssram make kartun --submode 3A --render --from-trend <handoff_id>
 ssram motion lint timeline.json
-ssram render --mode komik --project ./my-komik --output ./my-komik/render.mp4 --json
+ssram render --mode komik --project ./my-komik --audio ./my-komik/mix.wav --output ./my-komik/render.mp4 --json
 ssram trend ide --niche tech --mode kartun --handoff --json
 ssram check
 ```

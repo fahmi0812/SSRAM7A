@@ -9,8 +9,17 @@ import (
 	"path/filepath"
 )
 
+// RenderAudio carries optional real-audio inputs for ssram render.
+type RenderAudio struct {
+	Audio                 string
+	Ambience              string
+	BGM                   string
+	Subtitles             string
+	AllowPlaceholderAudio bool
+}
+
 // RenderProject runs the official engines/studio storyboard renderer.
-func RenderProject(mode, project, output string) (map[string]any, error) {
+func RenderProject(mode, project, output string, audio RenderAudio) (map[string]any, error) {
 	if !Available() {
 		return nil, fmt.Errorf("studio engine missing")
 	}
@@ -18,7 +27,23 @@ func RenderProject(mode, project, output string) (map[string]any, error) {
 	if _, err := os.Stat(script); err != nil {
 		return nil, fmt.Errorf("ssram_render.py missing: %w", err)
 	}
-	cmd := exec.Command("python3", script, "--mode", mode, "--project", project, "--output", output, "--json")
+	args := []string{script, "--mode", mode, "--project", project, "--output", output, "--json"}
+	if audio.Audio != "" {
+		args = append(args, "--audio", audio.Audio)
+	}
+	if audio.Ambience != "" {
+		args = append(args, "--ambience", audio.Ambience)
+	}
+	if audio.BGM != "" {
+		args = append(args, "--bgm", audio.BGM)
+	}
+	if audio.Subtitles != "" {
+		args = append(args, "--subtitles", audio.Subtitles)
+	}
+	if audio.AllowPlaceholderAudio {
+		args = append(args, "--allow-placeholder-audio")
+	}
+	cmd := exec.Command("python3", args...)
 	cmd.Dir = Home()
 	cmd.Env = append(env(), "PYTHONPATH="+Home())
 	var buf bytes.Buffer

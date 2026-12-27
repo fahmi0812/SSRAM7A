@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
@@ -137,7 +138,7 @@ func TestRenderRejectsPingPongAndWritesReceiptOnForward(t *testing.T) {
 	bad := t.TempDir()
 	writeStoryboard(t, bad, true)
 	badOut := filepath.Join(bad, "bad.mp4")
-	payload, err := Run(store, Options{Mode: "komik", Project: bad, RunID: "bad", Output: badOut})
+	payload, err := Run(store, Options{Mode: "komik", Project: bad, RunID: "bad", Output: badOut, AllowPlaceholderAudio: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +152,7 @@ func TestRenderRejectsPingPongAndWritesReceiptOnForward(t *testing.T) {
 	good := t.TempDir()
 	writeStoryboard(t, good, false)
 	goodOut := filepath.Join(good, "good.mp4")
-	payload, err = Run(store, Options{Mode: "komik", Project: good, RunID: "good", Output: goodOut})
+	payload, err = Run(store, Options{Mode: "komik", Project: good, RunID: "good", Output: goodOut, AllowPlaceholderAudio: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,6 +160,87 @@ func TestRenderRejectsPingPongAndWritesReceiptOnForward(t *testing.T) {
 		t.Fatalf("forward render must pass: %v", payload)
 	}
 	if err := VerifyReceipt(store, goodOut, "good"); err != nil {
+		t.Fatal(err)
+	}
+	if rec, err := store.FindReceiptByPath(goodOut); err != nil {
+		t.Fatal(err)
+	} else if rec.AudioMode != "placeholder_audio" {
+		t.Fatalf("placeholder receipt audio_mode=%q", rec.AudioMode)
+	}
+}
+
+func writeWAV(t *testing.T, path string, freq float64, seconds float64) {
+	t.Helper()
+	cmd := exec.Command("python3", "-c", `
+import math, struct, sys, wave
+path, freq, seconds = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
+rate = 44100
+n = max(1, int(rate * seconds))
+with wave.open(path, "w") as wf:
+    wf.setnchannels(2)
+    wf.setsampwidth(2)
+    wf.setframerate(rate)
+    frames = bytearray()
+    for i in range(n):
+        t = i / float(rate)
+        sample = 0.42 * (0.72 * math.sin(2 * math.pi * freq * t) + 0.22 * math.sin(4 * math.pi * freq * t))
+        val = int(max(-0.95, min(0.95, sample)) * 32767)
+        frames.extend(struct.pack("<hh", val, val))
+    wf.writeframes(bytes(frames))
+`, path, strconv.FormatFloat(freq, 'f', 3, 64), strconv.FormatFloat(seconds, 'f', 3, 64))
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("wav: %v %s", err, out)
+	}
+}
+
+func TestRenderFailClosedWithoutAudioAndAcceptsMasterWAV(t *testing.T) {
+	root := findRoot(t)
+	t.Setenv("SSRAM_ROOT", root)
+	data := t.TempDir()
+	t.Setenv("SSRAM_DATA_DIR", data)
+	store, err := ledger.Open(filepath.Join(data, "ssram.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	silent := t.TempDir()
+	writeStoryboard(t, silent, false)
+	silentOut := filepath.Join(silent, "silent.mp4")
+	payload, err := Run(store, Options{Mode: "komik", Project: silent, RunID: "silent", Output: silentOut})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := payload["ok"].(bool); ok {
+		t.Fatalf("render without audio must fail closed: %v", payload)
+	}
+	if written, _ := payload["receipt_written"].(bool); written {
+		t.Fatal("receipt must not be written when audio is missing")
+	}
+
+	good := t.TempDir()
+	writeStoryboard(t, good, false)
+	master := filepath.Join(good, "master.wav")
+	writeWAV(t, master, 246, 2.6)
+	goodOut := filepath.Join(good, "good.mp4")
+	payload, err = Run(store, Options{Mode: "komik", Project: good, RunID: "master", Output: goodOut, Audio: master})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := payload["ok"].(bool); !ok {
+		t.Fatalf("master audio render must pass: %v", payload)
+	}
+	if mode, _ := payload["audio_mode"].(string); mode != "master_audio" {
+		t.Fatalf("audio_mode=%v payload=%v", payload["audio_mode"], payload)
+	}
+	rec, err := store.FindReceiptByPath(goodOut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.AudioMode != "master_audio" {
+		t.Fatalf("receipt audio_mode=%q", rec.AudioMode)
+	}
+	if err := VerifyReceipt(store, goodOut, "master"); err != nil {
 		t.Fatal(err)
 	}
 }

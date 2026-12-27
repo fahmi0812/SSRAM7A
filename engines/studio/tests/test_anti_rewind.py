@@ -159,7 +159,7 @@ class AntiRewindTests(unittest.TestCase):
             encoding="utf-8",
         )
         out = self.tmp / "ok.mp4"
-        res = render_storyboard(project, out)
+        res = render_storyboard(project, out, allow_placeholder_audio=True)
         self.assertTrue(res["ok"], res)
         self.assertTrue(res["video_qa_ok"], res)
         self.assertTrue(res["anti_rewind_ok"], res)
