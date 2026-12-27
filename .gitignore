@@ -1,8 +1,8 @@
 # Go build artifacts — never commit binaries
 /ssram
 /ssram.exe
-/cmd/ssram
-/cmd/ssram.exe
+/cmd/ssram/ssram
+/cmd/ssram/ssram.exe
 /bin/
 /dist/
 *.exe
