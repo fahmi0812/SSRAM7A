@@ -24,9 +24,10 @@ Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`moder
 
 ## Production knowledge base
 
-A fresh clone already includes the Higgsfield Master KB playbooks, the portable 3-bot Grok Bot wiring, and reusable studio project templates.
+A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Google Vids Omni production setup, the portable 3-bot Grok Bot wiring, and reusable studio project templates.
 
 - Playbooks: [`docs/playbooks/`](docs/playbooks/)
+- Golden Omni setup: [`docs/playbooks/07-golden-omni-production-setup.md`](docs/playbooks/07-golden-omni-production-setup.md)
 - 3-bot wiring: [`docs/grokbot-wiring-blueprint.md`](docs/grokbot-wiring-blueprint.md)
 - Muse 3-session wiring: [`docs/muse-multi-session-wiring.md`](docs/muse-multi-session-wiring.md)
 - Studio starters: [`templates/studio/`](templates/studio/) (`BIBLE.template.md`, `STATE.template.json`)
@@ -219,7 +220,7 @@ python3 workers/google-video/generate.py --dry-run --provider google-omni --prom
 
 Cost classes, stated before any paid generation: `Gratis Lokal`, `Gratis Kuota Harian/Promo`, `Gratis Kuota Harian/Promo (Browser)`, `Kredit API`. Google clips land in `clips/` then go through `ssram render` (MOTION-01/02, `-16 LUFS`, SQLite `render_receipts`). `ssram render` records the engine on SQLite `render_receipts`. Grok Bot-only skills `elevenlabs-creative-ssram`, `html-motion-studio`, `google-video-studio`, and `microdrama-studio` are `muse_eligible: false`. `browser-video-studio` is `muse_eligible: true` so Muse and Grok Bot share the same synced browser path.
 
-Synced `google-browser` funnel (no Menu `7`): Step 0 -> Sub-Menu `1A–5C` -> `Engine: ai-video` -> `Provider: google-browser` -> `1. Browser Laptop (Extension)` or `2. Browser VM` -> hybrid `ssram render`. `--browser-app google-flow` uses `https://labs.google/fx/tools/flow` (50 credits/day = 5x Veo 3.1 Lite). `--browser-app google-vids` uses `https://vids.new` (~500s promo). Google Vids split: `Buat gambar` is text-only (no model picker, no reference-image upload); `Klip video AI → Bahan (Omni)` accepts up to 6 reference images (`9:16`, `720p`/`1080p`, `10s`). Default `--browser-finish hybrid` downloads hero MP4s into `clips/` then finishes in `ssram render`. Use `--browser-finish full-vids` only when the user wants a full Google Vids template export. Gate serialized microdrama with `ssram drama lint episode.json` (`OPTICS-01..04`, `MICRODRAMA-01..03`, `LOC-01`, `ASSET-01`, `PROMPT-01`, `DRAMA-04`) before burning quota.
+Synced `google-browser` funnel (no Menu `7`): Step 0 -> Sub-Menu `1A–5C` -> `Engine: ai-video` -> `Provider: google-browser` -> `1. Browser Laptop (Extension)` or `2. Browser VM` -> hybrid `ssram render`. `--browser-app google-flow` uses `https://labs.google/fx/tools/flow` (50 credits/day = 5x Veo 3.1 Lite). `--browser-app google-vids` uses `https://vids.new` (~500s promo). Google Vids split: `Buat gambar` is text-only (no model picker, no reference-image upload); `Klip video AI → Bahan (Omni)` accepts up to 6 reference images (`9:16`, `720p`/`1080p`, `10s`). Default `--browser-finish hybrid` downloads hero MP4s into `clips/` then finishes in `ssram render`. Use `--browser-finish full-vids` only when the user wants a full Google Vids template export. Gate serialized microdrama with `ssram drama lint episode.json` (`OPTICS-01..04`, `MICRODRAMA-01..03`, `LOC-01`, `ASSET-01`, `PROMPT-01`, `DRAMA-04`) before burning quota. Omni production contract: [`docs/playbooks/07-golden-omni-production-setup.md`](docs/playbooks/07-golden-omni-production-setup.md) (native Omni audio, borderless prompts, 2-person blocking, post QA before look grade).
 
 ## Studio engine
 
