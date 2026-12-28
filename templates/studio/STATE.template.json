@@ -1,0 +1,61 @@
+{
+  "schema": "ssram.studio.state.v1",
+  "project_slug": "<project-slug>",
+  "brand_handle": "<brand-handle>",
+  "bible_path": "BIBLE.md",
+  "updated_at": null,
+  "active_episode": 1,
+  "status": "idle",
+  "google_account": "<your-google-account@gmail.com>",
+  "quota": {
+    "vids_omni_seconds_remaining": 480,
+    "vids_omni_clip_seconds": 10,
+    "vids_omni_max_refs": 6,
+    "flow_credits_remaining": 50,
+    "last_quota_check_at": null
+  },
+  "lint": {
+    "episode_json": "episodes/ep01/episode.json",
+    "gates": [
+      "OPTICS-01",
+      "OPTICS-02",
+      "OPTICS-03",
+      "OPTICS-04",
+      "MICRODRAMA-01",
+      "MICRODRAMA-02",
+      "MICRODRAMA-03",
+      "LOC-01",
+      "ASSET-01",
+      "PROMPT-01",
+      "DRAMA-04"
+    ],
+    "last_ok": null,
+    "last_run_at": null,
+    "findings": 0,
+    "warnings": 0
+  },
+  "cast": {
+    "lead": "<lead-id>",
+    "foil": "<foil-id>",
+    "rival": "<rival-id>"
+  },
+  "shots": [
+    {
+      "id": "s01",
+      "episode": 1,
+      "kind": "still",
+      "status": "pending",
+      "take_path": null,
+      "qa": {
+        "integrity": null,
+        "logic": null,
+        "cinema": null
+      },
+      "quota_seconds_spent": 0,
+      "completed_at": null
+    }
+  ],
+  "renders": [],
+  "last_completed_shot_id": null,
+  "notes": "Update this ledger after every completed shot or render. Do not store secrets."
+}
