@@ -106,26 +106,20 @@ Wake: SSRAM, /mulai, /buat, /riset, /cek, /kirim, /update, start, make, trend, r
 
 Always ultrathink. Phases: plan -> build -> critic -> verify. Stop only on DONE with evidence or BLOCKED with a concrete blocker.
 
-Render: always ssram render. SQLite render_receipt required by pstack verify and ship. Never ping-pong A-B-A-B (0.22s). Each shot: monotonic prep -> action -> peak -> settle, hold >= 0.55s, dissolve 0.22-0.30s.
-
+Render: always ssram render --combo|--look. SQLite render_receipt required by pstack verify and ship. Never ping-pong A-B-A-B (0.22s). Each shot: monotonic prep -> action -> peak -> settle, hold >= 0.55s, dissolve 0.22-0.30s.
+Preset: ssram preset list|show|suggest. Drama: ssram drama lint PRESET-01 format_mode 22-45s/60-90s.
 Brain: ssram brain seed|move (avoid default pick, log move, zero AI-slop).
 
 Paths: $SSRAM_DATA_DIR default ~/.ssram. TMPDIR=$SSRAM_DATA_DIR/tmp. 0 B to /tmp. FFmpeg 1 thread. RSS < 235 MiB.
 
-Commands: start /mulai, make /buat, trend /riset, check /cek, ship /kirim, update /update, render, brain.
+Commands: start /mulai, make /buat, trend /riset, check /cek, ship /kirim, update /update, render, brain, preset, drama.
 
 Step 0: 1 Picture, 2 no Picture. Menu 1-6, 1A-6C. Improve: Auto, Brutal, Panel Halus, Adem 2.0-3.5s, 3-Layer. Pre-render: script+shotlist, gas.
 
 Studio: engines/studio. Kartun 3A-3D: workers/motion-2d. TrendRadar is Go.
 
-## Rule table
-| Rule | Enforced by |
-| 6 commands, Step 0, menu | ssram start |
-| Muse byte budgets | ssram check |
-| Ultrathink fail-closed | ssram pstack |
-| 1-thread FFmpeg, RSS, /tmp | doctor |
-| ssram render + anti-rewind | render_receipt MOTION-01/02 |
-| Brain avoid-default, no slop | ssram brain BRAIN-01/02 |
+## Rules
+6 commands/Step 0/menu: ssram start. Muse budgets: ssram check. Ultrathink: ssram pstack. 1-thread FFmpeg/RSS/tmp: doctor. render+anti-rewind: MOTION-01/02. Brain: BRAIN-01/02.
 `
 }
 
@@ -219,23 +213,29 @@ Use the single binary ssram. Route skills before loading context:
 Unified commands: start, make, trend, check, ship, update.
 Aliases: /mulai /buat /riset /cek /kirim /update.
 
+Extended commands: render (--combo|--look), preset (list|show|suggest), drama lint (11 gates: %s + PRESET-01; format_mode standalone 22-45s / serialized 60-90s), brain, decompile, fetch-ref.
+
+Production references: docs/playbooks/ (6 portable playbooks).
+
 pstack roles:
 %s
 
 Always finish with verification evidence. Stop only on DONE or BLOCKED.
-`, target, pack, string(roles))
+`, target, pack, microdramaGateCSV(), string(roles))
 }
 
 func antigravityPlugin(pack string) string {
 	return fmt.Sprintf(`{
   "name": "ssram7a",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "pack": %q,
   "skills_dir": "skills",
   "pstack": "pstack.json",
-  "route": "ssram route"
+  "route": "ssram route",
+  "presets": "registry/presets.json",
+  "microdrama_gates": %s
 }
-`, pack)
+`, pack, microdramaGatesJSON())
 }
 
 func grokbotRules(pack string) string {
@@ -248,9 +248,12 @@ Route before loading skills:
 
     ssram route "<task>" --pack %s --harness grokbot --top 5
 
-Unified commands: start, make, trend, check, ship, update, render, decompile, fetch-ref, brain, drama.
+Unified commands: start, make, trend, check, ship, update, render, decompile, fetch-ref, brain, drama, preset.
 
-Microdrama: ssram drama lint <episode.json> before burning Google Vids/Omni quota. Gates: %s. OPTICS-01 single-lens vanishing point, OPTICS-02 golden ratio / rule of thirds, OPTICS-03 single key-light + catchlight, OPTICS-04 slow-in/slow-out + max 1 camera axis, MICRODRAMA-01 9:16 60-90s hook + studiozxz clean_en_only, MICRODRAMA-02 max 2 chars/Omni shot + >=70%% solo close-up/medium + max 6 Omni refs, MICRODRAMA-03 Instagram AI Info ai_disclosure_required, LOC-01 4-check location lock, ASSET-01 >2-shot prop lock + character-sheet hygiene, PROMPT-01 Line-1 Size+Angle+Lens + emotional subtext + anti-slop, DRAMA-04 4-part arc + music dead-stop. Google Vids split: Buat gambar is text-only (no model picker, no ref upload); Klip video AI -> Bahan (Omni) accepts up to 6 refs, 9:16, 10s.
+Preset: ssram preset list|show|suggest. Render look: ssram render --combo|--look. PRESET-01 validates optional preset IDs against registry/presets.json.
+Playbooks: docs/playbooks/ (6 portable production playbooks).
+
+Microdrama: ssram drama lint <episode.json> before burning Google Vids/Omni quota. Gates: %s. OPTICS-01 single-lens vanishing point, OPTICS-02 golden ratio / rule of thirds, OPTICS-03 single key-light + catchlight, OPTICS-04 slow-in/slow-out + max 1 camera axis, MICRODRAMA-01 9:16 format_mode standalone 22-45s vs serialized 60-90s hook + studiozxz clean_en_only, MICRODRAMA-02 max 2 chars/Omni shot + >=70%% solo close-up/medium + max 6 Omni refs, MICRODRAMA-03 Instagram AI Info ai_disclosure_required, LOC-01 4-check location lock, ASSET-01 >2-shot prop lock + character-sheet hygiene, PROMPT-01 Line-1 Size+Angle+Lens + emotional subtext + anti-slop, DRAMA-04 4-part arc + music dead-stop, PRESET-01 optional preset IDs. Google Vids split: Buat gambar is text-only (no model picker, no ref upload); Klip video AI -> Bahan (Omni) accepts up to 6 refs, 9:16, 10s.
 
 Production engines (pick explicitly; photo-motion is optional, never the forced default):
 1. ai-video — multi-provider. --provider elevenlabs|google-omni|google-veo|google-flow-free|google-browser. Creative Flows, Templates, GenerateVideo, Gemini Omni Flash, Vertex Veo 3.1, Flow/Vids clip import, synced browser Flow/Vids.
@@ -288,6 +291,8 @@ func grokbotConfig(pack string) string {
   "native_generate": ["GenerateImage", "GenerateVideo"],
   "brain": true,
   "drama": true,
+  "presets": "registry/presets.json",
+  "playbooks": "docs/playbooks",
   "microdrama_gates": %s,
   "google_vids_split": {
     "buat_gambar": "text-only, no model picker, no reference-image upload",
@@ -310,6 +315,12 @@ Route before loading skills:
 
     ssram route "<task>" --pack %s --harness antigravity --top 5
 
+Preset: ssram preset list|show|suggest. 50 entries across 5 layers: looks, cameras, lighting, transitions, combos.
+Render: ssram render --combo <id> --look <id>.
+Drama: ssram drama lint. 11 gates: %s. format_mode: standalone 22-45s vs serialized 60-90s. PRESET-01 validates optional preset IDs.
+Brain: ssram brain seed|move.
+Playbooks: docs/playbooks/ (6 portable production playbooks).
+
 pstack roles (planner, builder, critic, verifier):
 %s
 
@@ -318,7 +329,7 @@ Install MCP binaries on demand (never from git):
     ssram mcp install all
 
 Always finish with verification evidence. Stop only on DONE or BLOCKED.
-`, pack, string(roles))
+`, pack, microdramaGateCSV(), string(roles))
 }
 
 func mcpManifest(root string) (string, error) {

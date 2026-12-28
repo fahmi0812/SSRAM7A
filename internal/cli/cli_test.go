@@ -403,8 +403,8 @@ func TestInstallHarnessGrokbotAndMuseUntouched(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(agents) != 1527 {
-		t.Fatalf("AGENTS.md %d B, want 1527", len(agents))
+	if len(agents) != 1525 {
+		t.Fatalf("AGENTS.md %d B, want 1525", len(agents))
 	}
 }
 
