@@ -216,7 +216,7 @@ Aliases: /mulai /buat /riset /cek /kirim /update.
 
 Extended commands: render (--combo|--look), preset (list|show|suggest), drama lint (11 gates: %s + PRESET-01; format_mode standalone 22-45s / serialized 60-90s), brain, decompile, fetch-ref, setup (ssram setup <project_dir>).
 
-Production references: docs/playbooks/ (7 portable playbooks).
+Production references: docs/playbooks/ (8 portable playbooks).
 
 pstack roles:
 %s
@@ -253,7 +253,7 @@ Unified commands: start, make, trend, check, ship, update, render, decompile, fe
 
 Setup: ssram setup <project_dir> scaffolds BIBLE.md/STATE.json and reports Studio+Scout spawn/reuse.
 Preset: ssram preset list|show|suggest. Render look: ssram render --combo|--look. PRESET-01 validates optional preset IDs against registry/presets.json.
-Playbooks: docs/playbooks/ (7 portable production playbooks).
+Playbooks: docs/playbooks/ (8 portable production playbooks).
 
 Microdrama: ssram drama lint <episode.json> before burning Google Vids/Omni quota. Gates: %s. OPTICS-01 single-lens vanishing point, OPTICS-02 golden ratio / rule of thirds, OPTICS-03 single key-light + catchlight, OPTICS-04 slow-in/slow-out + max 1 camera axis, MICRODRAMA-01 9:16 format_mode standalone 22-45s vs serialized 60-90s hook + studiozxz clean_en_only, MICRODRAMA-02 max 2 chars/Omni shot + >=70%% solo close-up/medium + max 6 Omni refs, MICRODRAMA-03 Instagram AI Info ai_disclosure_required, LOC-01 4-check location lock, ASSET-01 >2-shot prop lock + character-sheet hygiene, PROMPT-01 Line-1 Size+Angle+Lens + emotional subtext + anti-slop, DRAMA-04 4-part arc + music dead-stop, PRESET-01 optional preset IDs. Google Vids split: Buat gambar is text-only (no model picker, no ref upload); Klip video AI -> Bahan (Omni) accepts up to 6 refs, 9:16, 10s.
 
@@ -322,7 +322,7 @@ Render: ssram render --combo <id> --look <id>.
 Drama: ssram drama lint. 11 gates: %s. format_mode: standalone 22-45s vs serialized 60-90s. PRESET-01 validates optional preset IDs.
 Brain: ssram brain seed|move.
 Setup: ssram setup <project_dir> scaffolds the studio folder and reports Studio+Scout spawn/reuse.
-Playbooks: docs/playbooks/ (7 portable production playbooks).
+Playbooks: docs/playbooks/ (8 portable production playbooks).
 
 pstack roles (planner, builder, critic, verifier):
 %s

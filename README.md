@@ -28,6 +28,7 @@ A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Go
 
 - Playbooks: [`docs/playbooks/`](docs/playbooks/)
 - Golden Omni setup: [`docs/playbooks/07-golden-omni-production-setup.md`](docs/playbooks/07-golden-omni-production-setup.md) — Google Vids + Google Flow (`Omni 1.2 Flash`) auto-fallback and Global 2026 zero-outro retention rules
+- Reels post-launch diagnostics: [`docs/playbooks/08-reels-post-launch-diagnostics.md`](docs/playbooks/08-reels-post-launch-diagnostics.md) — 1h/3h/24h/48h decision tree, edit-only hook rescue, public `@lenarivieras` benchmark, and agent Insights handoff template
 - 3-bot wiring: [`docs/grokbot-wiring-blueprint.md`](docs/grokbot-wiring-blueprint.md)
 - Muse 3-session wiring: [`docs/muse-multi-session-wiring.md`](docs/muse-multi-session-wiring.md)
 - Studio starters: [`templates/studio/`](templates/studio/) (`BIBLE.template.md`, `STATE.template.json`)
@@ -76,14 +77,14 @@ Creator renders must go through `ssram render`. `ssram pstack verify --output <m
 
 ## Domain Packs
 
-`registry/catalog.json` is the single skill index. **107** unique skills:
+`registry/catalog.json` is the single skill index. **108** unique skills:
 
 | Pack | Skills | Scope |
 | :--- | ---: | :--- |
 | `creator` | 31 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative + Google Video, synced Muse+Grok Bot browser Flow/Vids, `@studiozxz` microdrama |
 | `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
 | `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz, kartun 3A–3D |
-| `trend` | 4 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |
+| `trend` | 5 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |
 
 Every `SKILL.md` is `<= 24,000 B`. Muse-eligible creator skills stay `< 6,144 B`.
 

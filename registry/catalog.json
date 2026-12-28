@@ -641,6 +641,38 @@
       "bytes": 222
     },
     {
+      "id": "reels-postmortem",
+      "pack": "trend",
+      "title": "Reels Postmortem",
+      "description": "Post-launch Instagram Reels diagnostics (1h/3h/24h/48h), edit-only hook rescue, public cadence benchmarks, and agent Insights handoff template.",
+      "tags": [
+        "reels",
+        "insights",
+        "diagnostics",
+        "postmortem",
+        "retention",
+        "hook",
+        "benchmark"
+      ],
+      "aliases": [
+        "trend",
+        "postmortem"
+      ],
+      "harnesses": [
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini",
+        "grokbot"
+      ],
+      "muse_eligible": false,
+      "path": "packs/trend/skills/reels-postmortem/SKILL.md",
+      "source_plugin": "ssram7a-phase4",
+      "bytes": 1465
+    },
+    {
       "id": "design-assets",
       "pack": "dev",
       "title": "design-assets",
