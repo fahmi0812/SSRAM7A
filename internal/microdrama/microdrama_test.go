@@ -603,3 +603,41 @@ func TestUnknownPresetFieldsFailLint(t *testing.T) {
 		}
 	}
 }
+
+func TestBareFilmGrainInOmniWarnsPROMPT01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 1, func(sh *Shot) {
+		sh.Kind = KindOmniVideo
+		sh.Prompt += " Subtle 35mm film grain across the highlights."
+	})
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("bare film grain in omni_video should warn, not fail: %s", findingText(rep))
+	}
+	if !hasWarning(rep, "PROMPT-01") {
+		t.Fatalf("bare film grain in omni_video must emit a PROMPT-01 warning: %+v", rep.Warnings)
+	}
+	found := false
+	for _, w := range rep.Warnings {
+		if w.Code == "PROMPT-01" && strings.Contains(w.Fix, "full-bleed borderless frame, no film borders") && strings.Contains(w.Fix, "FFmpeg post") {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("PROMPT-01 bare film-grain warning must carry the borderless/FFmpeg remediation: %+v", rep.Warnings)
+	}
+}
+
+func TestFilmGrainWithBorderlessGuardPassesPROMPT01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 1, func(sh *Shot) {
+		sh.Kind = KindOmniVideo
+		sh.Prompt += " Subtle 35mm film grain, full-bleed borderless frame, no film borders."
+	})
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("film grain with borderless guard must pass: %s", findingText(rep))
+	}
+	if hasWarning(rep, "PROMPT-01") {
+		t.Fatalf("film grain with borderless guard must emit 0 PROMPT-01 warnings: %+v", rep.Warnings)
+	}
+}

@@ -109,3 +109,27 @@ Do not grade or burn subtitles until picture QA is clean.
 3. **Then** apply the look grade (`ssram render --combo|--look`), two-pass `loudnorm`, `yuv420p`, `+faststart`, synced `<=2`-line EN subtitles, `0–2.6s` hook title, and last-`2.2s` watermark.
 
 If a take fails Level-1 integrity (hands, face, borders, extra people), regenerate or trim. Do not hide a bad Omni frame under a heavier grade.
+---
+
+## 5. Google Flow (`flow.google.com`) Verified Browser Playbook & Auto-Fallback (Dec 2026)
+
+Google Flow runs on a **separate credit pool** from Google Vids (Google AI Pro = `1,000 credits/mo`, resets monthly; cannot top up Google Vids). Use Google Flow as the **auto-fallback** when Google Vids promo quota hits `0s`, before falling back to paid APIs.
+
+| Setting | Verified Contract (Dec 2026) |
+| :--- | :--- |
+| **UI mode** | Chat-agent driven (`Setelan agen -> Default video`), replacing the legacy direct prompt box. |
+| **Reference upload** | Click `+` (`"Tambahkan bahan ke kotak perintah"`) -> `Upload media` -> select character cast sheet / prop asset -> `Tambahkan ke perintah`. Zero policy refusal on verified character/prop refs. |
+| **Models** | `Omni 1.2 Flash` (default, `9:16` / `16:9`, native audio) and `Veo 3.1 - Lite`. |
+| **Verified pricing (`Omni 1.2 Flash`)** | `3 credits/sec` -> `4s = 12 credits`, `8s = 24 credits` (`8s` max per clip; `10s` not offered). |
+| **Credit confirmation** | Agent prompts `Apakah Anda ingin mulai membuat 1 video ini menggunakan X kredit?` -> click `Setujui`. |
+| **Free `1080p` download** | Editor download menu -> `1080p (Resolusi ditingkatkan)` (~1 min upscale, `0` extra credits). |
+| **Borderless prompt guard** | Always include `"full-bleed borderless frame, no film borders"`. |
+
+**Why the borderless guard matters on Flow:** writing `"35mm film grain"` alone without a borderless guard can trigger a fake `50mm` top film border in Google Flow / Vids Omni. `ssram drama lint` `PROMPT-01` emits a warning when an `omni_video` shot contains bare `"35mm film grain"`, `"35mm grain"`, or `"film grain"` without `"borderless"` or `"no film border"`. Keep film grain in FFmpeg post.
+
+---
+
+## 6. Global 2026 Retention & Publishing Standards (Reels / TikTok / Shorts)
+
+- **Zero-outro rule:** Hard-cut `0.5–0.8s` after the emotional payoff + subtle `@brand` tail watermark. Do **not** append `"like & follow"` outro cards — they trigger pre-ending retention cliffs and engagement-bait throttling. Put discussion or DM-share questions in captions or pinned comments instead.
+- **Global English prime-time overlap:** `04:30 WIB` (`16:30 EST` / `21:30 GMT`) hits US East/West, UK/EU, and Australia simultaneously.

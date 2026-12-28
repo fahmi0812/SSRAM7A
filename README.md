@@ -27,7 +27,7 @@ Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`moder
 A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Google Vids Omni production setup, the portable 3-bot Grok Bot wiring, and reusable studio project templates.
 
 - Playbooks: [`docs/playbooks/`](docs/playbooks/)
-- Golden Omni setup: [`docs/playbooks/07-golden-omni-production-setup.md`](docs/playbooks/07-golden-omni-production-setup.md)
+- Golden Omni setup: [`docs/playbooks/07-golden-omni-production-setup.md`](docs/playbooks/07-golden-omni-production-setup.md) — Google Vids + Google Flow (`Omni 1.2 Flash`) auto-fallback and Global 2026 zero-outro retention rules
 - 3-bot wiring: [`docs/grokbot-wiring-blueprint.md`](docs/grokbot-wiring-blueprint.md)
 - Muse 3-session wiring: [`docs/muse-multi-session-wiring.md`](docs/muse-multi-session-wiring.md)
 - Studio starters: [`templates/studio/`](templates/studio/) (`BIBLE.template.md`, `STATE.template.json`)

@@ -630,6 +630,11 @@ func lintPromptCraft(rep *Report, spec EpisodeSpec) {
 		if trap := filmPrintBorderTrigger(blob); trap != "" {
 			fail(rep, "PROMPT-01", id, fmt.Sprintf("literal physical print-border trigger detected (%s)", trap), "Use full-bleed borderless frame, no film borders or sprocket holes in Omni prompts and apply film-stock grade in FFmpeg post.")
 		}
+		if strings.ToLower(strings.TrimSpace(sh.Kind)) == KindOmniVideo {
+			if trap := bareFilmGrainBorderTrigger(blob); trap != "" {
+				warn(rep, "PROMPT-01", id, fmt.Sprintf("bare film-grain cue in Omni prompt (%s) can trigger a fake 50mm top film border in Google Flow/Vids", trap), `Add "full-bleed borderless frame, no film borders" to Omni prompts and apply film grain in FFmpeg post.`)
+			}
+		}
 		line1 := firstLineOrSentence(sh.Prompt)
 		hasSize := hasShotSize(sh.ShotSize) || hasShotSize(line1)
 		hasAngle := hasShotAngleField(sh.Angle) || hasShotAnglePrompt(line1)
@@ -828,6 +833,28 @@ func filmPrintBorderTrigger(text string) string {
 		return ""
 	}
 	if hasAny(text, filmPrintBorderNegations...) {
+		return ""
+	}
+	return trap
+}
+
+var bareFilmGrainTriggers = []string{
+	"35mm film grain",
+	"35mm grain",
+	"film grain",
+}
+
+var borderlessGuardTokens = []string{
+	"borderless",
+	"no film border",
+}
+
+func bareFilmGrainBorderTrigger(text string) string {
+	trap := firstMatch(text, bareFilmGrainTriggers...)
+	if trap == "" {
+		return ""
+	}
+	if hasAny(text, borderlessGuardTokens...) {
 		return ""
 	}
 	return trap
