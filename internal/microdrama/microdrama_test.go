@@ -641,3 +641,63 @@ func TestFilmGrainWithBorderlessGuardPassesPROMPT01(t *testing.T) {
 		t.Fatalf("film grain with borderless guard must emit 0 PROMPT-01 warnings: %+v", rep.Warnings)
 	}
 }
+
+func TestCastColorSwatchesValidPassesASSET01(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.Cast[0].ColorSwatches = []string{"#D9A78B", "#1C1816", "#111111", "#C9A227", "#3A2D28"}
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("valid 5-swatch palette must pass: %s", findingText(rep))
+	}
+	if hasWarning(rep, "ASSET-01") {
+		t.Fatalf("valid 4-6 hex color_swatches must emit 0 ASSET-01 warnings: %+v", rep.Warnings)
+	}
+}
+
+func TestCastColorSwatchesOutOfRangeOrMalformedWarnsASSET01(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.Cast[0].ColorSwatches = []string{"#D9A78B", "black", "#111"}
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("color_swatches check must stay warning-level: %s", findingText(rep))
+	}
+	if !hasWarning(rep, "ASSET-01") {
+		t.Fatalf("malformed/out-of-range color_swatches must emit ASSET-01 warnings: %+v", rep.Warnings)
+	}
+	var sawMalformed, sawCount bool
+	for _, w := range rep.Warnings {
+		if w.Code == "ASSET-01" && strings.Contains(w.Message, "malformed hex") {
+			sawMalformed = true
+		}
+		if w.Code == "ASSET-01" && strings.Contains(w.Message, "lock 4-6 #RRGGBB") {
+			sawCount = true
+		}
+	}
+	if !sawMalformed || !sawCount {
+		t.Fatalf("expected both malformed and count ASSET-01 warnings, got: %+v", rep.Warnings)
+	}
+}
+
+func TestCastIncidentalPropWithoutSelfieWarnsASSET01(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.Cast[0].SheetNotes = "3-panel neutral gray sheet holding a coffee cup and office lanyard"
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("incidental prop check must stay warning-level: %s", findingText(rep))
+	}
+	if !hasWarning(rep, "ASSET-01") {
+		t.Fatalf("incidental handheld prop on base sheet must emit ASSET-01 warning: %+v", rep.Warnings)
+	}
+}
+
+func TestCastIncidentalPropWithSelfieContextPassesASSET01(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.Cast[0].SheetNotes = "mirror selfie pose holding smartphone"
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("selfie pose must pass: %s", findingText(rep))
+	}
+	if hasWarning(rep, "ASSET-01") {
+		t.Fatalf("explicit selfie pose must not trigger incidental prop ASSET-01 warning: %+v", rep.Warnings)
+	}
+}

@@ -13,7 +13,10 @@ var (
 	primeLensRe   = regexp.MustCompile(`\b(35|50|85)\s*mm\b`)
 	focalMMRe     = regexp.MustCompile(`\b(\d{1,3})\s*mm\b`)
 	apertureRe    = regexp.MustCompile(`\bf\s*/?\s*(\d+(?:\.\d+)?)\b`)
-	bokehAperture = regexp.MustCompile(`\bf\s*/?\s*(1\.8|1\.9|2(?:\.0)?)\b`)
+	bokehAperture         = regexp.MustCompile(`\bf\s*/?\s*(1\.8|1\.9|2(?:\.0)?)\b`)
+	hexColorSwatchRe      = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	incidentalSheetPropRe = regexp.MustCompile(`(?i)\b(smartphone|phone|lanyard|id\s+badge|coffee\s+cup|mug|tote\s+bag|handbag)\b`)
+	selfieContextRe       = regexp.MustCompile(`(?i)\bselfie\b`)
 )
 
 var splitTraps = []string{
@@ -607,6 +610,8 @@ func lintAssets(rep *Report, spec EpisodeSpec) {
 		if spec.StrictV2 && (!c.CharacterSheet3Panel || !c.NeckCropFullBody) {
 			warn(rep, "ASSET-01", c.ID, "recommend 3-panel dark-gray character sheet with neck-cropped full-body panel + 10s Video/Voice ID", "Set character_sheet_3panel: true, neck_crop_full_body: true, and video_id_ref for locked identity.")
 		}
+		lintCastColorSwatches(rep, c)
+		lintCastSheetPropHygiene(rep, c)
 	}
 	for i, sh := range spec.Shots {
 		id := shotLabel(sh, i)
@@ -614,6 +619,35 @@ func lintAssets(rep *Report, spec EpisodeSpec) {
 		if trap := firstMatch(blob, antiAnomalyPropTraps...); trap != "" {
 			warn(rep, "ASSET-01", id, fmt.Sprintf("high-anomaly prop interaction detected (%s)", trap), "Anchor hands firmly to simple single-geometry props; avoid two-sided smartphone screens and eating or drinking near the mouth.")
 		}
+	}
+}
+
+func lintCastColorSwatches(rep *Report, c CastMember) {
+	if len(c.ColorSwatches) == 0 {
+		return
+	}
+	var bad []string
+	for _, raw := range c.ColorSwatches {
+		s := strings.TrimSpace(raw)
+		if !hexColorSwatchRe.MatchString(s) {
+			bad = append(bad, raw)
+		}
+	}
+	if len(bad) > 0 {
+		warn(rep, "ASSET-01", c.ID, fmt.Sprintf("color_swatches contains malformed hex value(s): %s", strings.Join(bad, ", ")), "Use exact 6-digit #RRGGBB hex codes (4-6 swatches per character) to lock skin, hair, and wardrobe colors.")
+	}
+	if len(c.ColorSwatches) < 4 || len(c.ColorSwatches) > 6 {
+		warn(rep, "ASSET-01", c.ID, fmt.Sprintf("color_swatches has %d entries; lock 4-6 #RRGGBB swatches per character", len(c.ColorSwatches)), "Define 4-6 #RRGGBB hex swatches (skin undertone, hair, primary/secondary garment, accent) to prevent multi-episode color drift.")
+	}
+}
+
+func lintCastSheetPropHygiene(rep *Report, c CastMember) {
+	text := strings.TrimSpace(c.WardrobeAnchor + " " + c.SheetNotes)
+	if text == "" || selfieContextRe.MatchString(text) {
+		return
+	}
+	if m := incidentalSheetPropRe.FindString(text); m != "" {
+		warn(rep, "ASSET-01", c.ID, fmt.Sprintf("incidental handheld prop (%s) detected on character sheet/wardrobe description without selfie context", strings.ToLower(m)), "Strip incidental handheld props (phone, lanyard, ID badge, cup/mug, bag) from character base sheets and wardrobe assets unless explicitly a selfie pose.")
 	}
 }
 

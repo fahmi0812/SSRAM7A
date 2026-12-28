@@ -39,6 +39,12 @@ When a generated actor has waxy/plastic skin or dead hair, feed the character sh
 - **10-Second Video ID Clip:** Lock a 10-second reference clip per main character so face, body language, and **voice** stay consistent across episodes (*"Voice is a reference, not a lottery"*).
 - **Performance First, Voice Last:** Direct the acting, subtext, and physical delivery first; lock/swap final voice timbre last so vocal performance never handcuffs visual acting.
 
+### 2.4 Multi-Episode Character Hygiene (Swatch Lock, Modular Refs & Prop Strip)
+Keep serialized characters consistent across episodes and costume swaps without blowing the 6-ref `MICRODRAMA-02` cap:
+- **4–6 Hex Color Swatch Lock (`color_swatches`):** Lock **4 to 6 exact `#RRGGBB` hex swatches** per character in the cast manifest / series bible (skin undertone, hair, primary garment, secondary garment, accent/footwear) so skin tone and wardrobe colors never drift across episodes or lighting shifts.
+- **Modular Base vs. Wardrobe/Hair Split:** Keep the identity anchor (`character_base` 3-panel sheet) separate from neutral-background `outfit_ref` and `hair_ref` assets. For costume or hairstyle changes in Google Flow / Google Vids, swap only the wardrobe/hair `Bahan` slot instead of regenerating the actor — staying strictly within `<= 6` `omni_ref_images` per shot.
+- **Incidental Handheld Prop Hygiene:** Strip incidental handheld items (phone/smartphone, lanyard, ID badge, coffee cup/mug, tote bag/handbag) from character base sheets and wardrobe assets unless the reference is explicitly a selfie pose. Stray handheld objects baked into a base sheet cause video models to hallucinate or melt phantom props in non-prop shots.
+
 ---
 
 ## 3. The `> 2 Shot` Asset Rule & Single-Pass Edit Discipline

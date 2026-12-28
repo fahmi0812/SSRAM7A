@@ -74,14 +74,18 @@ type EpisodeSpec struct {
 
 // CastMember is one face-locked character in the 2+1 triangle bible.
 type CastMember struct {
-	ID                   string `json:"id"`
-	Name                 string `json:"name"`
-	Role                 string `json:"role"`
-	RefImage             string `json:"ref_image"`
-	WardrobeAnchor       string `json:"wardrobe_anchor"`
-	CharacterSheet3Panel bool   `json:"character_sheet_3panel,omitempty"`
-	NeckCropFullBody     bool   `json:"neck_crop_full_body,omitempty"`
-	VideoIDRef           string `json:"video_id_ref,omitempty"`
+	ID                   string   `json:"id"`
+	Name                 string   `json:"name"`
+	Role                 string   `json:"role"`
+	RefImage             string   `json:"ref_image"`
+	WardrobeAnchor       string   `json:"wardrobe_anchor"`
+	CharacterSheet3Panel bool     `json:"character_sheet_3panel,omitempty"`
+	NeckCropFullBody     bool     `json:"neck_crop_full_body,omitempty"`
+	VideoIDRef           string   `json:"video_id_ref,omitempty"`
+	ColorSwatches        []string `json:"color_swatches,omitempty"`
+	OutfitRef            string   `json:"outfit_ref,omitempty"`
+	HairRef              string   `json:"hair_ref,omitempty"`
+	SheetNotes           string   `json:"sheet_notes,omitempty"`
 }
 
 // Shot is one still anchor or Omni video clip.
