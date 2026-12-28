@@ -227,6 +227,89 @@ func TestDurationWarnOutsideTargetWindow(t *testing.T) {
 	}
 }
 
+func hasWarning(rep Report, code string) bool {
+	for _, w := range rep.Warnings {
+		if w.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
+func TestStandaloneFormatMode38sPassesClean(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.FormatMode = FormatModeStandalone
+	spec.TargetDurationSec = 38
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("standalone 38s must pass MICRODRAMA-01:\n%s", findingText(rep))
+	}
+	if hasCode(rep, "MICRODRAMA-01") {
+		t.Fatalf("standalone 38s must emit 0 MICRODRAMA-01 findings:\n%s", findingText(rep))
+	}
+	if len(rep.Findings) != 0 {
+		t.Fatalf("standalone 38s must emit 0 findings: %+v", rep.Findings)
+	}
+	if len(rep.Warnings) != 0 {
+		t.Fatalf("standalone 38s must emit 0 warnings: %+v", rep.Warnings)
+	}
+}
+
+func TestStandaloneFormatMode65sWarns(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.FormatMode = FormatModeStandalone
+	spec.TargetDurationSec = 65
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("standalone 65s should warn, not fail: %s", findingText(rep))
+	}
+	if !hasWarning(rep, "MICRODRAMA-01") {
+		t.Fatalf("standalone 65s must emit a MICRODRAMA-01 warning: %+v", rep.Warnings)
+	}
+}
+
+func TestOmittedFormatMode45sKeepsSerializedWarning(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.FormatMode = ""
+	spec.TargetDurationSec = 45
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("legacy 45s should warn, not fail: %s", findingText(rep))
+	}
+	if !hasWarning(rep, "MICRODRAMA-01") {
+		t.Fatalf("omitted format_mode at 45s must keep the serialized MICRODRAMA-01 warning: %+v", rep.Warnings)
+	}
+}
+
+func TestInvalidFormatModeFailsMICRODRAMA01(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.FormatMode = "anthology"
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "MICRODRAMA-01") {
+		t.Fatalf("invalid format_mode must fail MICRODRAMA-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+	found := false
+	for _, f := range rep.Findings {
+		if f.Code == "MICRODRAMA-01" && strings.Contains(f.Message, "format_mode") && strings.Contains(f.Fix, "standalone") && strings.Contains(f.Fix, "serialized") {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("invalid format_mode error must name standalone and serialized: %s", findingText(rep))
+	}
+}
+
+func TestStandaloneDuration180HardFails(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.FormatMode = FormatModeStandalone
+	spec.TargetDurationSec = 180
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "MICRODRAMA-01") {
+		t.Fatalf("standalone >=180s must fail MICRODRAMA-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
 func TestSlopEpisodeFailsClosed(t *testing.T) {
 	rep := Lint(SlopEpisode())
 	if rep.OK {
@@ -346,7 +429,7 @@ func TestLegacyJSONWithoutV2FieldsStillParses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if spec.StrictV2 || spec.DramaArc != nil || len(spec.Locations) != 0 {
+	if spec.StrictV2 || spec.DramaArc != nil || len(spec.Locations) != 0 || spec.FormatMode != "" {
 		t.Fatalf("pre-v2 json must unmarshal with zero v2 fields: %+v", spec)
 	}
 }

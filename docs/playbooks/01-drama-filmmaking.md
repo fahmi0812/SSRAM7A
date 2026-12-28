@@ -37,6 +37,8 @@ Every viral AI short drama (20M views in 24h; 60M+ series views; IG series growi
 
 > **Standalone Pilot Variant (40–60s Payoff-First):** For a brand-new account's very first pilot (where viewers don't yet trust Episode 2 exists), deliver a crisp micro-payoff *plus* an open hook for Season 1 so DM-shares spike immediately.
 
+**Duration calibration (`format_mode`, 105-video IG Reels benchmark):** `ssram drama lint` `MICRODRAMA-01` reads optional `format_mode`. `"standalone"` targets **22–45s** for Explore-friendly IG Reels Little Movies (~80% of the benchmark sat in that window); `"serialized"` (or omitted `format_mode`, for backward compatibility) keeps the **60–90s** multi-episode arc window. Both modes still hard-fail at **>=180s** so Instagram non-follower Explore reach stays intact. Caption formula: write one relatable sentence a stranger would DM — name the feeling, the reversal, and the unfinished beat.
+
 ---
 
 ## 3. Directing, Pacing & Continuity Mechanics
