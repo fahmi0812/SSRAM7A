@@ -85,6 +85,7 @@ func TestRouteAccuracyIndonesianAndEnglish(t *testing.T) {
 		{"tdd red green refactor", "dev", []string{"tdd-discipline"}},
 		{"owasp security review", "dev", []string{"owasp-security"}},
 		{"godot shader vfx", "3d", []string{"godot-shaders-vfx"}},
+		{"bikin microdrama photorealistic studiozxz pakai google vids bahan", "creator", []string{"microdrama-studio", "browser-video-studio"}},
 	}
 	for _, tc := range cases {
 		hits := c.Route(tc.query, tc.pack, 5)
@@ -101,6 +102,14 @@ func TestRouteAccuracyIndonesianAndEnglish(t *testing.T) {
 		if !ok {
 			t.Fatalf("%q: want one of %v, got %v", tc.query, tc.wantAny, hitIDs(hits))
 		}
+	}
+}
+
+func TestMicrodramaRouteReturnsStudioAndBrowser(t *testing.T) {
+	c := catalog(t)
+	hits := c.RouteFiltered("bikin microdrama photorealistic studiozxz pakai google vids bahan", "creator", "grokbot", 5)
+	if !containsID(hits, "microdrama-studio") || !containsID(hits, "browser-video-studio") {
+		t.Fatalf("want microdrama-studio and browser-video-studio in top 5, got %v", hitIDs(hits))
 	}
 }
 

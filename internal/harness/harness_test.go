@@ -77,6 +77,19 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(dir, "skills", "browser-video-studio", "SKILL.md")); err != nil {
 				t.Fatal("grokbot missing browser-video-studio")
 			}
+			if _, err := os.Stat(filepath.Join(dir, "skills", "microdrama-studio", "SKILL.md")); err != nil {
+				t.Fatal("grokbot missing microdrama-studio")
+			}
+			if !strings.Contains(body, "drama") || !strings.Contains(body, "OPTICS-01") {
+				t.Fatalf("grokbot AGENTS.md missing drama gates: %s", raw)
+			}
+			cfg, err := os.ReadFile(filepath.Join(dir, "grokbot.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(cfg), "microdrama_gates") || !strings.Contains(string(cfg), "MICRODRAMA-03") {
+				t.Fatalf("grokbot.json missing microdrama_gates: %s", cfg)
+			}
 		} else {
 			if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); err != nil {
 				t.Fatal(err)
@@ -220,6 +233,9 @@ func TestGrokbotInstallDoesNotAffectMuseBudget(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "google-video-studio", "SKILL.md")); err == nil {
 		t.Fatal("muse must not install grokbot-only google-video skill")
+	}
+	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "microdrama-studio", "SKILL.md")); err == nil {
+		t.Fatal("muse must not install grokbot-only microdrama skill")
 	}
 	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "browser-video-studio", "SKILL.md")); err != nil {
 		t.Fatal("muse must install browser-video-studio")

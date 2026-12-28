@@ -235,7 +235,9 @@ Route before loading skills:
 
     ssram route "<task>" --pack %s --harness grokbot --top 5
 
-Unified commands: start, make, trend, check, ship, update, render, decompile, fetch-ref, brain.
+Unified commands: start, make, trend, check, ship, update, render, decompile, fetch-ref, brain, drama.
+
+Microdrama: ssram drama lint <episode.json> before burning Google Vids/Omni quota. Gates: OPTICS-01 single-lens vanishing point, OPTICS-02 golden ratio / rule of thirds, OPTICS-03 single key-light + catchlight, OPTICS-04 slow-in/slow-out + max 1 camera axis, MICRODRAMA-01 9:16 60-90s hook + studiozxz clean_en_only, MICRODRAMA-02 max 2 chars/Omni shot + >=70%% solo close-up/medium + max 6 Omni refs, MICRODRAMA-03 Instagram AI Info ai_disclosure_required. Google Vids split: Buat gambar is text-only (no model picker, no ref upload); Klip video AI -> Bahan (Omni) accepts up to 6 refs, 9:16, 10s.
 
 Production engines (pick explicitly; photo-motion is optional, never the forced default):
 1. ai-video — multi-provider. --provider elevenlabs|google-omni|google-veo|google-flow-free|google-browser. Creative Flows, Templates, GenerateVideo, Gemini Omni Flash, Vertex Veo 3.1, Flow/Vids clip import, synced browser Flow/Vids.
@@ -272,6 +274,15 @@ func grokbotConfig(pack string) string {
   "ai_video_providers": ["elevenlabs", "google-omni", "google-veo", "google-flow-free", "google-browser"],
   "native_generate": ["GenerateImage", "GenerateVideo"],
   "brain": true,
+  "drama": true,
+  "microdrama_gates": ["OPTICS-01", "OPTICS-02", "OPTICS-03", "OPTICS-04", "MICRODRAMA-01", "MICRODRAMA-02", "MICRODRAMA-03"],
+  "google_vids_split": {
+    "buat_gambar": "text-only, no model picker, no reference-image upload",
+    "omni_bahan": "Klip video AI -> Bahan (Omni)",
+    "omni_max_ref_images": 6,
+    "omni_aspect_ratio": "9:16",
+    "omni_clip_seconds": 10
+  },
   "remake_audio": ["fetch-ref", "reference_audio", "sync_for_platform", "original_3layer"],
   "credit_labels": ["Gratis Lokal", "Gratis Kuota Harian/Promo", "Gratis Kuota Harian/Promo (Browser)", "Kredit API", "Pakai Kredit ElevenLabs"]
 }

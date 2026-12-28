@@ -1,0 +1,132 @@
+package microdrama
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+)
+
+// Gate IDs advertised by grokbot harness compilation and ssram drama lint.
+var Gates = []string{
+	"OPTICS-01",
+	"OPTICS-02",
+	"OPTICS-03",
+	"OPTICS-04",
+	"MICRODRAMA-01",
+	"MICRODRAMA-02",
+	"MICRODRAMA-03",
+}
+
+const (
+	AspectVertical      = "9:16"
+	BrandStudioZXZ      = "studiozxz"
+	LanguageEnglish     = "en"
+	SubtitleCleanEN     = "clean_en_only"
+	KindStill           = "still"
+	KindOmniVideo       = "omni_video"
+	FramingSoloCloseup  = "solo_closeup"
+	FramingSoloMedium   = "solo_medium"
+	FramingTwoShot      = "two_shot"
+	FramingEstablishing = "establishing"
+	MaxOmniCharacters   = 2
+	MaxOmniRefImages    = 6
+	MinSoloRatio        = 0.70
+	MinDurationSec      = 45.0
+	MaxDurationSec      = 179.0
+	TargetDurationMin   = 60.0
+	TargetDurationMax   = 90.0
+	HardFailDuration    = 180.0
+)
+
+// EpisodeSpec is the typed JSON schema for a serialized microdrama episode.
+type EpisodeSpec struct {
+	Series               string       `json:"series"`
+	Episode              int          `json:"episode"`
+	Brand                string       `json:"brand"`
+	Language             string       `json:"language"`
+	AspectRatio          string       `json:"aspect_ratio"`
+	TargetDurationSec    float64      `json:"target_duration_sec"`
+	Hook03s              string       `json:"hook_0_3s"`
+	SubtitleMode         string       `json:"subtitle_mode"`
+	AIDisclosureRequired bool         `json:"ai_disclosure_required"`
+	OmniRefImages        []string     `json:"omni_ref_images"`
+	Cast                 []CastMember `json:"cast"`
+	Shots                []Shot       `json:"shots"`
+}
+
+// CastMember is one face-locked character in the 2+1 triangle bible.
+type CastMember struct {
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	Role           string `json:"role"`
+	RefImage       string `json:"ref_image"`
+	WardrobeAnchor string `json:"wardrobe_anchor"`
+}
+
+// Shot is one still anchor or Omni video clip.
+type Shot struct {
+	ID                 string   `json:"id"`
+	Kind               string   `json:"kind"`
+	DurationSec        float64  `json:"duration_sec"`
+	Framing            string   `json:"framing"`
+	Characters         []string `json:"characters"`
+	Lens               string   `json:"lens"`
+	Horizon            string   `json:"horizon"`
+	Composition        string   `json:"composition"`
+	KeyLight           string   `json:"key_light"`
+	CameraAxis         string   `json:"camera_axis"`
+	Easing             string   `json:"easing"`
+	ShallowDOFOverride bool     `json:"shallow_dof_override"`
+	Prompt             string   `json:"prompt"`
+}
+
+// Finding is one deterministic lint result.
+type Finding struct {
+	Code     string `json:"code"`
+	ShotID   string `json:"shot_id,omitempty"`
+	Severity string `json:"severity"`
+	Message  string `json:"message"`
+	Fix      string `json:"fix"`
+}
+
+// Report is the fail-closed lint output.
+type Report struct {
+	OK       bool      `json:"ok"`
+	Series   string    `json:"series,omitempty"`
+	Episode  int       `json:"episode,omitempty"`
+	Brand    string    `json:"brand,omitempty"`
+	Gates    []string  `json:"gates"`
+	Findings []Finding `json:"findings"`
+	Warnings []Finding `json:"warnings,omitempty"`
+	Reminder string    `json:"instagram_ai_info_reminder,omitempty"`
+}
+
+// Load reads and unmarshals an episode JSON file.
+func Load(path string) (EpisodeSpec, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return EpisodeSpec{}, err
+	}
+	return Parse(raw)
+}
+
+// Parse unmarshals episode JSON bytes.
+func Parse(raw []byte) (EpisodeSpec, error) {
+	var spec EpisodeSpec
+	if err := json.Unmarshal(raw, &spec); err != nil {
+		return EpisodeSpec{}, fmt.Errorf("episode json: %w", err)
+	}
+	return spec, nil
+}
+
+func (s EpisodeSpec) brandKey() string {
+	return strings.ToLower(strings.TrimSpace(s.Brand))
+}
+
+func shotLabel(sh Shot, idx int) string {
+	if strings.TrimSpace(sh.ID) != "" {
+		return sh.ID
+	}
+	return fmt.Sprintf("shot-%d", idx+1)
+}
