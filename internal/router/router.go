@@ -327,7 +327,9 @@ func RouteCommand(query string) (verb, mode string) {
 	q := strings.ToLower(strings.TrimSpace(query))
 	q = strings.TrimPrefix(q, "/")
 	switch {
-	case hasAny(q, "mulai", "start", "setup", "onboard"):
+	case q == "setup" || strings.HasPrefix(q, "setup "):
+		return "setup", ""
+	case hasAny(q, "mulai", "start", "onboard"):
 		return "start", ""
 	case hasAny(q, "cek", "check", "doctor", "verify"):
 		return "check", ""

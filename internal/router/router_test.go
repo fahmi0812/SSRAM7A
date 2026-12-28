@@ -155,4 +155,8 @@ func TestRouteCommandNL(t *testing.T) {
 	if verb != "start" {
 		t.Fatalf("got %s", verb)
 	}
+	verb, _ = RouteCommand("/setup ./my-studio")
+	if verb != "setup" {
+		t.Fatalf("got %s", verb)
+	}
 }

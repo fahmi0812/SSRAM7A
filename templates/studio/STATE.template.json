@@ -6,6 +6,10 @@
   "updated_at": null,
   "active_episode": 1,
   "status": "idle",
+  "sessions": {
+    "scout": "",
+    "studio": ""
+  },
   "google_account": "<your-google-account@gmail.com>",
   "quota": {
     "vids_omni_seconds_remaining": 480,

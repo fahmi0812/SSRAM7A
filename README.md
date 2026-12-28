@@ -28,6 +28,7 @@ A fresh clone already includes the Higgsfield Master KB playbooks, the portable 
 
 - Playbooks: [`docs/playbooks/`](docs/playbooks/)
 - 3-bot wiring: [`docs/grokbot-wiring-blueprint.md`](docs/grokbot-wiring-blueprint.md)
+- Muse 3-session wiring: [`docs/muse-multi-session-wiring.md`](docs/muse-multi-session-wiring.md)
 - Studio starters: [`templates/studio/`](templates/studio/) (`BIBLE.template.md`, `STATE.template.json`)
 
 ## Six-command cheat sheet
@@ -44,6 +45,7 @@ A fresh clone already includes the Higgsfield Master KB playbooks, the portable 
 | `ssram decompile` | | Shot-by-shot reference decompile + anti-generic remake blueprint |
 | `ssram fetch-ref` | | Download or ingest a viral reference and extract `reference_audio.wav` |
 | `ssram preset` | | 5-layer look / camera / lighting / transition / combo library |
+| `ssram setup <project_dir>` | `/setup` | Idempotent studio scaffold + Studio/Scout spawn-or-reuse plan |
 
 ```bash
 ssram start --setup picture --menu 3A --gas
@@ -62,11 +64,12 @@ ssram preset list --layer combos --genre microdrama
 ssram preset show romcom-2000s-warm
 ssram preset suggest --genre microdrama --avoid romcom-2000s-warm
 ssram render --mode ugc --project ./my-ugc --combo ugc-clean-daylight --json
+ssram setup ./my-studio --name my-studio --json
 ```
 
 Free-text Indonesian or English prompts auto-route when no slash command is typed.
 
-System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `render`, `brain`, `drama`, `preset`.
+System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `render`, `brain`, `drama`, `preset`, `setup`.
 
 Creator renders must go through `ssram render`. `ssram pstack verify --output <mp4>` and `ssram ship --output <mp4>` fail closed without a SHA256-matched `render_receipt` whose `video_qa_ok` and `anti_rewind_ok` are true. Pose shots must progress `prep -> action -> peak -> settle` with holds `>= 0.55s`; `A-B-A-B` `0.22s` ping-pong is rejected by `MOTION-01` / `MOTION-02`.
 

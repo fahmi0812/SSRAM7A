@@ -25,6 +25,7 @@ import (
 	"github.com/fahmi0812/SSRAM7A/internal/pstack"
 	"github.com/fahmi0812/SSRAM7A/internal/render"
 	"github.com/fahmi0812/SSRAM7A/internal/router"
+	"github.com/fahmi0812/SSRAM7A/internal/setup"
 	"github.com/fahmi0812/SSRAM7A/internal/studio"
 	"github.com/fahmi0812/SSRAM7A/internal/trend"
 )
@@ -86,6 +87,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdDrama(rest, stdout, stderr)
 	case "preset":
 		return cmdPreset(rest, stdout, stderr)
+	case "setup":
+		return cmdSetup(rest, stdout, stderr)
 	case "help":
 		printHelp(stdout)
 		return 0
@@ -111,7 +114,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "mcp", "motion", "render", "decompile", "fetch-ref", "brain", "drama", "preset", "help":
+	case "install", "route", "pstack", "mcp", "motion", "render", "decompile", "fetch-ref", "brain", "drama", "preset", "setup", "help":
 		return s, rest
 	}
 	return "", rest
@@ -138,6 +141,7 @@ Commands:
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
   drama   lint <episode.json> [--json] | init <dir> [--brand studiozxz]
   preset  list [--layer looks|cameras|lighting|transitions|combos] [--genre <g>] [--json] | show <id> [--json] | suggest --genre <g> [--avoid <id1,id2>] [--json]
+  setup   <project_dir> [--name <project_name>] [--json]
 `)
 }
 
@@ -1573,6 +1577,31 @@ func cmdPstack(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, stopErr.Error())
 		}
 	}
+	return 0
+}
+
+func cmdSetup(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("setup", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	name := fs.String("name", "", "project name")
+	asJSON := fs.Bool("json", false, "JSON output")
+	flags, rest := splitFlags(args)
+	if err := fs.Parse(flags); err != nil {
+		return 2
+	}
+	if len(rest) < 1 {
+		fmt.Fprintln(stderr, "usage: ssram setup <project_dir> [--name <project_name>] [--json]")
+		return 2
+	}
+	res, err := setup.Run(setup.Options{ProjectDir: rest[0], ProjectName: *name})
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if *asJSON {
+		return encodeJSON(stdout, res)
+	}
+	fmt.Fprint(stdout, setup.FormatHuman(res))
 	return 0
 }
 
