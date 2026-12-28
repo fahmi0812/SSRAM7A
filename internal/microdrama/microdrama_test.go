@@ -43,8 +43,35 @@ func TestValidEpisode1Passes(t *testing.T) {
 	if !rep.OK {
 		t.Fatalf("Episode 1 fixture must pass:\n%s", findingText(rep))
 	}
+	if len(rep.Warnings) != 0 {
+		t.Fatalf("v2 Episode 1 must pass 11/11 with 0 warnings: %+v", rep.Warnings)
+	}
+	if len(rep.Gates) != 11 {
+		t.Fatalf("want 11 gates, got %d: %v", len(rep.Gates), rep.Gates)
+	}
 	if !strings.Contains(rep.Reminder, "AI Info") {
 		t.Fatalf("missing Instagram AI Info reminder: %q", rep.Reminder)
+	}
+}
+
+func TestLegacyValidEpisode1PassesWithWarnings(t *testing.T) {
+	rep := Lint(LegacyValidEpisode1())
+	if !rep.OK {
+		t.Fatalf("legacy Episode 1 must stay backward-compatible:\n%s", findingText(rep))
+	}
+	if len(rep.Warnings) == 0 {
+		t.Fatal("legacy manifest should emit non-breaking v2 warnings")
+	}
+	want := map[string]bool{"LOC-01": false, "DRAMA-04": false, "PROMPT-01": false}
+	for _, w := range rep.Warnings {
+		if _, ok := want[w.Code]; ok {
+			want[w.Code] = true
+		}
+	}
+	for code, seen := range want {
+		if !seen {
+			t.Fatalf("legacy warnings missing %s: %+v", code, rep.Warnings)
+		}
 	}
 }
 
@@ -205,10 +232,122 @@ func TestSlopEpisodeFailsClosed(t *testing.T) {
 	if rep.OK {
 		t.Fatal("slop fixture must fail")
 	}
-	for _, code := range []string{"OPTICS-01", "OPTICS-02", "OPTICS-03", "OPTICS-04", "MICRODRAMA-01", "MICRODRAMA-02", "MICRODRAMA-03"} {
+	for _, code := range []string{"OPTICS-01", "OPTICS-02", "OPTICS-03", "OPTICS-04", "MICRODRAMA-01", "MICRODRAMA-02", "MICRODRAMA-03", "LOC-01", "ASSET-01", "PROMPT-01", "DRAMA-04"} {
 		if !hasCode(rep, code) {
 			t.Fatalf("slop fixture missing %s; got %v\n%s", code, codes(rep), findingText(rep))
 		}
+	}
+}
+
+func TestMissingLocationLockFailsLOC01(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.Locations[0].MotivatedLight = ""
+	spec.Locations[0].Reverse180Ref = ""
+	spec.Locations[0].ThreeQuarterAngle = false
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "LOC-01") {
+		t.Fatalf("broken 4-check location must fail LOC-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
+func TestUnknownLocationIDFailsLOC01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 0, func(sh *Shot) {
+		sh.LocationID = "ghost-hall"
+	})
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "LOC-01") {
+		t.Fatalf("unknown location_id must fail LOC-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
+func TestStrictV2RequiresLocations(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.Locations = nil
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "LOC-01") {
+		t.Fatalf("strict_v2 without locations must fail LOC-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
+func TestRecurringPropWithoutLockFailsASSET01(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.Props[0].RefImage = ""
+	spec.Props[0].Owner = ""
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "ASSET-01") {
+		t.Fatalf("recurring prop without lock must fail ASSET-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
+func TestUnknownPropIDFailsASSET01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 2, func(sh *Shot) {
+		sh.Props = []string{"ghost-prop"}
+	})
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "ASSET-01") {
+		t.Fatalf("unknown prop id must fail ASSET-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
+func TestFacialMuscleMicromanagementFailsPROMPT01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 1, func(sh *Shot) {
+		sh.Prompt += " furrowed brow, left lip twitch."
+	})
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "PROMPT-01") {
+		t.Fatalf("facial-muscle cues must fail PROMPT-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
+func TestImageSlopTellFailsPROMPT01(t *testing.T) {
+	spec := MutateShot(LegacyValidEpisode1(), 1, func(sh *Shot) {
+		sh.Prompt += " waxy skin, deep focus, cyberpunk neon."
+	})
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "PROMPT-01") {
+		t.Fatalf("image slop tells must fail PROMPT-01 even on legacy: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
+func TestStrictV2MissingLine1FailsPROMPT01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 1, func(sh *Shot) {
+		sh.ShotSize = ""
+		sh.Angle = ""
+		sh.Prompt = "Elara hears the clause and does not blink. shot on 35mm film, 50mm prime lens, f/1.8 shallow depth of field, eye-level camera, single-point perspective, level horizon, golden ratio off-center composition with foreground midground background, warm chandelier key light from upper-left casting soft shadows to lower-right, matching single specular catchlight in both eyes"
+	})
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "PROMPT-01") {
+		t.Fatalf("strict_v2 missing Line-1 must fail PROMPT-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
+func TestIncompleteDramaArcFailsDRAMA04(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.DramaArc.Cliffhanger = ""
+	spec.DramaArc.MusicDeadStopShot = "missing"
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "DRAMA-04") {
+		t.Fatalf("incomplete drama_arc must fail DRAMA-04: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
+func TestStrictV2RequiresDramaArc(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.DramaArc = nil
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "DRAMA-04") {
+		t.Fatalf("strict_v2 without drama_arc must fail DRAMA-04: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+}
+
+func TestLegacyJSONWithoutV2FieldsStillParses(t *testing.T) {
+	raw := []byte(`{"series":"The Plus-One Clause","episode":1,"brand":"studiozxz","language":"en","aspect_ratio":"9:16","target_duration_sec":75,"hook_0_3s":"She arrived as the plus-one.","subtitle_mode":"clean_en_only","ai_disclosure_required":true,"omni_ref_images":["refs/elara-face.png"],"cast":[{"id":"elara","name":"Elara","role":"lead","ref_image":"refs/elara-face.png","wardrobe_anchor":"black silk column gown"}],"shots":[]}`)
+	spec, err := Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if spec.StrictV2 || spec.DramaArc != nil || len(spec.Locations) != 0 {
+		t.Fatalf("pre-v2 json must unmarshal with zero v2 fields: %+v", spec)
 	}
 }
 

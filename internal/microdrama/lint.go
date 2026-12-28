@@ -117,7 +117,7 @@ var dualSubtitleTokens = []string{
 	"flashy yellow",
 }
 
-// Lint runs OPTICS-01..04 and MICRODRAMA-01..03 fail-closed.
+// Lint runs OPTICS-01..04, MICRODRAMA-01..03, LOC-01, ASSET-01, PROMPT-01, and DRAMA-04 fail-closed.
 func Lint(spec EpisodeSpec) Report {
 	rep := Report{
 		OK:      true,
@@ -129,6 +129,10 @@ func Lint(spec EpisodeSpec) Report {
 	lintFormat(&rep, spec)
 	lintCastAndShots(&rep, spec)
 	lintDisclosure(&rep, spec)
+	lintLocations(&rep, spec)
+	lintAssets(&rep, spec)
+	lintPromptCraft(&rep, spec)
+	lintDramaArc(&rep, spec)
 	if len(rep.Findings) > 0 {
 		rep.OK = false
 	}
@@ -416,6 +420,295 @@ func firstMatch(text string, needles ...string) string {
 		}
 	}
 	return ""
+}
+
+var facialMuscleAntiPatterns = []string{
+	"furrowed brow",
+	"furrow brow",
+	"left lip twitch",
+	"eyebrow twitch",
+	"twitching eyebrow",
+	"mouth corners up",
+	"nostrils flare",
+	"widen eyes",
+	"clenched eyelids",
+}
+
+var imageSlopTells = []string{
+	"flat fill",
+	"waxy skin",
+	"plasticky skin",
+	"oversharpened",
+	"deep focus",
+	"cyberpunk neon",
+	"neon cyberpunk",
+}
+
+var shotSizePhrases = []string{
+	"extreme close-up",
+	"extreme closeup",
+	"extreme wide",
+	"medium close-up",
+	"medium closeup",
+	"wide shot",
+	"medium shot",
+	"close-up",
+	"closeup",
+}
+
+var shotSizeCodes = []string{"ews", "mcu", "ecu", "ws", "ms", "cu"}
+
+var shotAnglePhrases = []string{
+	"three-quarter",
+	"three quarter",
+	"eye-level",
+	"eye level",
+	"low angle",
+	"low-angle",
+	"high angle",
+	"high-angle",
+	"over-the-shoulder",
+	"over the shoulder",
+	"dutch",
+}
+
+var shotAngleCodes = []string{"3/4", "ots"}
+
+var shotAngleFields = []string{
+	"three-quarter",
+	"three quarter",
+	"3/4",
+	"eye-level",
+	"eye level",
+	"low",
+	"low angle",
+	"low-angle",
+	"high",
+	"high angle",
+	"high-angle",
+	"over-the-shoulder",
+	"over the shoulder",
+	"ots",
+	"dutch",
+}
+
+func lintLocations(rep *Report, spec EpisodeSpec) {
+	if len(spec.Locations) == 0 {
+		if spec.StrictV2 {
+			fail(rep, "LOC-01", "", "strict_v2 requires at least one 4-check location asset", "Add locations[] with ref_image, reverse_180_ref, motivated_light, anchor_object, and three_quarter_angle: true.")
+		} else {
+			warn(rep, "LOC-01", "", "no locations[] defined (legacy manifest); ~70% of video quality comes from a 4-check location still", "Add locations[] with motivated_light, anchor_object, three_quarter_angle: true, and reverse_180_ref.")
+		}
+		return
+	}
+	locIDs := map[string]struct{}{}
+	for _, loc := range spec.Locations {
+		id := strings.TrimSpace(loc.ID)
+		if id != "" {
+			locIDs[id] = struct{}{}
+		}
+		if strings.TrimSpace(loc.RefImage) == "" {
+			fail(rep, "LOC-01", id, "missing primary location ref_image", "Lock a primary location still and set ref_image.")
+		}
+		if strings.TrimSpace(loc.MotivatedLight) == "" {
+			fail(rep, "LOC-01", id, "missing motivated_light (check 1/4)", "Specify one clear motivated light source (window, chandelier, neon sign, lamp).")
+		}
+		if strings.TrimSpace(loc.AnchorObject) == "" {
+			fail(rep, "LOC-01", id, "missing anchor_object (check 2/4)", "Name one large blocking anchor object (table, bar, sofa, doorway) for actors to interact with.")
+		}
+		if !loc.ThreeQuarterAngle {
+			fail(rep, "LOC-01", id, "three_quarter_angle is false (check 3/4)", "Shoot the location at a three-quarter angle for depth; avoid flat head-on walls.")
+		}
+		if strings.TrimSpace(loc.Reverse180Ref) == "" {
+			fail(rep, "LOC-01", id, "missing reverse_180_ref (check 4/4)", "Generate a 180-degree reverse angle still so backgrounds stay consistent across dialogue cuts.")
+		}
+	}
+	for i, sh := range spec.Shots {
+		id := shotLabel(sh, i)
+		locID := strings.TrimSpace(sh.LocationID)
+		if locID == "" {
+			continue
+		}
+		if _, ok := locIDs[locID]; !ok {
+			fail(rep, "LOC-01", id, fmt.Sprintf("unknown location_id %q", locID), "Reference only locations[].id values.")
+		}
+	}
+}
+
+func lintAssets(rep *Report, spec EpisodeSpec) {
+	propCounts := map[string]int{}
+	for _, sh := range spec.Shots {
+		for _, pid := range sh.Props {
+			pid = strings.TrimSpace(pid)
+			if pid == "" {
+				continue
+			}
+			propCounts[pid]++
+		}
+	}
+	propByID := map[string]PropAsset{}
+	for _, p := range spec.Props {
+		id := strings.TrimSpace(p.ID)
+		if id == "" {
+			continue
+		}
+		propByID[id] = p
+	}
+	for i, sh := range spec.Shots {
+		id := shotLabel(sh, i)
+		for _, pid := range sh.Props {
+			pid = strings.TrimSpace(pid)
+			if pid == "" {
+				continue
+			}
+			if _, ok := propByID[pid]; !ok {
+				fail(rep, "ASSET-01", id, fmt.Sprintf("unknown prop id %q", pid), "Declare recurring props in props[] with ref_image and owner.")
+			}
+		}
+	}
+	for _, p := range spec.Props {
+		id := strings.TrimSpace(p.ID)
+		uses := p.AppearanceCount
+		if propCounts[id] > uses {
+			uses = propCounts[id]
+		}
+		if uses > 2 && strings.TrimSpace(p.RefImage) == "" {
+			fail(rep, "ASSET-01", id, "prop appears in >2 shots without locked ref_image", "Lock a dedicated still asset (@prop) for any prop appearing in more than 2 shots.")
+		}
+		if uses > 2 && strings.TrimSpace(p.Owner) == "" {
+			fail(rep, "ASSET-01", id, "recurring prop missing owner role", "State which character owns/handles the prop so orientation and handoffs stay consistent.")
+		}
+	}
+	for _, c := range spec.Cast {
+		if spec.StrictV2 && (!c.CharacterSheet3Panel || !c.NeckCropFullBody) {
+			warn(rep, "ASSET-01", c.ID, "recommend 3-panel dark-gray character sheet with neck-cropped full-body panel + 10s Video/Voice ID", "Set character_sheet_3panel: true, neck_crop_full_body: true, and video_id_ref for locked identity.")
+		}
+	}
+}
+
+func lintPromptCraft(rep *Report, spec EpisodeSpec) {
+	for i, sh := range spec.Shots {
+		id := shotLabel(sh, i)
+		blob := shotBlob(sh)
+		if trap := firstMatch(blob, facialMuscleAntiPatterns...); trap != "" {
+			fail(rep, "PROMPT-01", id, fmt.Sprintf("facial-muscle micromanagement detected (%s)", trap), "Direct via emotional context/subtext (what just happened and what the character is hiding), not facial muscle coordinates.")
+		}
+		if trap := firstMatch(blob, imageSlopTells...); trap != "" {
+			fail(rep, "PROMPT-01", id, fmt.Sprintf("AI image slop tell detected (%s)", trap), "Remove AI slop aesthetic; use Soul Cinema / Seedream 5.5 natural skin pores, motivated single key, and shallow DOF.")
+		}
+		line1 := firstLineOrSentence(sh.Prompt)
+		hasSize := hasShotSize(sh.ShotSize) || hasShotSize(line1)
+		hasAngle := hasShotAngleField(sh.Angle) || hasShotAnglePrompt(line1)
+		if !hasSize || !hasAngle {
+			if spec.StrictV2 {
+				fail(rep, "PROMPT-01", id, "missing Line-1 Size + Angle + Lens specification", "Start shot with shot_size + angle + prime lens (e.g., '50mm MCU, three-quarter').")
+			} else {
+				warn(rep, "PROMPT-01", id, "missing Line-1 Size + Angle + Lens specification", "Start shot with shot_size + angle + prime lens (e.g., '50mm MCU, three-quarter').")
+			}
+		}
+		if spec.StrictV2 && len(sh.Characters) > 0 && strings.TrimSpace(sh.EmotionalSubtext) == "" {
+			warn(rep, "PROMPT-01", id, "character shot missing emotional_subtext", "Add emotional_subtext describing inner motivation/conflict instead of face-muscle cues.")
+		}
+	}
+}
+
+func lintDramaArc(rep *Report, spec EpisodeSpec) {
+	if spec.DramaArc == nil {
+		if spec.StrictV2 {
+			fail(rep, "DRAMA-04", "", "strict_v2 requires drama_arc (4-part viral structure + music_dead_stop_shot)", "Add drama_arc with hook_peak, context_trope, escalation_twist, cliffhanger, and music_dead_stop_shot.")
+		} else {
+			warn(rep, "DRAMA-04", "", "no drama_arc defined (legacy manifest)", "Add 4-part drama_arc and music_dead_stop_shot for maximum vertical retention.")
+		}
+		return
+	}
+	arc := spec.DramaArc
+	if strings.TrimSpace(arc.HookPeak) == "" {
+		fail(rep, "DRAMA-04", "", "drama_arc missing hook_peak", "Write the 0-3s hook peak beat.")
+	}
+	if strings.TrimSpace(arc.ContextTrope) == "" {
+		fail(rep, "DRAMA-04", "", "drama_arc missing context_trope", "Name the context/trope that orients the viewer after the hook.")
+	}
+	if strings.TrimSpace(arc.EscalationTwist) == "" {
+		fail(rep, "DRAMA-04", "", "drama_arc missing escalation_twist", "Write the escalation/twist that raises the stakes.")
+	}
+	if strings.TrimSpace(arc.Cliffhanger) == "" {
+		fail(rep, "DRAMA-04", "", "drama_arc missing cliffhanger", "End on a cliffhanger that forces the next episode.")
+	}
+	dead := strings.TrimSpace(arc.MusicDeadStopShot)
+	if dead == "" || !shotIDExists(spec, dead) {
+		fail(rep, "DRAMA-04", "", "music_dead_stop_shot must reference an existing shot id", "Pick the climax reaction/dialogue shot where background music drops dead-silent.")
+	}
+}
+
+func shotIDExists(spec EpisodeSpec, id string) bool {
+	for _, sh := range spec.Shots {
+		if strings.TrimSpace(sh.ID) == id {
+			return true
+		}
+	}
+	return false
+}
+
+func firstLineOrSentence(prompt string) string {
+	prompt = strings.TrimSpace(prompt)
+	if prompt == "" {
+		return ""
+	}
+	if i := strings.IndexAny(prompt, "\r\n"); i >= 0 {
+		prompt = prompt[:i]
+	}
+	if i := strings.Index(prompt, "."); i >= 0 {
+		prompt = prompt[:i]
+	}
+	return norm(strings.TrimSpace(prompt))
+}
+
+func hasShotSize(text string) bool {
+	text = norm(strings.TrimSpace(text))
+	if text == "" {
+		return false
+	}
+	if hasAny(text, shotSizePhrases...) {
+		return true
+	}
+	return hasWordCode(text, shotSizeCodes...)
+}
+
+func hasShotAngleField(text string) bool {
+	text = norm(strings.TrimSpace(text))
+	if text == "" {
+		return false
+	}
+	for _, a := range shotAngleFields {
+		if text == a {
+			return true
+		}
+	}
+	return hasShotAnglePrompt(text)
+}
+
+func hasShotAnglePrompt(text string) bool {
+	text = norm(strings.TrimSpace(text))
+	if text == "" {
+		return false
+	}
+	if hasAny(text, shotAnglePhrases...) {
+		return true
+	}
+	return hasWordCode(text, shotAngleCodes...)
+}
+
+func hasWordCode(text string, codes ...string) bool {
+	for _, code := range codes {
+		if code == "" {
+			continue
+		}
+		re := regexp.MustCompile(`\b` + regexp.QuoteMeta(code) + `\b`)
+		if re.MatchString(text) {
+			return true
+		}
+	}
+	return false
 }
 
 func unique(in []string) []string {
