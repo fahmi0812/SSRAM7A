@@ -83,12 +83,22 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 			if !strings.Contains(body, "drama") || !strings.Contains(body, "OPTICS-01") {
 				t.Fatalf("grokbot AGENTS.md missing drama gates: %s", raw)
 			}
+			for _, gate := range []string{"LOC-01", "ASSET-01", "PROMPT-01", "DRAMA-04"} {
+				if !strings.Contains(body, gate) {
+					t.Fatalf("grokbot AGENTS.md missing %s: %s", gate, raw)
+				}
+			}
 			cfg, err := os.ReadFile(filepath.Join(dir, "grokbot.json"))
 			if err != nil {
 				t.Fatal(err)
 			}
 			if !strings.Contains(string(cfg), "microdrama_gates") || !strings.Contains(string(cfg), "MICRODRAMA-03") {
 				t.Fatalf("grokbot.json missing microdrama_gates: %s", cfg)
+			}
+			for _, gate := range []string{"LOC-01", "ASSET-01", "PROMPT-01", "DRAMA-04"} {
+				if !strings.Contains(string(cfg), gate) {
+					t.Fatalf("grokbot.json missing %s: %s", gate, cfg)
+				}
 			}
 		} else {
 			if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); err != nil {

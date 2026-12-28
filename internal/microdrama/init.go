@@ -51,15 +51,19 @@ func WriteStarter(dir, brand string) (string, error) {
 // SelfCheck lints the built-in valid and slop fixtures for ssram check.
 func SelfCheck() map[string]any {
 	valid := Lint(ValidEpisode1())
+	legacy := Lint(LegacyValidEpisode1())
 	slop := Lint(SlopEpisode())
-	ok := valid.OK && !slop.OK
+	ok := valid.OK && len(valid.Warnings) == 0 && legacy.OK && !slop.OK
 	rep := map[string]any{
-		"ok":             ok,
-		"gates":          Gates,
-		"valid_ok":       valid.OK,
-		"slop_blocked":   !slop.OK,
-		"valid_findings": len(valid.Findings),
-		"slop_findings":  len(slop.Findings),
+		"ok":              ok,
+		"gates":           Gates,
+		"valid_ok":        valid.OK,
+		"valid_warnings":  len(valid.Warnings),
+		"legacy_ok":       legacy.OK,
+		"legacy_warnings": len(legacy.Warnings),
+		"slop_blocked":    !slop.OK,
+		"valid_findings":  len(valid.Findings),
+		"slop_findings":   len(slop.Findings),
 	}
 	if !valid.OK {
 		rep["valid_report"] = valid

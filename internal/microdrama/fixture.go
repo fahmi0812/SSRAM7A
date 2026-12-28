@@ -1,7 +1,71 @@
 package microdrama
 
-// ValidEpisode1 is the passing @studiozxz Episode 1 fixture (The Plus-One Clause).
+// ValidEpisode1 is the passing v2 @studiozxz Episode 1 fixture (The Plus-One Clause).
 func ValidEpisode1() EpisodeSpec {
+	spec := LegacyValidEpisode1()
+	spec.StrictV2 = true
+	spec.Locations = []LocationAsset{
+		{
+			ID:                "ballroom",
+			Name:              "Hotel ballroom",
+			RefImage:          "refs/ballroom-three-quarter.png",
+			Reverse180Ref:     "refs/ballroom-reverse-180.png",
+			MotivatedLight:    "warm chandelier key from upper-left",
+			AnchorObject:      "champagne service table",
+			ThreeQuarterAngle: true,
+		},
+	}
+	spec.Props = []PropAsset{
+		{
+			ID:              "champagne-flute",
+			Name:            "crystal champagne flute",
+			RefImage:        "refs/champagne-flute.png",
+			Owner:           "vivienne",
+			AppearanceCount: 3,
+		},
+	}
+	spec.DramaArc = &DramaArc{
+		HookPeak:          "She arrived as the plus-one. The clause said she could not stay.",
+		ContextTrope:      "contract romance / forbidden plus-one at a high-society gala",
+		EscalationTwist:   "Vivienne produces the clause in public and dares Elara to read it aloud",
+		Cliffhanger:       "Julian pockets the second page before Elara can see who signed it",
+		MusicDeadStopShot: "s08",
+	}
+	for i := range spec.Cast {
+		spec.Cast[i].CharacterSheet3Panel = true
+		spec.Cast[i].NeckCropFullBody = true
+		spec.Cast[i].VideoIDRef = "refs/" + spec.Cast[i].ID + "-video-id.mp4"
+	}
+	sizes := []string{"WS", "MCU", "MS", "CU", "CU", "MS", "MS", "CU", "MS", "CU"}
+	angles := []string{"three-quarter", "eye-level", "three-quarter", "eye-level", "three-quarter", "eye-level", "three-quarter", "eye-level", "three-quarter", "eye-level"}
+	subtext := []string{
+		"Elara is performing calm while counting exits.",
+		"Elara hides the sting of being named a clause, not a guest.",
+		"Vivienne enjoys the room watching Elara flinch.",
+		"Julian knows the clause is a trap and cannot say so yet.",
+		"Elara answers without giving Vivienne the scene she wants.",
+		"Vivienne retreats to reset the room against Elara.",
+		"Julian offers cover without admitting he arranged the invitation.",
+		"Elara hears the room go quiet and realizes the clause was never the real threat.",
+		"Julian is already deciding which page to hide.",
+		"Vivienne clocks Julian's silence and files it as leverage.",
+	}
+	for i := range spec.Shots {
+		spec.Shots[i].LocationID = "ballroom"
+		spec.Shots[i].ShotSize = sizes[i]
+		spec.Shots[i].Angle = angles[i]
+		spec.Shots[i].EmotionalSubtext = subtext[i]
+		spec.Shots[i].Prompt = "50mm " + sizes[i] + ", " + angles[i] + ". " + spec.Shots[i].Prompt
+	}
+	spec.Shots[2].Props = []string{"champagne-flute"}
+	spec.Shots[5].Props = []string{"champagne-flute"}
+	spec.Shots[9].Props = []string{"champagne-flute"}
+	spec.Shots[7].MusicCue = "dead_stop"
+	return spec
+}
+
+// LegacyValidEpisode1 is the pre-v2 passing fixture: optics-complete, no v2 locks.
+func LegacyValidEpisode1() EpisodeSpec {
 	optics := "shot on 35mm film, 50mm prime lens, f/1.8 shallow depth of field, eye-level camera, single-point perspective, level horizon, golden ratio off-center composition with foreground midground background, warm chandelier key light from upper-left casting soft shadows to lower-right, matching single specular catchlight in both eyes"
 	still := func(id, framing string, chars []string, extra string) Shot {
 		return Shot{
@@ -66,7 +130,7 @@ func SlopEpisode() EpisodeSpec {
 	spec.AIDisclosureRequired = false
 	spec.Hook03s = ""
 	spec.OmniRefImages = []string{"a", "b", "c", "d", "e", "f", "g"}
-	spec.Shots[1].Prompt = "wide-angle dynamic 360 orbit around 3 characters standing in front of a balcony iron railing and stone staircase with dramatic lighting from all sides, centered mugshot, constant speed linear pan"
+	spec.Shots[1].Prompt = "wide-angle dynamic 360 orbit around 3 characters standing in front of a balcony iron railing and stone staircase with dramatic lighting from all sides, centered mugshot, constant speed linear pan, furrowed brow, waxy skin, deep focus"
 	spec.Shots[1].Lens = "24mm wide-angle"
 	spec.Shots[1].Horizon = "horizon split"
 	spec.Shots[1].Composition = "centered mugshot"
@@ -75,19 +139,43 @@ func SlopEpisode() EpisodeSpec {
 	spec.Shots[1].Easing = "constant speed"
 	spec.Shots[1].Characters = []string{"elara", "vivienne", "julian"}
 	spec.Shots[1].Framing = FramingTwoShot
+	spec.Shots[1].ShotSize = ""
+	spec.Shots[1].Angle = ""
+	spec.Shots[1].LocationID = "missing-hall"
 	spec.Shots[2].Prompt = "subject bisected by a stone staircase, 16mm fisheye, dead center"
 	spec.Shots[2].ShallowDOFOverride = false
+	spec.Locations = []LocationAsset{
+		{ID: "ballroom", Name: "Hotel ballroom", ThreeQuarterAngle: false},
+	}
+	spec.Props = []PropAsset{
+		{ID: "champagne-flute", Name: "crystal champagne flute", AppearanceCount: 3},
+	}
+	spec.DramaArc = &DramaArc{
+		HookPeak:          "",
+		ContextTrope:      "",
+		EscalationTwist:   "",
+		Cliffhanger:       "",
+		MusicDeadStopShot: "no-such-shot",
+	}
 	return spec
 }
 
-// CloneShot returns a shallow copy of ValidEpisode1 with shot i replaced by fn.
+// MutateShot returns a shallow copy of spec with shot i replaced by fn.
 func MutateShot(spec EpisodeSpec, idx int, fn func(*Shot)) EpisodeSpec {
 	out := spec
 	out.Shots = append([]Shot{}, spec.Shots...)
 	out.Cast = append([]CastMember{}, spec.Cast...)
 	out.OmniRefImages = append([]string{}, spec.OmniRefImages...)
+	out.Locations = append([]LocationAsset{}, spec.Locations...)
+	out.Props = append([]PropAsset{}, spec.Props...)
+	if spec.DramaArc != nil {
+		arc := *spec.DramaArc
+		out.DramaArc = &arc
+	}
 	if idx >= 0 && idx < len(out.Shots) {
 		sh := out.Shots[idx]
+		sh.Characters = append([]string{}, spec.Shots[idx].Characters...)
+		sh.Props = append([]string{}, spec.Shots[idx].Props...)
 		fn(&sh)
 		out.Shots[idx] = sh
 	}
