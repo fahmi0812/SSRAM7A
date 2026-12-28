@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/fahmi0812/SSRAM7A/internal/presets"
 )
 
 var (
@@ -133,6 +135,7 @@ func Lint(spec EpisodeSpec) Report {
 	lintAssets(&rep, spec)
 	lintPromptCraft(&rep, spec)
 	lintDramaArc(&rep, spec)
+	lintPresets(&rep, spec)
 	if len(rep.Findings) > 0 {
 		rep.OK = false
 	}
@@ -750,4 +753,28 @@ func norm(s string) string {
 	s = strings.ReplaceAll(s, "—", "-")
 	s = strings.ReplaceAll(s, "’", "'")
 	return s
+}
+
+func lintPresets(rep *Report, spec EpisodeSpec) {
+	check := func(layer, id, shot, field string) {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			return
+		}
+		if _, err := presets.Load(); err != nil {
+			fail(rep, "PRESET-01", shot, fmt.Sprintf("cannot load registry/presets.json: %v", err), "Restore registry/presets.json so optional preset IDs can be validated.")
+			return
+		}
+		if !presets.HasID(layer, id) {
+			fail(rep, "PRESET-01", shot, fmt.Sprintf("unknown %s %q", field, id), fmt.Sprintf("Use a %s id from registry/presets.json, or omit %s.", layer, field))
+		}
+	}
+	check(presets.LayerCombos, spec.PresetCombo, "", "preset_combo")
+	check(presets.LayerLooks, spec.LookPreset, "", "look_preset")
+	check(presets.LayerLighting, spec.LightingPreset, "", "lighting_preset")
+	for i, sh := range spec.Shots {
+		id := shotLabel(sh, i)
+		check(presets.LayerCameras, sh.CameraPreset, id, "camera_preset")
+		check(presets.LayerTransitions, sh.TransitionPreset, id, "transition_preset")
+	}
 }

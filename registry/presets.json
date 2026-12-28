@@ -1,0 +1,875 @@
+{
+  "schema_version": 1,
+  "looks": [
+    {
+      "id": "a24-warm-cafe",
+      "name": "A24 Warm Cafe",
+      "palette_family": "warm-amber",
+      "energy_tag": "intimate",
+      "mood": "quiet indie warmth, late-afternoon espresso, held glances",
+      "use_cases": ["microdrama cafe confession", "indie two-hander", "slow-burn romance insert"],
+      "ffmpeg_vf": "eq=contrast=1.06:brightness=0.015:saturation=0.92:gamma=1.04,colorbalance=rs=0.08:gs=0.02:bs=-0.06:rm=0.05:bm=-0.04:rh=0.03:bh=-0.02,curves=r='0/0 0.25/0.28 0.75/0.78 1/0.98':g='0/0 0.5/0.51 1/0.97':b='0/0.02 0.5/0.46 1/0.92',vignette=angle=PI/5:mode=forward,unsharp=5:5:0.35:5:5:0.0,noise=alls=4:allf=t",
+      "prompt_grade_cue": "warm amber cafe grade, lifted blacks, honey midtones, gentle film grain, no teal-orange blockbuster split",
+      "avoid_tells": [
+        "teal-and-orange blockbuster grade",
+        "crushed Instagram HDR",
+        "plastic skin smoothing",
+        "oversaturated latte foam highlights"
+      ]
+    },
+    {
+      "id": "dreamy-candy-pop",
+      "name": "Dreamy Candy Pop",
+      "palette_family": "candy-pastel",
+      "energy_tag": "playful",
+      "mood": "sugar-rush daylight, blush pinks, mint bounce, best-friend chaos",
+      "use_cases": ["brunch montage", "best-friend microdrama", "playful product beat"],
+      "ffmpeg_vf": "eq=contrast=1.04:brightness=0.03:saturation=1.22:gamma=1.06,colorbalance=rs=0.06:gs=-0.02:bs=0.08:rh=0.04:bh=0.05,hue=h=4:s=1.08,curves=preset=lighter,gblur=sigma=0.35,unsharp=5:5:0.55:5:5:0.0,vignette=angle=PI/6",
+      "prompt_grade_cue": "pastel candy grade, lifted airy highlights, blush and mint separation, soft bloom without haze soup",
+      "avoid_tells": [
+        "muddy magenta wash over every surface",
+        "beauty-filter porcelain skin",
+        "rainbow lens-flare spam",
+        "generic TikTok beauty LUT"
+      ]
+    },
+    {
+      "id": "2000s-romcom-kodak",
+      "name": "2000s Romcom Kodak",
+      "palette_family": "kodak-gold",
+      "energy_tag": "nostalgic",
+      "mood": "early-2000s theatrical romcom, Kodak gold, taxi-window warmth",
+      "use_cases": ["romcom hook", "meet-cute coverage", "nostalgic montage"],
+      "ffmpeg_vf": "eq=contrast=1.10:brightness=0.01:saturation=1.08:gamma=0.98,colorbalance=rs=0.10:gs=0.03:bs=-0.08:rm=0.06:gm=0.01:bm=-0.05,curves=r='0/0.02 0.3/0.34 0.7/0.74 1/0.99':b='0/0 0.5/0.45 1/0.90',vignette=angle=PI/4.5,noise=alls=7:allf=t+u,unsharp=3:3:0.4:3:3:0.0",
+      "prompt_grade_cue": "Kodak Gold 200 print, warm skin, slightly faded cyan shadows, visible but fine grain, theatrical romcom contrast",
+      "avoid_tells": [
+        "clean digital soap-opera video look",
+        "heavy orange skin dump",
+        "fake VHS tracking bars as a substitute for grade",
+        "modern teal shadows"
+      ]
+    },
+    {
+      "id": "korean-morning-linen",
+      "name": "Korean Morning Linen",
+      "palette_family": "linen-ivory",
+      "energy_tag": "calm",
+      "mood": "soft morning linen, ivory walls, unhurried green-flag quiet",
+      "use_cases": ["morning routine microdrama", "quiet domestic beat", "skincare daylight insert"],
+      "ffmpeg_vf": "eq=contrast=0.96:brightness=0.04:saturation=0.88:gamma=1.08,colorbalance=rs=0.03:gs=0.02:bs=0.04:rh=0.02:bh=0.03,curves=preset=increase_contrast,gblur=sigma=0.25,unsharp=5:5:0.3:5:5:0.0,vignette=angle=PI/7:mode=forward",
+      "prompt_grade_cue": "ivory linen morning grade, low saturation, open shadows, clean whites that still hold fabric texture",
+      "avoid_tells": [
+        "blown-out white bedroom catalog look",
+        "cool clinical hospital whites",
+        "heavy bloom that erases linen weave",
+        "generic K-beauty pink wash"
+      ]
+    },
+    {
+      "id": "wong-kar-wai-rain",
+      "name": "Wong Kar-wai Rain",
+      "palette_family": "rain-cyan-magenta",
+      "energy_tag": "melancholic",
+      "mood": "rain-soaked longing, smeared neon, time that refuses to move",
+      "use_cases": ["rain confession", "missed-connection beat", "night-bus loneliness"],
+      "ffmpeg_vf": "eq=contrast=1.14:brightness=-0.02:saturation=1.15:gamma=0.94,colorbalance=rs=0.04:gs=-0.06:bs=0.10:rm=0.08:bm=0.06:rh=-0.02:bh=0.08,hue=h=-6:s=1.05,curves=r='0/0 0.4/0.36 1/0.96':g='0/0.01 0.5/0.48 1/0.94':b='0/0.04 0.5/0.55 1/1',vignette=angle=PI/4,noise=alls=6:allf=t,unsharp=5:5:0.45:5:5:0.0",
+      "prompt_grade_cue": "step-printed rain grade, cyan shadows against magenta practicals, smeared highlights, romantic grain",
+      "avoid_tells": [
+        "generic cyberpunk purple sludge",
+        "clean dry night with no wet speculars",
+        "over-smoothed skin against rain texture",
+        "random RGB split as a style shortcut"
+      ]
+    },
+    {
+      "id": "neon-night-seoul",
+      "name": "Neon Night Seoul",
+      "palette_family": "neon-magenta",
+      "energy_tag": "electric",
+      "mood": "late-night city voltage, magenta signage, wet asphalt reflections",
+      "use_cases": ["midnight twist", "city chase insert", "nightclub exterior"],
+      "ffmpeg_vf": "eq=contrast=1.18:brightness=-0.04:saturation=1.20:gamma=0.92,colorbalance=rs=0.06:gs=-0.08:bs=0.12:rm=0.10:bm=0.08:rh=0.04:bh=0.10,curves=preset=strong_contrast,vignette=angle=PI/3.8,unsharp=5:5:0.6:5:5:0.0,noise=alls=5:allf=t",
+      "prompt_grade_cue": "night neon grade, magenta and cyan practicals, deep but readable shadows, crisp signage edges",
+      "avoid_tells": [
+        "flat purple Instagram night filter",
+        "crushed blacks that hide faces",
+        "rainbow LED soup with no key direction",
+        "day-for-night blue dump"
+      ]
+    },
+    {
+      "id": "nordic-overcast-slate",
+      "name": "Nordic Overcast Slate",
+      "palette_family": "slate-cool",
+      "energy_tag": "muted",
+      "mood": "overcast northern daylight, slate wool, quiet emotional weather",
+      "use_cases": ["drama-ad problem beat", "moody explainer", "coastal walk-and-talk"],
+      "ffmpeg_vf": "eq=contrast=1.02:brightness=0.01:saturation=0.72:gamma=1.05,colorbalance=rs=-0.04:gs=0.01:bs=0.06:rm=-0.03:bm=0.04:rh=-0.02:bh=0.03,hue=s=0.85,curves=r='0/0.02 0.5/0.48 1/0.96':b='0/0.03 0.5/0.52 1/1',vignette=angle=PI/6,unsharp=5:5:0.25:5:5:0.0",
+      "prompt_grade_cue": "overcast slate grade, restrained saturation, cool gray-green air, skin kept human rather than corpse-blue",
+      "avoid_tells": [
+        "full monochrome conversion",
+        "sickly green skin",
+        "flat gray fog with no subject separation",
+        "stock Scandinavian travel LUT"
+      ]
+    },
+    {
+      "id": "late-night-sodium",
+      "name": "Late Night Sodium",
+      "palette_family": "sodium-orange",
+      "energy_tag": "nocturnal",
+      "mood": "sodium streetlamps, empty intersection, confession after midnight",
+      "use_cases": ["car dashboard night", "late walk home", "lonely wide establishing"],
+      "ffmpeg_vf": "eq=contrast=1.12:brightness=-0.03:saturation=0.90:gamma=0.95,colorbalance=rs=0.14:gs=0.04:bs=-0.16:rm=0.10:gm=0.02:bm=-0.12:rh=0.08:bh=-0.10,curves=r='0/0 0.35/0.40 1/1':g='0/0 0.5/0.48 1/0.92':b='0/0 0.5/0.38 1/0.78',vignette=angle=PI/4,noise=alls=8:allf=t+u,unsharp=3:3:0.35:3:3:0.0",
+      "prompt_grade_cue": "sodium-vapor night grade, amber pools against inky cyan-black streets, grainy available light",
+      "avoid_tells": [
+        "clean LED white street lighting",
+        "orange skin that looks sunburned",
+        "daylight fill sneaked into a night scene",
+        "generic crime-thriller teal night"
+      ]
+    },
+    {
+      "id": "clean-ugc-daylight",
+      "name": "Clean UGC Daylight",
+      "palette_family": "daylight-neutral",
+      "energy_tag": "clean",
+      "mood": "honest window daylight, readable product, no beauty-filter lie",
+      "use_cases": ["UGC talking head", "product demo", "unboxing daylight"],
+      "ffmpeg_vf": "eq=contrast=1.05:brightness=0.02:saturation=1.04:gamma=1.02,colorbalance=rs=0.02:gs=0.01:bs=0.01,curves=preset=medium_contrast,unsharp=5:5:0.5:5:5:0.0,vignette=angle=PI/8:mode=forward",
+      "prompt_grade_cue": "clean daylight UGC grade, neutral whites, true product color, light sharpening, almost no vignette",
+      "avoid_tells": [
+        "heavy cinematic teal grade on a phone review",
+        "beauty-app skin blur",
+        "blown window behind the speaker",
+        "oversaturated packaging that no longer matches the SKU"
+      ]
+    },
+    {
+      "id": "luxury-editorial-mono-gold",
+      "name": "Luxury Editorial Mono Gold",
+      "palette_family": "mono-gold",
+      "energy_tag": "editorial",
+      "mood": "fashion-editorial restraint, gold jewelry against near-mono wardrobe",
+      "use_cases": ["luxury product hero", "watch or fragrance insert", "editorial still-to-motion"],
+      "ffmpeg_vf": "eq=contrast=1.16:brightness=-0.01:saturation=0.35:gamma=0.97,colorbalance=rs=0.08:gs=0.03:bs=-0.10:rh=0.06:bh=-0.08,curves=preset=strong_contrast,vignette=angle=PI/4.2,unsharp=5:5:0.55:5:5:0.0,noise=alls=3:allf=t",
+      "prompt_grade_cue": "near-mono editorial grade with controlled gold accents, deep blacks, jewelry speculars kept sharp",
+      "avoid_tells": [
+        "full black-and-white that kills gold metal",
+        "cheap gold glitter overlay",
+        "muddy brown luxury cliche",
+        "over-sharpened catalog chrome"
+      ]
+    },
+    {
+      "id": "anime-cel-vivid",
+      "name": "Anime Cel Vivid",
+      "palette_family": "cel-primary",
+      "energy_tag": "kinetic",
+      "mood": "sakuga color punch, clean cel shadows, poster-ready primaries",
+      "use_cases": ["anime action beat", "opening sting", "character pose hold"],
+      "ffmpeg_vf": "eq=contrast=1.20:brightness=0.01:saturation=1.28:gamma=0.96,hue=s=1.12,curves=preset=strong_contrast,unsharp=5:5:0.8:5:5:0.0,colorbalance=rs=0.03:bs=0.04:rh=0.02:bh=0.03",
+      "prompt_grade_cue": "vivid cel grade, hard shadow shapes, saturated primaries, crisp line contrast, no film grain soup",
+      "avoid_tells": [
+        "photoreal film grain on cel animation",
+        "muddy desaturated anime night",
+        "AI smear that melts line art",
+        "generic purple glow aura"
+      ]
+    },
+    {
+      "id": "vox-editorial-crisp",
+      "name": "Vox Editorial Crisp",
+      "palette_family": "editorial-neutral",
+      "energy_tag": "crisp",
+      "mood": "explainer clarity, paper-white graphics, readable faces and charts",
+      "use_cases": ["vox-style explainer", "chart insert", "talking-head education"],
+      "ffmpeg_vf": "eq=contrast=1.12:brightness=0.005:saturation=0.98:gamma=1.00,curves=preset=medium_contrast,unsharp=7:7:0.7:7:7:0.0,colorbalance=rs=0.01:bs=-0.01,vignette=angle=PI/9:mode=forward",
+      "prompt_grade_cue": "crisp editorial grade, neutral contrast, readable type, restrained saturation, no cinematic crush",
+      "avoid_tells": [
+        "moody teal grade that hides chart labels",
+        "heavy vignette on infographic frames",
+        "beauty blur on talking heads",
+        "stock newsroom blue wash"
+      ]
+    }
+  ],
+  "cameras": [
+    {
+      "id": "35mm-foreground-bokeh",
+      "name": "35mm Foreground Bokeh",
+      "lens_mm": 35,
+      "shot_size": "MS",
+      "angle": "three-quarter",
+      "movement_axis": "slow smooth dolly-in along a straight axis; camera begins still, eases smoothly into the move, and settles gently to a stop",
+      "prompt_line1_template": "35mm MS, three-quarter",
+      "blocking_note": "Place a practical foreground object (cup rim, plant leaf, door edge) in soft bokeh on the near third; subject stays off-center on the golden-ratio line.",
+      "best_for_beats": ["hook", "setup"],
+      "avoid_tells": [
+        "centered mugshot with empty foreground",
+        "fisheye stretch on the near object",
+        "orbit around the subject",
+        "deep focus that kills the bokeh plane"
+      ]
+    },
+    {
+      "id": "50mm-mcu-three-quarter",
+      "name": "50mm MCU Three-Quarter",
+      "lens_mm": 50,
+      "shot_size": "MCU",
+      "angle": "three-quarter",
+      "movement_axis": "locked tripod static shot; camera begins still, holds, and settles gently with no drift",
+      "prompt_line1_template": "50mm MCU, three-quarter",
+      "blocking_note": "Turn the face 30-40 degrees off camera; leave looking room; keep both eyes readable with one catchlight.",
+      "best_for_beats": ["setup", "turn", "dialogue"],
+      "avoid_tells": [
+        "passport-centered frontal MCU",
+        "both ears equally visible police lineup",
+        "dutch tilt on a calm dialogue beat",
+        "wide-angle nose distortion"
+      ]
+    },
+    {
+      "id": "85mm-emotional-cu",
+      "name": "85mm Emotional Close-Up",
+      "lens_mm": 85,
+      "shot_size": "CU",
+      "angle": "eye-level",
+      "movement_axis": "slow smooth dolly-in along a straight axis; camera begins still, eases smoothly into the move, and settles gently to a stop",
+      "prompt_line1_template": "85mm CU, eye-level",
+      "blocking_note": "Compress the background into creamy bokeh; hold the eyes on the upper-third line; do not crop the forehead carelessly.",
+      "best_for_beats": ["climax", "confession", "reaction"],
+      "avoid_tells": [
+        "extreme ECU that crops the eyes",
+        "beauty-dish flatness",
+        "handheld shake on a held emotion",
+        "wide lens CU with stretched features"
+      ]
+    },
+    {
+      "id": "28mm-frame-in-frame",
+      "name": "28mm Frame-in-Frame",
+      "lens_mm": 28,
+      "shot_size": "WS",
+      "angle": "three-quarter",
+      "movement_axis": "locked tripod static shot; camera begins still, holds the doorway geometry, and settles gently",
+      "prompt_line1_template": "28mm WS, three-quarter",
+      "blocking_note": "Use a real architectural frame (door, window, shelf) as a second rectangle; keep the subject off-center inside it; avoid railing or stair splits.",
+      "best_for_beats": ["hook", "setup", "establishing"],
+      "avoid_tells": [
+        "subject bisected by a door jamb",
+        "fisheye architecture warp",
+        "centered figure in a symmetrical doorway",
+        "empty establishing with no human scale"
+      ]
+    },
+    {
+      "id": "35mm-high-angle-vulnerable",
+      "name": "35mm High-Angle Vulnerable",
+      "lens_mm": 35,
+      "shot_size": "MS",
+      "angle": "high",
+      "movement_axis": "gentle pan; camera begins still, eases smoothly into the pan, and settles gently to a stop",
+      "prompt_line1_template": "35mm MS, high angle",
+      "blocking_note": "Camera sits just above eye line looking down; subject occupies the lower golden-ratio pocket; floor or table plane stays readable.",
+      "best_for_beats": ["turn", "defeat", "confession"],
+      "avoid_tells": [
+        "god-view overhead that hides the face",
+        "horror dutch plus high angle stacked together",
+        "wide-angle forehead distortion",
+        "orbiting crane move"
+      ]
+    },
+    {
+      "id": "35mm-low-angle-quiet-power",
+      "name": "35mm Low-Angle Quiet Power",
+      "lens_mm": 35,
+      "shot_size": "MS",
+      "angle": "low",
+      "movement_axis": "slow smooth dolly-in along a straight axis; camera begins still, eases smoothly into the move, and settles gently to a stop",
+      "prompt_line1_template": "35mm MS, low angle",
+      "blocking_note": "Camera sits just below the chin line, not at the floor; keep nostrils from dominating; background ceiling or sky stays a thin band.",
+      "best_for_beats": ["turn", "reveal", "power-shift"],
+      "avoid_tells": [
+        "worm-eye caricature from the floor",
+        "hero pose with fists on hips",
+        "lens flare as a substitute for blocking",
+        "multi-axis push plus tilt"
+      ]
+    },
+    {
+      "id": "50mm-ots-intimate",
+      "name": "50mm Over-the-Shoulder Intimate",
+      "lens_mm": 50,
+      "shot_size": "MCU",
+      "angle": "ots",
+      "movement_axis": "locked tripod static shot; camera begins still, holds the dirty single, and settles gently",
+      "prompt_line1_template": "50mm MCU, OTS",
+      "blocking_note": "Foreground shoulder occupies a soft dark wedge; the listening face stays sharp and off-center; never show a third face.",
+      "best_for_beats": ["dialogue", "setup", "turn"],
+      "avoid_tells": [
+        "two equal faces fighting for center",
+        "foreground shoulder covering the eyes",
+        "clean single mislabeled as OTS",
+        "shot-reverse-shot with mismatched eye-lines"
+      ]
+    },
+    {
+      "id": "50mm-profile-silhouette-rim",
+      "name": "50mm Profile Silhouette Rim",
+      "lens_mm": 50,
+      "shot_size": "CU",
+      "angle": "profile",
+      "movement_axis": "locked tripod static shot; camera begins still, holds the profile, and settles gently",
+      "prompt_line1_template": "50mm CU, profile",
+      "blocking_note": "True profile with a thin rim along the brow and nose; keep a faint fill so the eye still reads; background stays darker than the rim.",
+      "best_for_beats": ["hook", "climax", "decision"],
+      "avoid_tells": [
+        "pure black silhouette with no eye",
+        "three-quarter face mislabeled as profile",
+        "rim light from both sides",
+        "centered profile mugshot"
+      ]
+    },
+    {
+      "id": "85mm-prop-macro-insert",
+      "name": "85mm Prop Macro Insert",
+      "lens_mm": 85,
+      "shot_size": "ECU",
+      "angle": "three-quarter",
+      "movement_axis": "slow smooth dolly-in along a straight axis; camera begins still, eases smoothly into the move, and settles gently to a stop",
+      "prompt_line1_template": "85mm ECU, three-quarter",
+      "blocking_note": "Hero prop sits on the golden-ratio intersection; fingers may enter but no full face; texture and brand-agnostic material must read.",
+      "best_for_beats": ["hook", "insert", "payoff"],
+      "avoid_tells": [
+        "unreadable blurry product",
+        "hands covering the hero detail",
+        "top-down catalog flat lay as the only angle",
+        "fake logo soup"
+      ]
+    },
+    {
+      "id": "24mm-lonely-wide-anchor",
+      "name": "24mm Lonely Wide Anchor",
+      "lens_mm": 24,
+      "shot_size": "WS",
+      "angle": "eye-level",
+      "movement_axis": "gentle pan; camera begins still, eases smoothly into the pan, and settles gently to a stop",
+      "prompt_line1_template": "24mm WS, eye-level",
+      "blocking_note": "Use only for exteriors or large rooms; subject is small but anchored to one large object; keep verticals honest and the horizon level.",
+      "best_for_beats": ["hook", "establishing", "aftermath"],
+      "avoid_tells": [
+        "24mm interior portrait with stretched faces",
+        "empty postcard wide with no story anchor",
+        "fisheye city warp",
+        "drone orbit"
+      ]
+    },
+    {
+      "id": "40mm-micro-dutch-tension",
+      "name": "40mm Micro-Dutch Tension",
+      "lens_mm": 40,
+      "shot_size": "MCU",
+      "angle": "dutch",
+      "movement_axis": "locked tripod static shot; camera begins still, holds a 6-8 degree dutch, and settles gently",
+      "prompt_line1_template": "40mm MCU, dutch",
+      "blocking_note": "Limit the dutch to a few degrees; keep one vertical reference in frame; use only on a tension beat, then return to level horizon.",
+      "best_for_beats": ["turn", "twist", "unease"],
+      "avoid_tells": [
+        "45-degree music-video dutch",
+        "dutch on every shot in the episode",
+        "horizon split across two angles",
+        "dutch plus orbit"
+      ]
+    },
+    {
+      "id": "50mm-handheld-ugc-organic",
+      "name": "50mm Handheld UGC Organic",
+      "lens_mm": 50,
+      "shot_size": "MCU",
+      "angle": "eye-level",
+      "movement_axis": "subtle handheld micro-breathe; camera begins still, eases smoothly into the micro-breathe, and settles gently to a stop",
+      "prompt_line1_template": "50mm MCU, eye-level",
+      "blocking_note": "Phone-native eye line with organic micro-breathe only; subject stays off-center; background is a real room, not a seamless paper sweep.",
+      "best_for_beats": ["hook", "demo", "talking-head"],
+      "avoid_tells": [
+        "earthquake handheld shake",
+        "gimbal-smooth commercial glide",
+        "beauty-ring catchlights in both eyes as twin rings",
+        "centered talking-head passport crop"
+      ]
+    }
+  ],
+  "lighting": [
+    {
+      "id": "window-golden-slats",
+      "name": "Window Golden Slats",
+      "key_motivation": "late-afternoon sun through window blinds, one direction only",
+      "color_temp_k": 4300,
+      "prompt_lighting_cue": "single window key light from upper-left through golden slats, matching shadow bars to lower-right, one specular catchlight in both eyes",
+      "avoid_tells": [
+        "lighting from all sides",
+        "hard noir blinds with no fill and crushed eyes",
+        "two suns from opposite windows",
+        "flat even studio lighting"
+      ]
+    },
+    {
+      "id": "practical-lamp-warm-pool",
+      "name": "Practical Lamp Warm Pool",
+      "key_motivation": "table lamp as the only motivated key, warm pool on the face",
+      "color_temp_k": 2700,
+      "prompt_lighting_cue": "warm practical lamp key from the right of frame, soft falloff, matching shadows to the left, single catchlight in both eyes",
+      "avoid_tells": [
+        "invisible movie light with no practical source",
+        "lamp in frame that does not light the face",
+        "mixed cool overhead plus warm lamp as dual keys",
+        "orange gel dump over the whole room"
+      ]
+    },
+    {
+      "id": "overcast-rain-softbox",
+      "name": "Overcast Rain Softbox",
+      "key_motivation": "overcast sky as a giant soft key, rain as texture not a second sun",
+      "color_temp_k": 6500,
+      "prompt_lighting_cue": "soft overcast key from upper-left, rain speculars on shoulders, matching cool shadows, single catchlight in both eyes",
+      "avoid_tells": [
+        "hard sun shadows on a rain day",
+        "dry studio beauty light in a downpour",
+        "omnidirectional wet glow",
+        "blue day-for-night wash"
+      ]
+    },
+    {
+      "id": "cafe-backlight-rim",
+      "name": "Cafe Backlight Rim",
+      "key_motivation": "cafe window behind the subject as motivated backlight, face held by bounce",
+      "color_temp_k": 4800,
+      "prompt_lighting_cue": "cafe window backlight from behind-right creating a rim, gentle bounce key from the left, matching shadows, single catchlight in both eyes",
+      "avoid_tells": [
+        "blown white window with a silhouetted unreadable face",
+        "rim from both sides",
+        "flat fill that kills the cafe atmosphere",
+        "neon gel with no cafe practical"
+      ]
+    },
+    {
+      "id": "car-dashboard-night",
+      "name": "Car Dashboard Night",
+      "key_motivation": "dashboard and passing street practicals as the only night sources",
+      "color_temp_k": 3200,
+      "prompt_lighting_cue": "dashboard practical key from below-front, occasional sodium pass from the side window, matching shadows, single catchlight in both eyes",
+      "avoid_tells": [
+        "daylight interior of a night car",
+        "beauty ring light on the passenger seat",
+        "lighting from all sides of the cabin",
+        "clean white LED cabin with no night motivation"
+      ]
+    },
+    {
+      "id": "clean-ringless-daylight",
+      "name": "Clean Ringless Daylight",
+      "key_motivation": "north-facing window or open shade, no ring light",
+      "color_temp_k": 5600,
+      "prompt_lighting_cue": "clean daylight key from a side window, soft shadows, no ring light, single catchlight in both eyes, true product color",
+      "avoid_tells": [
+        "twin ring-light catchlights",
+        "overhead kitchen fluorescents as the key",
+        "beauty-dish glam on a UGC demo",
+        "mixed warm lamp plus cool window as dual keys"
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "dead-stop-twist",
+      "name": "Dead-Stop Twist",
+      "category": "hybrid",
+      "timing_spec": "music and room tone cut to near-silence 4-8 frames before the twist line; picture holds 0.4-0.7s on the reaction",
+      "audio_rule": "hard mute BGM, keep a thin room tone, no whoosh; dialogue may land in the hole",
+      "when_to_use": "climax reveal, contract clause, identity flip, last-line sting",
+      "avoid_tells": [
+        "whoosh into every twist",
+        "BGM swell covering the reveal line",
+        "smash zoom as a substitute for silence",
+        "caption slam with emoji"
+      ]
+    },
+    {
+      "id": "setup-beat-hardcut-occlusion",
+      "name": "Setup-Beat Hard Cut on Occlusion",
+      "category": "edit",
+      "timing_spec": "cut on a foreground wipe (shoulder, door, passing body) within 2 frames of full occlusion",
+      "audio_rule": "keep ambience continuous across the cut; no transition SFX",
+      "when_to_use": "setup to dialogue, location stitch, hiding a jump in performance",
+      "avoid_tells": [
+        "cross-dissolve between talking heads",
+        "white flash transition",
+        "cut in the middle of a blink with no occlusion",
+        "spin transition"
+      ]
+    },
+    {
+      "id": "j-cut-dialogue-lead",
+      "name": "J-Cut Dialogue Lead",
+      "category": "audio",
+      "timing_spec": "incoming dialogue starts 8-16 frames before the picture cut",
+      "audio_rule": "lead the next line under the outgoing picture; duck BGM 6-8 dB under the lead-in",
+      "when_to_use": "conversation coverage, answer arriving before the reverse angle",
+      "avoid_tells": [
+        "picture and audio cutting on the exact same frame every time",
+        "J-cut so long the speaker is off-screen for a full sentence",
+        "music hit on the J-cut",
+        "subtitle appearing before the voice"
+      ]
+    },
+    {
+      "id": "l-cut-reaction-hold",
+      "name": "L-Cut Reaction Hold",
+      "category": "audio",
+      "timing_spec": "outgoing line continues 10-18 frames over the incoming reaction picture",
+      "audio_rule": "hold the speaker's voice over the listener's face; no new BGM entrance",
+      "when_to_use": "emotional reaction, withheld reply, power imbalance",
+      "avoid_tells": [
+        "cutting away before the line finishes with no L-cut",
+        "reaction face with dead silent mouth mismatch",
+        "laugh track",
+        "zoom punch on the listener"
+      ]
+    },
+    {
+      "id": "match-cut-prop-handoff",
+      "name": "Match-Cut Prop Handoff",
+      "category": "edit",
+      "timing_spec": "cut on the same prop occupying the same screen third across two shots, within 1-2 frames of the handoff",
+      "audio_rule": "one tactile SFX (ceramic, paper, metal) bridges the cut; BGM stays under",
+      "when_to_use": "time jump, location jump, product continuity, letter or phone reveal",
+      "avoid_tells": [
+        "morph dissolve between unrelated objects",
+        "prop teleport with no hand contact",
+        "whip pan used instead of a true match",
+        "generic sparkle SFX"
+      ]
+    },
+    {
+      "id": "whip-reaction-snap",
+      "name": "Whip Reaction Snap",
+      "category": "edit",
+      "timing_spec": "single-axis whip of 4-6 frames into a locked reaction; no second whip on the exit",
+      "audio_rule": "short cloth or air tick, never a cartoon whoosh; BGM stays continuous",
+      "when_to_use": "surprise turn, off-screen entrance, comedy snap-back",
+      "avoid_tells": [
+        "whip every cut in the episode",
+        "multi-axis spin whip",
+        "motion blur soup that hides the new face",
+        "whoosh library default"
+      ]
+    },
+    {
+      "id": "room-tone-drop-confession",
+      "name": "Room-Tone Drop Confession",
+      "category": "audio",
+      "timing_spec": "drop ambience 8-12 dB for 0.6-1.0s as the confession starts, then restore",
+      "audio_rule": "no new music; keep a faint room tone so the drop feels intentional, not a mute error",
+      "when_to_use": "quiet admission, apology, secret spoken aloud",
+      "avoid_tells": [
+        "complete digital silence that sounds like a dropout",
+        "piano sting on the confession",
+        "reverb wash that makes the line unintelligible",
+        "caption karaoke bounce"
+      ]
+    },
+    {
+      "id": "loop-bridge-cut",
+      "name": "Loop Bridge Cut",
+      "category": "hybrid",
+      "timing_spec": "last 6-10 frames rhyme with the opening composition so the short can loop; cut on a matching gesture or prop",
+      "audio_rule": "BGM phrase resolves on the loop point; no end sting that prevents replay",
+      "when_to_use": "UGC loop, microdrama cliff that invites rewatch, explainer button",
+      "avoid_tells": [
+        "hard end card that kills the loop",
+        "fade to black",
+        "subscribe animation",
+        "audio tail that does not meet the open"
+      ]
+    }
+  ],
+  "combos": [
+    {
+      "id": "romcom-2000s-warm",
+      "name": "2000s Warm Romcom",
+      "genre": "microdrama",
+      "palette_family": "kodak-gold",
+      "energy_tag": "nostalgic",
+      "aspect_ratio": "9:16",
+      "look_id": "2000s-romcom-kodak",
+      "lighting_id": "cafe-backlight-rim",
+      "beat_cameras": {
+        "hook": "35mm-foreground-bokeh",
+        "setup": "50mm-mcu-three-quarter",
+        "turn": "50mm-ots-intimate",
+        "climax": "85mm-emotional-cu"
+      },
+      "transition_ids": ["j-cut-dialogue-lead", "l-cut-reaction-hold", "match-cut-prop-handoff"],
+      "audio_profile": {
+        "target_lufs": -16,
+        "bgm_duck_db": -8,
+        "notes": "warm acoustic or light piano; duck under dialogue; no trailer braams"
+      },
+      "why_not_generic": "Kodak print plus cafe rim and OTS coverage reads as a theatrical romcom, not a beauty-filter talking-head reel."
+    },
+    {
+      "id": "kdrama-rain-tension",
+      "name": "K-Drama Rain Tension",
+      "genre": "microdrama",
+      "palette_family": "rain-cyan-magenta",
+      "energy_tag": "melancholic",
+      "aspect_ratio": "9:16",
+      "look_id": "wong-kar-wai-rain",
+      "lighting_id": "overcast-rain-softbox",
+      "beat_cameras": {
+        "hook": "50mm-profile-silhouette-rim",
+        "setup": "35mm-foreground-bokeh",
+        "turn": "35mm-high-angle-vulnerable",
+        "climax": "85mm-emotional-cu"
+      },
+      "transition_ids": ["dead-stop-twist", "l-cut-reaction-hold", "room-tone-drop-confession"],
+      "audio_profile": {
+        "target_lufs": -16,
+        "bgm_duck_db": -10,
+        "notes": "sparse strings; dead-stop before the confession; rain bed stays under dialogue"
+      },
+      "why_not_generic": "Motivated rain softbox, profile rim, and a music dead-stop replace the usual purple cyberpunk night filter."
+    },
+    {
+      "id": "brunch-bestfriend-pop",
+      "name": "Brunch Best-Friend Pop",
+      "genre": "microdrama",
+      "palette_family": "candy-pastel",
+      "energy_tag": "playful",
+      "aspect_ratio": "9:16",
+      "look_id": "dreamy-candy-pop",
+      "lighting_id": "window-golden-slats",
+      "beat_cameras": {
+        "hook": "50mm-handheld-ugc-organic",
+        "setup": "35mm-foreground-bokeh",
+        "turn": "50mm-ots-intimate",
+        "climax": "85mm-prop-macro-insert"
+      },
+      "transition_ids": ["whip-reaction-snap", "j-cut-dialogue-lead", "loop-bridge-cut"],
+      "audio_profile": {
+        "target_lufs": -14,
+        "bgm_duck_db": -7,
+        "notes": "bright plucked bed; keep laughter natural; loop the last gesture into the open"
+      },
+      "why_not_generic": "Candy grade is locked to window slats and a prop insert payoff, so it stays a scene rather than a pastel overlay."
+    },
+    {
+      "id": "quiet-greenflag-morning",
+      "name": "Quiet Green-Flag Morning",
+      "genre": "microdrama",
+      "palette_family": "linen-ivory",
+      "energy_tag": "calm",
+      "aspect_ratio": "9:16",
+      "look_id": "korean-morning-linen",
+      "lighting_id": "window-golden-slats",
+      "beat_cameras": {
+        "hook": "28mm-frame-in-frame",
+        "setup": "50mm-mcu-three-quarter",
+        "turn": "50mm-ots-intimate",
+        "climax": "85mm-emotional-cu"
+      },
+      "transition_ids": ["l-cut-reaction-hold", "room-tone-drop-confession", "setup-beat-hardcut-occlusion"],
+      "audio_profile": {
+        "target_lufs": -16,
+        "bgm_duck_db": -9,
+        "notes": "near-silent morning room tone; one held piano note; no lifestyle ukulele"
+      },
+      "why_not_generic": "Ivory linen grade, doorway frame-in-frame, and room-tone drop make the calm specific instead of a white-apartment stock look."
+    },
+    {
+      "id": "midnight-twist-seoul",
+      "name": "Midnight Twist Seoul",
+      "genre": "microdrama",
+      "palette_family": "neon-magenta",
+      "energy_tag": "electric",
+      "aspect_ratio": "9:16",
+      "look_id": "neon-night-seoul",
+      "lighting_id": "car-dashboard-night",
+      "beat_cameras": {
+        "hook": "24mm-lonely-wide-anchor",
+        "setup": "50mm-mcu-three-quarter",
+        "turn": "40mm-micro-dutch-tension",
+        "climax": "85mm-emotional-cu"
+      },
+      "transition_ids": ["dead-stop-twist", "setup-beat-hardcut-occlusion", "whip-reaction-snap"],
+      "audio_profile": {
+        "target_lufs": -16,
+        "bgm_duck_db": -8,
+        "notes": "low pulse under city bed; dead-stop on the twist; no EDM drop"
+      },
+      "why_not_generic": "Neon is motivated by night practicals and a micro-dutch turn, not a full-episode purple filter and orbit camera."
+    },
+    {
+      "id": "ugc-clean-daylight",
+      "name": "UGC Clean Daylight",
+      "genre": "ugc",
+      "palette_family": "daylight-neutral",
+      "energy_tag": "clean",
+      "aspect_ratio": "9:16",
+      "look_id": "clean-ugc-daylight",
+      "lighting_id": "clean-ringless-daylight",
+      "beat_cameras": {
+        "hook": "50mm-handheld-ugc-organic",
+        "setup": "50mm-mcu-three-quarter",
+        "turn": "85mm-prop-macro-insert",
+        "climax": "50mm-handheld-ugc-organic"
+      },
+      "transition_ids": ["j-cut-dialogue-lead", "match-cut-prop-handoff", "loop-bridge-cut"],
+      "audio_profile": {
+        "target_lufs": -14,
+        "bgm_duck_db": -10,
+        "notes": "voice-forward; light bed only; product SFX on the insert"
+      },
+      "why_not_generic": "Ringless window daylight and true SKU color beat the usual beauty-ring talking head with a cinematic LUT slapped on top."
+    },
+    {
+      "id": "drama-ad-problem-twist",
+      "name": "Drama Ad Problem Twist",
+      "genre": "drama-ad",
+      "palette_family": "slate-cool",
+      "energy_tag": "muted",
+      "aspect_ratio": "9:16",
+      "look_id": "nordic-overcast-slate",
+      "lighting_id": "overcast-rain-softbox",
+      "beat_cameras": {
+        "hook": "35mm-high-angle-vulnerable",
+        "setup": "50mm-mcu-three-quarter",
+        "turn": "40mm-micro-dutch-tension",
+        "climax": "85mm-prop-macro-insert"
+      },
+      "transition_ids": ["dead-stop-twist", "match-cut-prop-handoff", "setup-beat-hardcut-occlusion"],
+      "audio_profile": {
+        "target_lufs": -16,
+        "bgm_duck_db": -9,
+        "notes": "problem beat stays dry; product payoff may lift BGM after the dead-stop"
+      },
+      "why_not_generic": "Overcast slate problem world then a tactile prop match-cut sells the turn without a before/after flash frame."
+    },
+    {
+      "id": "luxury-product-editorial",
+      "name": "Luxury Product Editorial",
+      "genre": "luxury-ad",
+      "palette_family": "mono-gold",
+      "energy_tag": "editorial",
+      "aspect_ratio": "9:16",
+      "look_id": "luxury-editorial-mono-gold",
+      "lighting_id": "practical-lamp-warm-pool",
+      "beat_cameras": {
+        "hook": "85mm-prop-macro-insert",
+        "setup": "50mm-profile-silhouette-rim",
+        "turn": "35mm-low-angle-quiet-power",
+        "climax": "85mm-prop-macro-insert"
+      },
+      "transition_ids": ["match-cut-prop-handoff", "setup-beat-hardcut-occlusion", "dead-stop-twist"],
+      "audio_profile": {
+        "target_lufs": -16,
+        "bgm_duck_db": -6,
+        "notes": "sparse low strings or silence; jewelry ticks as the rhythm; no luxury whoosh"
+      },
+      "why_not_generic": "Near-mono gold grade, practical lamp pool, and macro inserts keep metal readable instead of a glitter overlay on black."
+    },
+    {
+      "id": "anime-sakuga-vivid",
+      "name": "Anime Sakuga Vivid",
+      "genre": "anime",
+      "palette_family": "cel-primary",
+      "energy_tag": "kinetic",
+      "aspect_ratio": "9:16",
+      "look_id": "anime-cel-vivid",
+      "lighting_id": "window-golden-slats",
+      "beat_cameras": {
+        "hook": "35mm-low-angle-quiet-power",
+        "setup": "50mm-mcu-three-quarter",
+        "turn": "40mm-micro-dutch-tension",
+        "climax": "85mm-emotional-cu"
+      },
+      "transition_ids": ["whip-reaction-snap", "dead-stop-twist", "match-cut-prop-handoff"],
+      "audio_profile": {
+        "target_lufs": -14,
+        "bgm_duck_db": -6,
+        "notes": "hit the pose on a musical accent; keep one impact SFX, not a stack of whooshes"
+      },
+      "why_not_generic": "Cel-vivid grade plus a single-axis power angle and pose hold reads as sakuga, not a photoreal AI clip with anime stickers."
+    },
+    {
+      "id": "manhwa-dramatic-panel",
+      "name": "Manhwa Dramatic Panel",
+      "genre": "manhwa",
+      "palette_family": "warm-amber",
+      "energy_tag": "intimate",
+      "aspect_ratio": "9:16",
+      "look_id": "a24-warm-cafe",
+      "lighting_id": "practical-lamp-warm-pool",
+      "beat_cameras": {
+        "hook": "28mm-frame-in-frame",
+        "setup": "50mm-profile-silhouette-rim",
+        "turn": "35mm-high-angle-vulnerable",
+        "climax": "85mm-emotional-cu"
+      },
+      "transition_ids": ["setup-beat-hardcut-occlusion", "l-cut-reaction-hold", "dead-stop-twist"],
+      "audio_profile": {
+        "target_lufs": -16,
+        "bgm_duck_db": -8,
+        "notes": "panel-to-panel silence allowed; one held tone under the climax CU"
+      },
+      "why_not_generic": "Frame-in-frame panels, profile rim, and warm practical pools mimic manhwa staging instead of a generic webtoon zoom-pan."
+    },
+    {
+      "id": "explainer-vox-crisp",
+      "name": "Explainer Vox Crisp",
+      "genre": "explainer",
+      "palette_family": "editorial-neutral",
+      "energy_tag": "crisp",
+      "aspect_ratio": "16:9",
+      "look_id": "vox-editorial-crisp",
+      "lighting_id": "clean-ringless-daylight",
+      "beat_cameras": {
+        "hook": "50mm-mcu-three-quarter",
+        "setup": "35mm-foreground-bokeh",
+        "turn": "85mm-prop-macro-insert",
+        "climax": "50mm-mcu-three-quarter"
+      },
+      "transition_ids": ["j-cut-dialogue-lead", "match-cut-prop-handoff", "loop-bridge-cut"],
+      "audio_profile": {
+        "target_lufs": -16,
+        "bgm_duck_db": -12,
+        "notes": "voice is the lead; BGM is a thin bed; chart hits stay quiet"
+      },
+      "why_not_generic": "Editorial-neutral grade and readable daylight keep charts and faces clear, unlike a moody cinematic explainer that hides the labels."
+    },
+    {
+      "id": "explainer-fern-moody",
+      "name": "Explainer Fern Moody",
+      "genre": "explainer",
+      "palette_family": "sodium-orange",
+      "energy_tag": "nocturnal",
+      "aspect_ratio": "16:9",
+      "look_id": "late-night-sodium",
+      "lighting_id": "practical-lamp-warm-pool",
+      "beat_cameras": {
+        "hook": "24mm-lonely-wide-anchor",
+        "setup": "50mm-profile-silhouette-rim",
+        "turn": "35mm-high-angle-vulnerable",
+        "climax": "85mm-emotional-cu"
+      },
+      "transition_ids": ["room-tone-drop-confession", "l-cut-reaction-hold", "dead-stop-twist"],
+      "audio_profile": {
+        "target_lufs": -16,
+        "bgm_duck_db": -9,
+        "notes": "low nocturnal bed; drop room tone into the key claim; no trailer braam"
+      },
+      "why_not_generic": "Sodium night grade and a lonely wide anchor give the essay a specific hour and place, not a dark overlay on stock footage."
+    }
+  ]
+}

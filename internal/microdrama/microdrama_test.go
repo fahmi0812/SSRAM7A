@@ -492,3 +492,42 @@ func TestLintFileMissing(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestOptionalPresetFieldsOmittedStayValid(t *testing.T) {
+	rep := Lint(ValidEpisode1())
+	if !rep.OK {
+		t.Fatalf("fixture without preset fields must still pass:\n%s", findingText(rep))
+	}
+}
+
+func TestKnownPresetFieldsPassLint(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.PresetCombo = "romcom-2000s-warm"
+	spec.LookPreset = "2000s-romcom-kodak"
+	spec.LightingPreset = "cafe-backlight-rim"
+	spec.Shots[0].CameraPreset = "35mm-foreground-bokeh"
+	spec.Shots[0].TransitionPreset = "j-cut-dialogue-lead"
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("known preset ids must pass:\n%s", findingText(rep))
+	}
+}
+
+func TestUnknownPresetFieldsFailLint(t *testing.T) {
+	spec := ValidEpisode1()
+	spec.PresetCombo = "not-a-real-combo"
+	spec.LookPreset = "not-a-real-look"
+	spec.LightingPreset = "not-a-real-light"
+	spec.Shots[1].CameraPreset = "not-a-real-camera"
+	spec.Shots[2].TransitionPreset = "not-a-real-transition"
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "PRESET-01") {
+		t.Fatalf("unknown preset ids must fail PRESET-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+	text := findingText(rep)
+	for _, needle := range []string{"not-a-real-combo", "not-a-real-look", "not-a-real-light", "not-a-real-camera", "not-a-real-transition"} {
+		if !strings.Contains(text, needle) {
+			t.Fatalf("missing unknown id %s in findings:\n%s", needle, text)
+		}
+	}
+}

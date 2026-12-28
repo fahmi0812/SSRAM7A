@@ -43,6 +43,7 @@ A fresh clone already includes the Higgsfield Master KB playbooks, the portable 
 | `ssram render` | | Official engine render + SQLite `render_receipt` |
 | `ssram decompile` | | Shot-by-shot reference decompile + anti-generic remake blueprint |
 | `ssram fetch-ref` | | Download or ingest a viral reference and extract `reference_audio.wav` |
+| `ssram preset` | | 5-layer look / camera / lighting / transition / combo library |
 
 ```bash
 ssram start --setup picture --menu 3A --gas
@@ -57,11 +58,15 @@ ssram render --mode remake --project ./decompile --audio-mode reference_audio --
 ssram trend ide --niche tech --mode kartun --handoff --json
 ssram check
 ssram drama lint ./ep1/episode.json
+ssram preset list --layer combos --genre microdrama
+ssram preset show romcom-2000s-warm
+ssram preset suggest --genre microdrama --avoid romcom-2000s-warm
+ssram render --mode ugc --project ./my-ugc --combo ugc-clean-daylight --json
 ```
 
 Free-text Indonesian or English prompts auto-route when no slash command is typed.
 
-System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `render`, `brain`, `drama`.
+System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `render`, `brain`, `drama`, `preset`.
 
 Creator renders must go through `ssram render`. `ssram pstack verify --output <mp4>` and `ssram ship --output <mp4>` fail closed without a SHA256-matched `render_receipt` whose `video_qa_ok` and `anti_rewind_ok` are true. Pose shots must progress `prep -> action -> peak -> settle` with holds `>= 0.55s`; `A-B-A-B` `0.22s` ping-pong is rejected by `MOTION-01` / `MOTION-02`.
 

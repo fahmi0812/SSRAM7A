@@ -67,6 +67,9 @@ type EpisodeSpec struct {
 	Locations            []LocationAsset `json:"locations,omitempty"`
 	Props                []PropAsset     `json:"props,omitempty"`
 	DramaArc             *DramaArc       `json:"drama_arc,omitempty"`
+	PresetCombo          string          `json:"preset_combo,omitempty"`
+	LookPreset           string          `json:"look_preset,omitempty"`
+	LightingPreset       string          `json:"lighting_preset,omitempty"`
 }
 
 // CastMember is one face-locked character in the 2+1 triangle bible.
@@ -102,6 +105,8 @@ type Shot struct {
 	Angle              string   `json:"angle,omitempty"`     // three-quarter, eye-level, low, high, ots, dutch
 	EmotionalSubtext   string   `json:"emotional_subtext,omitempty"`
 	MusicCue           string   `json:"music_cue,omitempty"` // e.g. "dead_stop", "swell", "ambient_only"
+	CameraPreset       string   `json:"camera_preset,omitempty"`
+	TransitionPreset   string   `json:"transition_preset,omitempty"`
 }
 
 // LocationAsset enforces the Higgsfield 4-check location lock ("~70% of video quality comes from location still").
