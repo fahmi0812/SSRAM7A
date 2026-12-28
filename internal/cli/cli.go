@@ -21,6 +21,7 @@ import (
 	"github.com/fahmi0812/SSRAM7A/internal/microdrama"
 	"github.com/fahmi0812/SSRAM7A/internal/motion"
 	"github.com/fahmi0812/SSRAM7A/internal/paths"
+	"github.com/fahmi0812/SSRAM7A/internal/presets"
 	"github.com/fahmi0812/SSRAM7A/internal/pstack"
 	"github.com/fahmi0812/SSRAM7A/internal/render"
 	"github.com/fahmi0812/SSRAM7A/internal/router"
@@ -83,6 +84,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdBrain(rest, stdout, stderr)
 	case "drama":
 		return cmdDrama(rest, stdout, stderr)
+	case "preset":
+		return cmdPreset(rest, stdout, stderr)
 	case "help":
 		printHelp(stdout)
 		return 0
@@ -108,7 +111,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "mcp", "motion", "render", "decompile", "fetch-ref", "brain", "drama", "help":
+	case "install", "route", "pstack", "mcp", "motion", "render", "decompile", "fetch-ref", "brain", "drama", "preset", "help":
 		return s, rest
 	}
 	return "", rest
@@ -129,11 +132,12 @@ Commands:
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
-  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
+  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--combo <id>] [--look <id>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
   decompile <video> [--out <dir>] [--mode remake]
   fetch-ref <url|local_video> [--out <dir>]
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
   drama   lint <episode.json> [--json] | init <dir> [--brand studiozxz]
+  preset  list [--layer looks|cameras|lighting|transitions|combos] [--genre <g>] [--json] | show <id> [--json] | suggest --genre <g> [--avoid <id1,id2>] [--json]
 `)
 }
 
@@ -844,12 +848,14 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	browserTarget := fs.String("browser-target", "", "extension|vm")
 	browserFinish := fs.String("browser-finish", "", "hybrid|full-vids")
 	style := fs.String("style", "", "html-motion style vox|kurzgesagt|fern|3b1b|launch")
+	combo := fs.String("combo", "", "preset combo id; applies the combo look ffmpeg_vf")
+	look := fs.String("look", "", "look preset id; overrides --combo default look")
 	asJSON := fs.Bool("json", false, "JSON output")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *mode == "" || *project == "" {
-		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--allow-placeholder-audio] [--json]")
+		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--combo <id>] [--look <id>] [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--allow-placeholder-audio] [--json]")
 		return 2
 	}
 	resolvedProvider := ""
@@ -892,6 +898,7 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 		SourceURL: *sourceURL, AudioTitle: *audioTitle,
 		Engine: *engine, Style: *style, Provider: resolvedProvider,
 		BrowserApp: browserOpt.App, BrowserTarget: browserOpt.Target, BrowserFinish: browserOpt.Finish,
+		Combo: *combo, Look: *look,
 	})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -1567,4 +1574,167 @@ func cmdPstack(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	return 0
+}
+
+func cmdPreset(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "usage: ssram preset <list|show|suggest>")
+		return 2
+	}
+	switch args[0] {
+	case "list":
+		fs := flag.NewFlagSet("preset list", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		layer := fs.String("layer", "", "looks|cameras|lighting|transitions|combos")
+		genre := fs.String("genre", "", "combo genre filter")
+		asJSON := fs.Bool("json", false, "JSON output")
+		if err := fs.Parse(args[1:]); err != nil {
+			return 2
+		}
+		rows, err := presets.List(*layer, *genre)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		if *asJSON {
+			_ = encodeJSON(stdout, map[string]any{"ok": true, "count": len(rows), "presets": rows})
+			return 0
+		}
+		for _, row := range rows {
+			extra := row.Genre
+			if extra == "" {
+				extra = row.PaletteFamily
+			}
+			if extra != "" {
+				fmt.Fprintf(stdout, "%s\t%s\t%s\t%s\n", row.Layer, row.ID, row.Name, extra)
+			} else {
+				fmt.Fprintf(stdout, "%s\t%s\t%s\n", row.Layer, row.ID, row.Name)
+			}
+		}
+		return 0
+	case "show":
+		fs := flag.NewFlagSet("preset show", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		asJSON := fs.Bool("json", false, "JSON output")
+		flags, rest := splitFlags(args[1:])
+		if err := fs.Parse(flags); err != nil {
+			return 2
+		}
+		if len(rest) < 1 {
+			fmt.Fprintln(stderr, "usage: ssram preset show <id> [--json]")
+			return 2
+		}
+		hit, err := presets.Get(rest[0])
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		if hit.Layer == presets.LayerCombos {
+			resolved, rerr := presets.ResolveCombo(hit.ID)
+			if rerr != nil {
+				fmt.Fprintln(stderr, rerr)
+				return 1
+			}
+			if *asJSON {
+				_ = encodeJSON(stdout, resolved)
+				return 0
+			}
+			printResolvedCombo(stdout, resolved)
+			return 0
+		}
+		if *asJSON {
+			_ = encodeJSON(stdout, hit)
+			return 0
+		}
+		printPresetHit(stdout, hit)
+		return 0
+	case "suggest":
+		fs := flag.NewFlagSet("preset suggest", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		genre := fs.String("genre", "", "microdrama|ugc|drama-ad|luxury-ad|anime|manhwa|explainer")
+		avoid := fs.String("avoid", "", "comma-separated combo ids to exclude")
+		asJSON := fs.Bool("json", false, "JSON output")
+		if err := fs.Parse(args[1:]); err != nil {
+			return 2
+		}
+		if strings.TrimSpace(*genre) == "" {
+			fmt.Fprintln(stderr, "usage: ssram preset suggest --genre <g> [--avoid <id1,id2>] [--json]")
+			return 2
+		}
+		var avoidIDs []string
+		for _, part := range strings.Split(*avoid, ",") {
+			part = strings.TrimSpace(part)
+			if part != "" {
+				avoidIDs = append(avoidIDs, part)
+			}
+		}
+		combo, err := presets.Suggest(*genre, avoidIDs)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		if *asJSON {
+			_ = encodeJSON(stdout, combo)
+			return 0
+		}
+		fmt.Fprintf(stdout, "%s\t%s\t%s\t%s\t%s\n", combo.ID, combo.Name, combo.Genre, combo.PaletteFamily, combo.EnergyTag)
+		fmt.Fprintf(stdout, "why_not_generic: %s\n", combo.WhyNotGeneric)
+		return 0
+	default:
+		fmt.Fprintf(stderr, "unknown preset action %q\n", args[0])
+		return 2
+	}
+}
+
+func printResolvedCombo(w io.Writer, resolved *presets.ResolvedCombo) {
+	c := resolved.Combo
+	fmt.Fprintf(w, "combo %s - %s\n", c.ID, c.Name)
+	fmt.Fprintf(w, "genre=%s palette=%s energy=%s aspect=%s\n", c.Genre, c.PaletteFamily, c.EnergyTag, c.AspectRatio)
+	fmt.Fprintf(w, "look %s - %s\n  vf: %s\n  cue: %s\n", resolved.Look.ID, resolved.Look.Name, resolved.Look.FFmpegVF, resolved.Look.PromptGradeCue)
+	fmt.Fprintf(w, "lighting %s - %s\n  %s\n", resolved.Lighting.ID, resolved.Lighting.Name, resolved.Lighting.PromptLightingCue)
+	fmt.Fprintln(w, "beat cameras:")
+	beats := make([]string, 0, len(resolved.BeatCameras))
+	for beat := range resolved.BeatCameras {
+		beats = append(beats, beat)
+	}
+	sortStrings(beats)
+	for _, beat := range beats {
+		cam := resolved.BeatCameras[beat]
+		fmt.Fprintf(w, "  %s: %s (%s)\n", beat, cam.ID, cam.PromptLine1Template)
+	}
+	fmt.Fprintln(w, "transitions:")
+	for _, tr := range resolved.Transitions {
+		fmt.Fprintf(w, "  %s - %s [%s]\n", tr.ID, tr.Name, tr.Category)
+	}
+	fmt.Fprintf(w, "audio: %.0f LUFS, BGM duck %.0f dB - %s\n", c.AudioProfile.TargetLUFS, c.AudioProfile.BGMDuckDB, c.AudioProfile.Notes)
+	fmt.Fprintf(w, "why_not_generic: %s\n", c.WhyNotGeneric)
+}
+
+func printPresetHit(w io.Writer, hit *presets.Hit) {
+	switch hit.Layer {
+	case presets.LayerLooks:
+		look := hit.Look
+		fmt.Fprintf(w, "look %s - %s\npalette=%s energy=%s mood=%s\nvf: %s\ncue: %s\n", look.ID, look.Name, look.PaletteFamily, look.EnergyTag, look.Mood, look.FFmpegVF, look.PromptGradeCue)
+	case presets.LayerCameras:
+		cam := hit.Camera
+		fmt.Fprintf(w, "camera %s - %s\n%s\naxis: %s\n%s\n", cam.ID, cam.Name, cam.PromptLine1Template, cam.MovementAxis, cam.BlockingNote)
+	case presets.LayerLighting:
+		lit := hit.Lighting
+		fmt.Fprintf(w, "lighting %s - %s\n%dK %s\n%s\n", lit.ID, lit.Name, lit.ColorTempK, lit.KeyMotivation, lit.PromptLightingCue)
+	case presets.LayerTransitions:
+		tr := hit.Transition
+		fmt.Fprintf(w, "transition %s - %s [%s]\n%s\n%s\n%s\n", tr.ID, tr.Name, tr.Category, tr.TimingSpec, tr.AudioRule, tr.WhenToUse)
+	default:
+		fmt.Fprintf(w, "%s %s\n", hit.Layer, hit.ID)
+	}
+}
+
+func sortStrings(in []string) {
+	for i := 0; i < len(in); i++ {
+		for j := i + 1; j < len(in); j++ {
+			if in[j] < in[i] {
+				in[i], in[j] = in[j], in[i]
+			}
+		}
+	}
 }

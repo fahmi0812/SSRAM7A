@@ -360,6 +360,35 @@ func TestGoogleBrowserRenderRecordsOptionsAndFullVidsGIF(t *testing.T) {
 	}
 }
 
+func TestUnknownComboFailsClosed(t *testing.T) {
+	_, err := Run(nil, Options{Mode: "ugc", Project: t.TempDir(), Combo: "not-a-combo"})
+	if err == nil {
+		t.Fatal("unknown combo must fail closed")
+	}
+}
+
+func TestApplyLookGrade(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Fatal("ffmpeg required")
+	}
+	dir := t.TempDir()
+	t.Setenv("SSRAM_DATA_DIR", dir)
+	src := filepath.Join(dir, "src.mp4")
+	cmd := exec.Command("ffmpeg", "-v", "error", "-y",
+		"-f", "lavfi", "-i", "testsrc2=duration=0.4:size=320x180:rate=10",
+		"-f", "lavfi", "-i", "sine=frequency=440:duration=0.4",
+		"-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", src)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("seed mp4: %v %s", err, out)
+	}
+	if err := applyLookGrade(src, "eq=contrast=1.05:saturation=1.04,unsharp=5:5:0.4:5:5:0.0"); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := os.Stat(src); err != nil || st.Size() < 100 {
+		t.Fatalf("graded mp4 missing: %v", err)
+	}
+}
+
 func findRoot(t *testing.T) string {
 	t.Helper()
 	wd, err := os.Getwd()

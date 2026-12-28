@@ -596,6 +596,28 @@ func TestDramaLintInitAndCheck(t *testing.T) {
 		t.Fatalf("slop lint missing gate codes: %s", out)
 	}
 
+	code, out, errb = run(t, "preset", "list", "--layer", "looks")
+	if code != 0 {
+		t.Fatalf("preset list: %s %s", out, errb)
+	}
+	if !strings.Contains(out, "a24-warm-cafe") {
+		t.Fatalf("preset list missing look: %s", out)
+	}
+	code, out, errb = run(t, "preset", "show", "romcom-2000s-warm")
+	if code != 0 {
+		t.Fatalf("preset show: %s %s", out, errb)
+	}
+	if !strings.Contains(out, "2000s-romcom-kodak") || !strings.Contains(out, "look ") {
+		t.Fatalf("preset show combo must expand look: %s", out)
+	}
+	code, out, errb = run(t, "preset", "suggest", "--genre", "microdrama", "--avoid", "romcom-2000s-warm")
+	if code != 0 {
+		t.Fatalf("preset suggest: %s %s", out, errb)
+	}
+	if strings.Contains(out, "romcom-2000s-warm") {
+		t.Fatalf("suggest must avoid requested combo: %s", out)
+	}
+
 	code, out, errb = run(t, "check")
 	if code != 0 {
 		t.Fatalf("check: %s %s", out, errb)

@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fahmi0812/SSRAM7A/registry/presets.schema.json",
+  "title": "SSRAM 5-layer high-craft preset and combo library",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "looks", "cameras", "lighting", "transitions", "combos"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "looks": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/look" }
+    },
+    "cameras": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/camera" }
+    },
+    "lighting": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": { "$ref": "#/$defs/lighting" }
+    },
+    "transitions": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/transition" }
+    },
+    "combos": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/combo" }
+    }
+  },
+  "$defs": {
+    "nonEmptyString": { "type": "string", "minLength": 1 },
+    "stringList": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/nonEmptyString" }
+    },
+    "look": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "name", "palette_family", "energy_tag", "mood",
+        "use_cases", "ffmpeg_vf", "prompt_grade_cue", "avoid_tells"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmptyString" },
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "palette_family": { "$ref": "#/$defs/nonEmptyString" },
+        "energy_tag": { "$ref": "#/$defs/nonEmptyString" },
+        "mood": { "$ref": "#/$defs/nonEmptyString" },
+        "use_cases": { "$ref": "#/$defs/stringList" },
+        "ffmpeg_vf": { "$ref": "#/$defs/nonEmptyString" },
+        "prompt_grade_cue": { "$ref": "#/$defs/nonEmptyString" },
+        "avoid_tells": { "$ref": "#/$defs/stringList" }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "name", "lens_mm", "shot_size", "angle", "movement_axis",
+        "prompt_line1_template", "blocking_note", "best_for_beats", "avoid_tells"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmptyString" },
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "lens_mm": { "type": "integer", "minimum": 18, "maximum": 135 },
+        "shot_size": { "$ref": "#/$defs/nonEmptyString" },
+        "angle": { "$ref": "#/$defs/nonEmptyString" },
+        "movement_axis": { "$ref": "#/$defs/nonEmptyString" },
+        "prompt_line1_template": { "$ref": "#/$defs/nonEmptyString" },
+        "blocking_note": { "$ref": "#/$defs/nonEmptyString" },
+        "best_for_beats": { "$ref": "#/$defs/stringList" },
+        "avoid_tells": { "$ref": "#/$defs/stringList" }
+      }
+    },
+    "lighting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "name", "key_motivation", "color_temp_k",
+        "prompt_lighting_cue", "avoid_tells"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmptyString" },
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "key_motivation": { "$ref": "#/$defs/nonEmptyString" },
+        "color_temp_k": { "type": "integer", "minimum": 1800, "maximum": 7500 },
+        "prompt_lighting_cue": { "$ref": "#/$defs/nonEmptyString" },
+        "avoid_tells": { "$ref": "#/$defs/stringList" }
+      }
+    },
+    "transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "name", "category", "timing_spec", "audio_rule",
+        "when_to_use", "avoid_tells"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmptyString" },
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "category": { "type": "string", "enum": ["edit", "audio", "hybrid"] },
+        "timing_spec": { "$ref": "#/$defs/nonEmptyString" },
+        "audio_rule": { "$ref": "#/$defs/nonEmptyString" },
+        "when_to_use": { "$ref": "#/$defs/nonEmptyString" },
+        "avoid_tells": { "$ref": "#/$defs/stringList" }
+      }
+    },
+    "audio_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_lufs", "bgm_duck_db", "notes"],
+      "properties": {
+        "target_lufs": { "type": "number" },
+        "bgm_duck_db": { "type": "number" },
+        "notes": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    },
+    "combo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "name", "genre", "palette_family", "energy_tag", "aspect_ratio",
+        "look_id", "lighting_id", "beat_cameras", "transition_ids",
+        "audio_profile", "why_not_generic"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmptyString" },
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "genre": {
+          "type": "string",
+          "enum": ["microdrama", "ugc", "drama-ad", "luxury-ad", "anime", "manhwa", "explainer"]
+        },
+        "palette_family": { "$ref": "#/$defs/nonEmptyString" },
+        "energy_tag": { "$ref": "#/$defs/nonEmptyString" },
+        "aspect_ratio": { "$ref": "#/$defs/nonEmptyString" },
+        "look_id": { "$ref": "#/$defs/nonEmptyString" },
+        "lighting_id": { "$ref": "#/$defs/nonEmptyString" },
+        "beat_cameras": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/nonEmptyString" }
+        },
+        "transition_ids": { "$ref": "#/$defs/stringList" },
+        "audio_profile": { "$ref": "#/$defs/audio_profile" },
+        "why_not_generic": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    }
+  }
+}

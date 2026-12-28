@@ -17,6 +17,7 @@ import (
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
 	"github.com/fahmi0812/SSRAM7A/internal/motion"
 	"github.com/fahmi0812/SSRAM7A/internal/paths"
+	"github.com/fahmi0812/SSRAM7A/internal/presets"
 	"github.com/fahmi0812/SSRAM7A/internal/studio"
 )
 
@@ -47,6 +48,8 @@ type Options struct {
 	BrowserApp            string
 	BrowserTarget         string
 	BrowserFinish         string
+	Combo                 string
+	Look                  string
 }
 
 func FileSHA256(path string) (string, error) {
@@ -98,6 +101,10 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 	}
 	if opt.Project == "" {
 		return nil, fmt.Errorf("project required")
+	}
+	lookID, lookVF, lookErr := presets.ResolveRenderLook(opt.Combo, opt.Look)
+	if lookErr != nil {
+		return nil, lookErr
 	}
 	project := absPath(opt.Project)
 	out := opt.Output
@@ -175,6 +182,25 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 	payload["engine"] = engine
 	payload["output_path"] = out
 	payload["project"] = project
+
+	if lookVF != "" && asBool(payload["ok"]) {
+		if err := applyLookGrade(out, lookVF); err != nil {
+			return nil, err
+		}
+		qa, qerr := studio.QAVideo(out)
+		if qerr != nil {
+			return nil, qerr
+		}
+		payload["video_qa"] = qa
+		payload["video_qa_ok"] = asBool(qa["video_qa_ok"]) || asBool(qa["ok"])
+		payload["anti_rewind_ok"] = asBool(qa["anti_rewind_ok"])
+		payload["ok"] = asBool(qa["ok"]) && asBool(payload["video_qa_ok"]) && asBool(payload["anti_rewind_ok"])
+		payload["look_preset"] = lookID
+		payload["look_vf"] = lookVF
+		if strings.TrimSpace(opt.Combo) != "" {
+			payload["preset_combo"] = strings.TrimSpace(opt.Combo)
+		}
+	}
 
 	videoOK := asBool(payload["video_qa_ok"])
 	antiOK := asBool(payload["anti_rewind_ok"])
@@ -452,6 +478,66 @@ func findVidsExport(project string) string {
 		}
 	}
 	return ""
+}
+
+func applyLookGrade(path, vf string) error {
+	if strings.TrimSpace(vf) == "" {
+		return nil
+	}
+	if !strings.HasSuffix(strings.ToLower(path), ".mp4") {
+		return fmt.Errorf("look grade requires an mp4 output, got %s", path)
+	}
+	tmpDir := filepath.Join(paths.DataDir(), "tmp")
+	_ = os.MkdirAll(tmpDir, 0o755)
+	tmpOut := filepath.Join(tmpDir, "look-grade-"+filepath.Base(path))
+	cmd := exec.Command("ffmpeg",
+		"-nostdin", "-y", "-hide_banner", "-loglevel", "error",
+		"-threads", "1",
+		"-i", path,
+		"-vf", vf,
+		"-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+		"-c:a", "copy",
+		"-movflags", "+faststart",
+		"-threads", "1",
+		tmpOut,
+	)
+	cmd.Env = append(os.Environ(), "TMPDIR="+tmpDir, "TMP="+tmpDir, "TEMP="+tmpDir, "SSRAM_DATA_DIR="+paths.DataDir())
+	var buf bytes.Buffer
+	cmd.Stdout = &buf
+	cmd.Stderr = &buf
+	if err := cmd.Run(); err != nil {
+		// Some intermediates have no copyable audio stream; re-encode AAC instead.
+		cmd = exec.Command("ffmpeg",
+			"-nostdin", "-y", "-hide_banner", "-loglevel", "error",
+			"-threads", "1",
+			"-i", path,
+			"-vf", vf,
+			"-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+			"-c:a", "aac", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+			"-movflags", "+faststart",
+			"-threads", "1",
+			tmpOut,
+		)
+		cmd.Env = append(os.Environ(), "TMPDIR="+tmpDir, "TMP="+tmpDir, "TEMP="+tmpDir, "SSRAM_DATA_DIR="+paths.DataDir())
+		buf.Reset()
+		cmd.Stdout = &buf
+		cmd.Stderr = &buf
+		if err2 := cmd.Run(); err2 != nil {
+			_ = os.Remove(tmpOut)
+			return fmt.Errorf("look grade: %v (%s)", err2, buf.String())
+		}
+	}
+	if err := os.Rename(tmpOut, path); err != nil {
+		in, rerr := os.ReadFile(tmpOut)
+		_ = os.Remove(tmpOut)
+		if rerr != nil {
+			return err
+		}
+		if werr := os.WriteFile(path, in, 0o644); werr != nil {
+			return werr
+		}
+	}
+	return nil
 }
 
 func muxCopy(video, audio, out string) error {
