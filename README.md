@@ -20,6 +20,8 @@ Update later with the same tree:
 ssram update
 ```
 
+Running Grok Bots? See [`docs/grokbot-auto-update.md`](docs/grokbot-auto-update.md) for a copy-paste daily auto-update routine and live-playbooks skill so updates flow into every bot without editing profiles.
+
 Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`modernc.org/sqlite`, no CGO). MCP servers download later with `ssram mcp install`. Motion renders need `python3`, Pillow, and FFmpeg.
 
 ## Production knowledge base
@@ -30,6 +32,7 @@ A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Go
 - Golden Omni setup: [`docs/playbooks/07-golden-omni-production-setup.md`](docs/playbooks/07-golden-omni-production-setup.md) — Google Vids + Google Flow (`Omni 1.2 Flash`) auto-fallback and Global 2026 zero-outro retention rules
 - Reels post-launch diagnostics: [`docs/playbooks/08-reels-post-launch-diagnostics.md`](docs/playbooks/08-reels-post-launch-diagnostics.md) — 1h/3h/24h/48h decision tree, edit-only hook rescue, public `@lenarivieras` benchmark, and agent Insights handoff template
 - 3-bot wiring: [`docs/grokbot-wiring-blueprint.md`](docs/grokbot-wiring-blueprint.md)
+- Grok Bot auto-update recipe: [`docs/grokbot-auto-update.md`](docs/grokbot-auto-update.md) — daily `--ff-only` pull + resync routine and copy-paste live-playbooks skill template
 - Muse 3-session wiring: [`docs/muse-multi-session-wiring.md`](docs/muse-multi-session-wiring.md)
 - Studio starters: [`templates/studio/`](templates/studio/) (`BIBLE.template.md`, `STATE.template.json`)
 
