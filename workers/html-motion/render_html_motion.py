@@ -64,6 +64,25 @@ def which(name: str) -> Optional[str]:
     return shutil.which(name)
 
 
+def _system_chrome() -> Optional[str]:
+    return which("google-chrome") or which("chromium") or which("chromium-browser") or which("chrome")
+
+
+def _launch_playwright_browser(playwright: Any) -> Any:
+    """Launch bundled Chromium, then system Chrome if Playwright's browser is missing."""
+    try:
+        return playwright.chromium.launch(headless=True)
+    except Exception:
+        chrome = _system_chrome()
+        if not chrome:
+            raise
+        return playwright.chromium.launch(
+            headless=True,
+            executable_path=chrome,
+            args=["--no-sandbox", "--disable-dev-shm-usage"],
+        )
+
+
 def playwright_status() -> Dict[str, Any]:
     info: Dict[str, Any] = {
         "python_playwright": False,
@@ -78,7 +97,7 @@ def playwright_status() -> Dict[str, Any]:
         info["python_playwright"] = True
     except Exception as exc:  # pragma: no cover - import probe
         info["detail"] = f"playwright import failed: {exc}"
-    chrome = which("google-chrome") or which("chromium") or which("chromium-browser") or which("chrome")
+    chrome = _system_chrome()
     info["chrome"] = bool(chrome)
     info["chromium"] = bool(which("chromium") or which("chromium-browser") or chrome)
     if info["python_playwright"]:
@@ -86,7 +105,7 @@ def playwright_status() -> Dict[str, Any]:
             from playwright.sync_api import sync_playwright
 
             with sync_playwright() as p:
-                browser = p.chromium.launch(headless=True)
+                browser = _launch_playwright_browser(p)
                 browser.close()
             info["available"] = True
             info["detail"] = "playwright chromium launch ok"
@@ -183,10 +202,10 @@ def html_for_style(style: str, prompt: str = "") -> str:
     accent = "#%02x%02x%02x" % meta["accent"]
     fg = "#%02x%02x%02x" % meta["fg"]
     extra = {
-        "vox": ".bar{position:absolute;left:48px;bottom:220px;height:18px;background:%s;animation:grow 3.2s linear forwards}" % accent,
+        "vox": ".bar{position:absolute;left:48px;bottom:220px;height:72px;background:%s;animation:grow 3.2s linear forwards}" % accent,
         "kurzgesagt": ".orb{position:absolute;width:180px;height:180px;border-radius:50%%;background:%s;animation:orbit 3.2s linear forwards}" % accent,
-        "fern": ".rule{position:absolute;left:64px;top:420px;height:4px;background:%s;animation:grow 3.2s ease-out forwards}" % accent,
-        "3b1b": ".axis{position:absolute;left:80px;bottom:280px;height:3px;background:%s;animation:grow 3.2s linear forwards}" % accent,
+        "fern": ".rule{position:absolute;left:64px;top:420px;height:64px;background:%s;animation:grow 3.2s ease-out forwards}" % accent,
+        "3b1b": ".axis{position:absolute;left:80px;bottom:280px;height:48px;background:%s;animation:grow 3.2s linear forwards}" % accent,
         "launch": ".cta{position:absolute;left:64px;bottom:180px;padding:18px 28px;background:%s;color:#111;font-weight:700;animation:rise 3.2s ease-out forwards}" % accent,
     }[style]
     widget = {
@@ -196,6 +215,9 @@ def html_for_style(style: str, prompt: str = "") -> str:
         "3b1b": '<div class="axis"></div>',
         "launch": '<div class="cta">GAS</div>',
     }[style]
+    # Monotonic grow bars (not translating blobs): freeze-detect n=0.003 needs
+    # visible per-frame change, and a moving square aliases as A-B-A-B on the
+    # 9x8 MOTION-02 dHash.
     return f"""<!doctype html>
 <html lang="id">
 <head>
@@ -207,9 +229,13 @@ html,body{{margin:0;width:{WIDTH}px;height:{HEIGHT}px;background:{bg};color:{fg}
 h1{{position:absolute;left:64px;top:160px;right:64px;font-size:64px;line-height:1.05;margin:0}}
 p{{position:absolute;left:64px;top:420px;right:64px;font-size:28px;line-height:1.35}}
 {extra}
+.thermo{{position:absolute;left:0;top:0;height:160px;background:{accent};animation:grow 3.2s linear forwards}}
+.sweep{{position:absolute;left:36px;bottom:200px;height:200px;background:{accent};animation:grow 3.2s linear forwards}}
+.tick{{position:absolute;right:24px;bottom:24px;width:80px;background:{fg};animation:tickgrow 3.2s linear forwards}}
 @keyframes grow{{from{{width:40px}}to{{width:560px}}}}
 @keyframes orbit{{from{{left:40px;top:820px}}to{{left:460px;top:700px}}}}
 @keyframes rise{{from{{transform:translateY(40px);opacity:.2}}to{{transform:translateY(0);opacity:1}}}}
+@keyframes tickgrow{{from{{height:48px}}to{{height:320px}}}}
 </style>
 </head>
 <body>
@@ -217,6 +243,9 @@ p{{position:absolute;left:64px;top:420px;right:64px;font-size:28px;line-height:1
 <h1>{topic}</h1>
 <p>{meta["body"]}</p>
 {widget}
+<div class="thermo"></div>
+<div class="sweep"></div>
+<div class="tick"></div>
 </body>
 </html>
 """
@@ -298,11 +327,26 @@ def capture_playwright_frames(html_path: Path, frames_dir: Path) -> int:
     n = max(8, int(round(DURATION_SEC * FPS)))
     uri = html_path.resolve().as_uri()
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = _launch_playwright_browser(p)
         page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
         page.goto(uri, wait_until="load")
+        # CSS animations run on wall-clock time. DocumentTimeline.currentTime is
+        # read-only, so assigning it leaves every screenshot on the opening pose
+        # and video_qa freezedetect flags 0.0s..duration. Seek each Animation.
+        page.wait_for_function("() => document.getAnimations().length > 0", timeout=5000)
         for i in range(n):
-            page.evaluate(f"document.timeline.currentTime = {int(i * 1000 / FPS)}")
+            t_ms = (i * 1000.0) / float(FPS)
+            page.evaluate(
+                """async (ms) => {
+                    for (const anim of document.getAnimations()) {
+                        anim.pause();
+                        anim.currentTime = ms;
+                    }
+                    document.body.getBoundingClientRect();
+                    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                }""",
+                t_ms,
+            )
             page.screenshot(path=str(frames_dir / f"frame_{i:04d}.png"), type="png")
         browser.close()
     return n

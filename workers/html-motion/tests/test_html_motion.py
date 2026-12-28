@@ -14,7 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from reanimate_curve import analyze_progress_series, analyze_video  # noqa: E402
-from render_html_motion import STYLES, html_for_style, preflight, render, write_templates  # noqa: E402
+from render_html_motion import (  # noqa: E402
+    STYLES,
+    capture_playwright_frames,
+    html_for_style,
+    preflight,
+    render,
+    write_templates,
+)
 
 
 def _tmp_snapshot() -> set:
@@ -67,11 +74,17 @@ class HtmlMotionTests(unittest.TestCase):
         out = Path(self.data) / "templates"
         written = write_templates(out, "uji explainer")
         self.assertEqual(set(written), set(STYLES))
+        src = (ROOT / "render_html_motion.py").read_text(encoding="utf-8")
+        self.assertNotIn("document.timeline.currentTime", src)
+        self.assertIn("getAnimations()", src)
         for style in STYLES:
             html = html_for_style(style, "uji explainer")
             self.assertIn("<html", html)
             self.assertIn("html-motion " + style, html)
             self.assertIn("<html", html)
+            self.assertIn("@keyframes grow", html)
+            self.assertIn('class="thermo"', html)
+            self.assertIn('class="sweep"', html)
             path = Path(written[style])
             self.assertTrue(path.is_file())
             self.assertGreater(path.stat().st_size, 200)
@@ -85,8 +98,26 @@ class HtmlMotionTests(unittest.TestCase):
         self.assertGreaterEqual(payload["frames"], 8)
         self.assertTrue(Path(payload["output_path"]).is_file())
         self.assertIn(payload["capture_backend"], ("playwright", "pillow_svg_fallback"))
+        frames = sorted((out / "frames").glob("frame_*.png"))
+        self.assertGreaterEqual(len(frames), 8)
+        hashes = {p.read_bytes() for p in frames}
+        self.assertEqual(len(hashes), len(frames), "captured frames must advance; identical frames freeze video_qa")
         if payload["capture_backend"] != "playwright":
             self.assertTrue(payload["honest_fallback"])
+
+    def test_playwright_capture_seeks_unique_frames(self):
+        pf = preflight()
+        if not pf["playwright"]["available"]:
+            self.skipTest("playwright chromium not available")
+        out = Path(self.data) / "pw-frames"
+        html_dir = Path(self.data) / "pw-html"
+        written = write_templates(html_dir, "seek clock")
+        n = capture_playwright_frames(Path(written["vox"]), out)
+        frames = sorted(out.glob("frame_*.png"))
+        self.assertEqual(len(frames), n)
+        self.assertGreaterEqual(n, 8)
+        hashes = {p.read_bytes() for p in frames}
+        self.assertEqual(len(hashes), n, "playwright must seek CSS animations per frame")
 
     def test_reanimate_easing_extraction(self):
         linear = [i / 10.0 for i in range(11)]
