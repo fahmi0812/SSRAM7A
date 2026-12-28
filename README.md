@@ -22,6 +22,14 @@ ssram update
 
 Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`modernc.org/sqlite`, no CGO). MCP servers download later with `ssram mcp install`. Motion renders need `python3`, Pillow, and FFmpeg.
 
+## Production knowledge base
+
+A fresh clone already includes the Higgsfield Master KB playbooks, the portable 3-bot Grok Bot wiring, and reusable studio project templates.
+
+- Playbooks: [`docs/playbooks/`](docs/playbooks/)
+- 3-bot wiring: [`docs/grokbot-wiring-blueprint.md`](docs/grokbot-wiring-blueprint.md)
+- Studio starters: [`templates/studio/`](templates/studio/) (`BIBLE.template.md`, `STATE.template.json`)
+
 ## Six-command cheat sheet
 
 | Command | Alias | Purpose |
