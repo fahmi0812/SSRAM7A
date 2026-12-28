@@ -238,6 +238,7 @@ func lintCastAndShots(rep *Report, spec EpisodeSpec) {
 		if kind == KindOmniVideo && len(sh.Characters) > MaxOmniCharacters {
 			fail(rep, "MICRODRAMA-02", id, fmt.Sprintf("omni_video lists %d characters; max is 2 to prevent face-merge", len(sh.Characters)), "Split the beat into solo close-ups or a 2-character shot.")
 		}
+		lintMultiCharacterBlocking(rep, sh, id)
 		if len(sh.Characters) > 0 {
 			characterShots++
 			fr := strings.ToLower(strings.TrimSpace(sh.Framing))
@@ -607,6 +608,13 @@ func lintAssets(rep *Report, spec EpisodeSpec) {
 			warn(rep, "ASSET-01", c.ID, "recommend 3-panel dark-gray character sheet with neck-cropped full-body panel + 10s Video/Voice ID", "Set character_sheet_3panel: true, neck_crop_full_body: true, and video_id_ref for locked identity.")
 		}
 	}
+	for i, sh := range spec.Shots {
+		id := shotLabel(sh, i)
+		blob := shotBlob(sh)
+		if trap := firstMatch(blob, antiAnomalyPropTraps...); trap != "" {
+			warn(rep, "ASSET-01", id, fmt.Sprintf("high-anomaly prop interaction detected (%s)", trap), "Anchor hands firmly to simple single-geometry props; avoid two-sided smartphone screens and eating or drinking near the mouth.")
+		}
+	}
 }
 
 func lintPromptCraft(rep *Report, spec EpisodeSpec) {
@@ -618,6 +626,9 @@ func lintPromptCraft(rep *Report, spec EpisodeSpec) {
 		}
 		if trap := firstMatch(blob, imageSlopTells...); trap != "" {
 			fail(rep, "PROMPT-01", id, fmt.Sprintf("AI image slop tell detected (%s)", trap), "Remove AI slop aesthetic; use Soul Cinema / Seedream 5.5 natural skin pores, motivated single key, and shallow DOF.")
+		}
+		if trap := filmPrintBorderTrigger(blob); trap != "" {
+			fail(rep, "PROMPT-01", id, fmt.Sprintf("literal physical print-border trigger detected (%s)", trap), "Use full-bleed borderless frame, no film borders or sprocket holes in Omni prompts and apply film-stock grade in FFmpeg post.")
 		}
 		line1 := firstLineOrSentence(sh.Prompt)
 		hasSize := hasShotSize(sh.ShotSize) || hasShotSize(line1)
@@ -753,6 +764,87 @@ func norm(s string) string {
 	s = strings.ReplaceAll(s, "—", "-")
 	s = strings.ReplaceAll(s, "’", "'")
 	return s
+}
+
+var filmPrintBorderTriggers = []string{
+	"kodak gold 200 print",
+	"kodak print",
+	"film print border",
+	"sprocket holes",
+	"polaroid frame",
+}
+
+var filmPrintBorderNegations = []string{
+	"no film borders",
+	"no film border",
+	"no sprocket",
+	"no sprocket holes",
+}
+
+var threePersonWideTokens = []string{
+	"three-person wide",
+	"3-person wide",
+	"three person wide",
+	"3 person wide",
+	"three-person row",
+	"3-person row",
+	"three people standing in a row",
+	"3 people standing in a row",
+	"three faces share",
+	"3 faces share",
+	"three characters standing",
+	"3 characters standing",
+	"wide row of three",
+	"wide three-shot",
+	"three-shot wide",
+}
+
+var multiSpeakerTokens = []string{
+	"both speak",
+	"both talking",
+	"both characters speak",
+	"talking at once",
+	"talking over each other",
+	"speak at the same time",
+	"speaking at the same time",
+	"simultaneous dialogue",
+	"simultaneous speech",
+	"multiple speakers",
+	"overlapping dialogue",
+	"two people talking at once",
+}
+
+var antiAnomalyPropTraps = []string{
+	"two-sided smartphone",
+	"phone screen facing both",
+	"eating near mouth",
+	"drinking from glass",
+	"sipping cup",
+}
+
+func filmPrintBorderTrigger(text string) string {
+	trap := firstMatch(text, filmPrintBorderTriggers...)
+	if trap == "" {
+		return ""
+	}
+	if hasAny(text, filmPrintBorderNegations...) {
+		return ""
+	}
+	return trap
+}
+
+func lintMultiCharacterBlocking(rep *Report, sh Shot, id string) {
+	if len(sh.Characters) < 2 && strings.ToLower(strings.TrimSpace(sh.Framing)) != FramingTwoShot {
+		return
+	}
+	text := shotBlob(sh)
+	fix := "Cap multi-character coverage at a 2-person medium-wide (35mm) plus an optional blurred foreground shoulder of a 3rd person; keep strictly 1 speaker per multi-character shot."
+	if trap := firstMatch(text, threePersonWideTokens...); trap != "" {
+		warn(rep, "MICRODRAMA-02", id, fmt.Sprintf("multi-character shot implies a 3-person wide row (%s)", trap), fix)
+	}
+	if trap := firstMatch(text, multiSpeakerTokens...); trap != "" {
+		warn(rep, "MICRODRAMA-02", id, fmt.Sprintf("multi-character shot implies multiple simultaneous speakers (%s)", trap), fix)
+	}
 }
 
 func lintPresets(rep *Report, spec EpisodeSpec) {

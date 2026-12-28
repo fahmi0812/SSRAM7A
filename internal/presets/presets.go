@@ -19,6 +19,10 @@ const (
 	LayerLighting    = "lighting"
 	LayerTransitions = "transitions"
 	LayerCombos      = "combos"
+
+	// OmniBorderlessGuardrail keeps Google Vids Omni from drawing fake film-print
+	// frames. Literal stock-print phrases belong in FFmpeg post, not Omni prompts.
+	OmniBorderlessGuardrail = "full-bleed borderless frame, no film borders or sprocket holes"
 )
 
 var validLayers = map[string]bool{
@@ -260,6 +264,9 @@ func ValidateLibrary(lib *Library) error {
 		}
 		if err := needTells(LayerLooks, look.ID, look.AvoidTells); err != nil {
 			return err
+		}
+		if !strings.Contains(look.PromptGradeCue, OmniBorderlessGuardrail) {
+			return fmt.Errorf("look %s prompt_grade_cue missing Omni borderless guardrail", look.ID)
 		}
 	}
 
@@ -583,6 +590,18 @@ func suggestScore(combo Combo, avoidedPalettes, avoidedEnergy map[string]bool) i
 		score += 2
 	}
 	return score
+}
+
+// WithOmniBorderlessGuardrail appends the Omni frame guardrail when it is absent.
+func WithOmniBorderlessGuardrail(prompt string) string {
+	prompt = strings.TrimSpace(prompt)
+	if prompt == "" {
+		return OmniBorderlessGuardrail
+	}
+	if strings.Contains(strings.ToLower(prompt), strings.ToLower(OmniBorderlessGuardrail)) {
+		return prompt
+	}
+	return prompt + ", " + OmniBorderlessGuardrail
 }
 
 // LookByID returns a look preset.

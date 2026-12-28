@@ -513,6 +513,78 @@ func TestKnownPresetFieldsPassLint(t *testing.T) {
 	}
 }
 
+func TestFilmPrintBorderCueFailsPROMPT01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 1, func(sh *Shot) {
+		sh.Prompt += " Kodak Gold 200 print with sprocket holes and a polaroid frame."
+	})
+	rep := Lint(spec)
+	if rep.OK || !hasCode(rep, "PROMPT-01") {
+		t.Fatalf("literal film-print border cues must fail PROMPT-01: ok=%v\n%s", rep.OK, findingText(rep))
+	}
+	found := false
+	for _, f := range rep.Findings {
+		if f.Code == "PROMPT-01" && strings.Contains(f.Fix, "full-bleed borderless frame") && strings.Contains(f.Fix, "FFmpeg post") {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("PROMPT-01 film-border fail must carry the Omni/FFmpeg remediation: %s", findingText(rep))
+	}
+}
+
+func TestFilmPrintBorderNegatedPassesPROMPT01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 1, func(sh *Shot) {
+		sh.Prompt += " full-bleed borderless frame, no film borders or sprocket holes."
+	})
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("negated borderless guardrail must stay valid:\n%s", findingText(rep))
+	}
+	if len(rep.Warnings) != 0 {
+		t.Fatalf("negated borderless guardrail must emit 0 warnings: %+v", rep.Warnings)
+	}
+}
+
+func TestThreePersonWideRowWarnsMICRODRAMA02(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 6, func(sh *Shot) {
+		sh.Prompt += " three-person wide row across the ballroom."
+	})
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("3-person wide prompt on a 2-character shot should warn, not fail: %s", findingText(rep))
+	}
+	if !hasWarning(rep, "MICRODRAMA-02") {
+		t.Fatalf("3-person wide row must emit a MICRODRAMA-02 warning: %+v", rep.Warnings)
+	}
+}
+
+func TestSimultaneousSpeakersWarnMICRODRAMA02(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 6, func(sh *Shot) {
+		sh.Prompt += " both characters speak overlapping dialogue."
+	})
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("simultaneous speakers should warn, not fail: %s", findingText(rep))
+	}
+	if !hasWarning(rep, "MICRODRAMA-02") {
+		t.Fatalf("multiple simultaneous speakers must emit a MICRODRAMA-02 warning: %+v", rep.Warnings)
+	}
+}
+
+func TestAntiAnomalyPropWarnsASSET01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 2, func(sh *Shot) {
+		sh.Prompt += " two-sided smartphone with the phone screen facing both, then sipping cup."
+	})
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("anti-anomaly prop advisory must stay warning-level: %s", findingText(rep))
+	}
+	if !hasWarning(rep, "ASSET-01") {
+		t.Fatalf("high-anomaly prop interaction must emit an ASSET-01 warning: %+v", rep.Warnings)
+	}
+}
+
 func TestUnknownPresetFieldsFailLint(t *testing.T) {
 	spec := ValidEpisode1()
 	spec.PresetCombo = "not-a-real-combo"

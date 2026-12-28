@@ -9,12 +9,13 @@
       "mood": "quiet indie warmth, late-afternoon espresso, held glances",
       "use_cases": ["microdrama cafe confession", "indie two-hander", "slow-burn romance insert"],
       "ffmpeg_vf": "eq=contrast=1.06:brightness=0.015:saturation=0.92:gamma=1.04,colorbalance=rs=0.08:gs=0.02:bs=-0.06:rm=0.05:bm=-0.04:rh=0.03:bh=-0.02,curves=r='0/0 0.25/0.28 0.75/0.78 1/0.98':g='0/0 0.5/0.51 1/0.97':b='0/0.02 0.5/0.46 1/0.92',vignette=angle=PI/5:mode=forward,unsharp=5:5:0.35:5:5:0.0,noise=alls=4:allf=t",
-      "prompt_grade_cue": "warm amber cafe grade, lifted blacks, honey midtones, gentle film grain, no teal-orange blockbuster split",
+      "prompt_grade_cue": "warm amber cafe grade, lifted blacks, honey midtones, gentle grain, no teal-orange blockbuster split, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "teal-and-orange blockbuster grade",
         "crushed Instagram HDR",
         "plastic skin smoothing",
-        "oversaturated latte foam highlights"
+        "oversaturated latte foam highlights",
+        "fake film borders or sprocket holes"
       ]
     },
     {
@@ -25,7 +26,7 @@
       "mood": "sugar-rush daylight, blush pinks, mint bounce, best-friend chaos",
       "use_cases": ["brunch montage", "best-friend microdrama", "playful product beat"],
       "ffmpeg_vf": "eq=contrast=1.04:brightness=0.03:saturation=1.22:gamma=1.06,colorbalance=rs=0.06:gs=-0.02:bs=0.08:rh=0.04:bh=0.05,hue=h=4:s=1.08,curves=preset=lighter,gblur=sigma=0.35,unsharp=5:5:0.55:5:5:0.0,vignette=angle=PI/6",
-      "prompt_grade_cue": "pastel candy grade, lifted airy highlights, blush and mint separation, soft bloom without haze soup",
+      "prompt_grade_cue": "pastel candy grade, lifted airy highlights, blush and mint separation, soft bloom without haze soup, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "muddy magenta wash over every surface",
         "beauty-filter porcelain skin",
@@ -41,12 +42,13 @@
       "mood": "early-2000s theatrical romcom, Kodak gold, taxi-window warmth",
       "use_cases": ["romcom hook", "meet-cute coverage", "nostalgic montage"],
       "ffmpeg_vf": "eq=contrast=1.10:brightness=0.01:saturation=1.08:gamma=0.98,colorbalance=rs=0.10:gs=0.03:bs=-0.08:rm=0.06:gm=0.01:bm=-0.05,curves=r='0/0.02 0.3/0.34 0.7/0.74 1/0.99':b='0/0 0.5/0.45 1/0.90',vignette=angle=PI/4.5,noise=alls=7:allf=t+u,unsharp=3:3:0.4:3:3:0.0",
-      "prompt_grade_cue": "Kodak Gold 200 print, warm skin, slightly faded cyan shadows, visible but fine grain, theatrical romcom contrast",
+      "prompt_grade_cue": "warm gold-amber grade, honey skin, slightly faded cyan shadows, visible but fine grain, theatrical romcom contrast, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "clean digital soap-opera video look",
         "heavy orange skin dump",
         "fake VHS tracking bars as a substitute for grade",
-        "modern teal shadows"
+        "modern teal shadows",
+        "fake film borders or sprocket holes"
       ]
     },
     {
@@ -57,7 +59,7 @@
       "mood": "soft morning linen, ivory walls, unhurried green-flag quiet",
       "use_cases": ["morning routine microdrama", "quiet domestic beat", "skincare daylight insert"],
       "ffmpeg_vf": "eq=contrast=0.96:brightness=0.04:saturation=0.88:gamma=1.08,colorbalance=rs=0.03:gs=0.02:bs=0.04:rh=0.02:bh=0.03,curves=preset=increase_contrast,gblur=sigma=0.25,unsharp=5:5:0.3:5:5:0.0,vignette=angle=PI/7:mode=forward",
-      "prompt_grade_cue": "ivory linen morning grade, low saturation, open shadows, clean whites that still hold fabric texture",
+      "prompt_grade_cue": "ivory linen morning grade, low saturation, open shadows, clean whites that still hold fabric texture, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "blown-out white bedroom catalog look",
         "cool clinical hospital whites",
@@ -73,12 +75,13 @@
       "mood": "rain-soaked longing, smeared neon, time that refuses to move",
       "use_cases": ["rain confession", "missed-connection beat", "night-bus loneliness"],
       "ffmpeg_vf": "eq=contrast=1.14:brightness=-0.02:saturation=1.15:gamma=0.94,colorbalance=rs=0.04:gs=-0.06:bs=0.10:rm=0.08:bm=0.06:rh=-0.02:bh=0.08,hue=h=-6:s=1.05,curves=r='0/0 0.4/0.36 1/0.96':g='0/0.01 0.5/0.48 1/0.94':b='0/0.04 0.5/0.55 1/1',vignette=angle=PI/4,noise=alls=6:allf=t,unsharp=5:5:0.45:5:5:0.0",
-      "prompt_grade_cue": "step-printed rain grade, cyan shadows against magenta practicals, smeared highlights, romantic grain",
+      "prompt_grade_cue": "rain-soaked cyan-magenta grade, cyan shadows against magenta practicals, smeared highlights, romantic grain, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "generic cyberpunk purple sludge",
         "clean dry night with no wet speculars",
         "over-smoothed skin against rain texture",
-        "random RGB split as a style shortcut"
+        "random RGB split as a style shortcut",
+        "fake film borders or sprocket holes"
       ]
     },
     {
@@ -89,7 +92,7 @@
       "mood": "late-night city voltage, magenta signage, wet asphalt reflections",
       "use_cases": ["midnight twist", "city chase insert", "nightclub exterior"],
       "ffmpeg_vf": "eq=contrast=1.18:brightness=-0.04:saturation=1.20:gamma=0.92,colorbalance=rs=0.06:gs=-0.08:bs=0.12:rm=0.10:bm=0.08:rh=0.04:bh=0.10,curves=preset=strong_contrast,vignette=angle=PI/3.8,unsharp=5:5:0.6:5:5:0.0,noise=alls=5:allf=t",
-      "prompt_grade_cue": "night neon grade, magenta and cyan practicals, deep but readable shadows, crisp signage edges",
+      "prompt_grade_cue": "night neon grade, magenta and cyan practicals, deep but readable shadows, crisp signage edges, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "flat purple Instagram night filter",
         "crushed blacks that hide faces",
@@ -105,7 +108,7 @@
       "mood": "overcast northern daylight, slate wool, quiet emotional weather",
       "use_cases": ["drama-ad problem beat", "moody explainer", "coastal walk-and-talk"],
       "ffmpeg_vf": "eq=contrast=1.02:brightness=0.01:saturation=0.72:gamma=1.05,colorbalance=rs=-0.04:gs=0.01:bs=0.06:rm=-0.03:bm=0.04:rh=-0.02:bh=0.03,hue=s=0.85,curves=r='0/0.02 0.5/0.48 1/0.96':b='0/0.03 0.5/0.52 1/1',vignette=angle=PI/6,unsharp=5:5:0.25:5:5:0.0",
-      "prompt_grade_cue": "overcast slate grade, restrained saturation, cool gray-green air, skin kept human rather than corpse-blue",
+      "prompt_grade_cue": "overcast slate grade, restrained saturation, cool gray-green air, skin kept human rather than corpse-blue, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "full monochrome conversion",
         "sickly green skin",
@@ -121,12 +124,13 @@
       "mood": "sodium streetlamps, empty intersection, confession after midnight",
       "use_cases": ["car dashboard night", "late walk home", "lonely wide establishing"],
       "ffmpeg_vf": "eq=contrast=1.12:brightness=-0.03:saturation=0.90:gamma=0.95,colorbalance=rs=0.14:gs=0.04:bs=-0.16:rm=0.10:gm=0.02:bm=-0.12:rh=0.08:bh=-0.10,curves=r='0/0 0.35/0.40 1/1':g='0/0 0.5/0.48 1/0.92':b='0/0 0.5/0.38 1/0.78',vignette=angle=PI/4,noise=alls=8:allf=t+u,unsharp=3:3:0.35:3:3:0.0",
-      "prompt_grade_cue": "sodium-vapor night grade, amber pools against inky cyan-black streets, grainy available light",
+      "prompt_grade_cue": "sodium-vapor night grade, amber pools against inky cyan-black streets, grainy available light, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "clean LED white street lighting",
         "orange skin that looks sunburned",
         "daylight fill sneaked into a night scene",
-        "generic crime-thriller teal night"
+        "generic crime-thriller teal night",
+        "fake film borders or sprocket holes"
       ]
     },
     {
@@ -137,7 +141,7 @@
       "mood": "honest window daylight, readable product, no beauty-filter lie",
       "use_cases": ["UGC talking head", "product demo", "unboxing daylight"],
       "ffmpeg_vf": "eq=contrast=1.05:brightness=0.02:saturation=1.04:gamma=1.02,colorbalance=rs=0.02:gs=0.01:bs=0.01,curves=preset=medium_contrast,unsharp=5:5:0.5:5:5:0.0,vignette=angle=PI/8:mode=forward",
-      "prompt_grade_cue": "clean daylight UGC grade, neutral whites, true product color, light sharpening, almost no vignette",
+      "prompt_grade_cue": "clean daylight UGC grade, neutral whites, true product color, light sharpening, almost no vignette, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "heavy cinematic teal grade on a phone review",
         "beauty-app skin blur",
@@ -153,7 +157,7 @@
       "mood": "fashion-editorial restraint, gold jewelry against near-mono wardrobe",
       "use_cases": ["luxury product hero", "watch or fragrance insert", "editorial still-to-motion"],
       "ffmpeg_vf": "eq=contrast=1.16:brightness=-0.01:saturation=0.35:gamma=0.97,colorbalance=rs=0.08:gs=0.03:bs=-0.10:rh=0.06:bh=-0.08,curves=preset=strong_contrast,vignette=angle=PI/4.2,unsharp=5:5:0.55:5:5:0.0,noise=alls=3:allf=t",
-      "prompt_grade_cue": "near-mono editorial grade with controlled gold accents, deep blacks, jewelry speculars kept sharp",
+      "prompt_grade_cue": "near-mono editorial grade with controlled gold accents, deep blacks, jewelry speculars kept sharp, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "full black-and-white that kills gold metal",
         "cheap gold glitter overlay",
@@ -169,7 +173,7 @@
       "mood": "sakuga color punch, clean cel shadows, poster-ready primaries",
       "use_cases": ["anime action beat", "opening sting", "character pose hold"],
       "ffmpeg_vf": "eq=contrast=1.20:brightness=0.01:saturation=1.28:gamma=0.96,hue=s=1.12,curves=preset=strong_contrast,unsharp=5:5:0.8:5:5:0.0,colorbalance=rs=0.03:bs=0.04:rh=0.02:bh=0.03",
-      "prompt_grade_cue": "vivid cel grade, hard shadow shapes, saturated primaries, crisp line contrast, no film grain soup",
+      "prompt_grade_cue": "vivid cel grade, hard shadow shapes, saturated primaries, crisp line contrast, no film grain soup, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "photoreal film grain on cel animation",
         "muddy desaturated anime night",
@@ -185,7 +189,7 @@
       "mood": "explainer clarity, paper-white graphics, readable faces and charts",
       "use_cases": ["vox-style explainer", "chart insert", "talking-head education"],
       "ffmpeg_vf": "eq=contrast=1.12:brightness=0.005:saturation=0.98:gamma=1.00,curves=preset=medium_contrast,unsharp=7:7:0.7:7:7:0.0,colorbalance=rs=0.01:bs=-0.01,vignette=angle=PI/9:mode=forward",
-      "prompt_grade_cue": "crisp editorial grade, neutral contrast, readable type, restrained saturation, no cinematic crush",
+      "prompt_grade_cue": "crisp editorial grade, neutral contrast, readable type, restrained saturation, no cinematic crush, full-bleed borderless frame, no film borders or sprocket holes",
       "avoid_tells": [
         "moody teal grade that hides chart labels",
         "heavy vignette on infographic frames",
@@ -616,7 +620,7 @@
         "bgm_duck_db": -8,
         "notes": "warm acoustic or light piano; duck under dialogue; no trailer braams"
       },
-      "why_not_generic": "Kodak print plus cafe rim and OTS coverage reads as a theatrical romcom, not a beauty-filter talking-head reel."
+      "why_not_generic": "Warm gold-amber grade plus cafe rim and OTS coverage reads as a theatrical romcom, not a beauty-filter talking-head reel."
     },
     {
       "id": "kdrama-rain-tension",

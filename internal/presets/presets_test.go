@@ -290,3 +290,52 @@ func TestNoBrandLeak(t *testing.T) {
 		}
 	}
 }
+
+func TestNoLiteralFilmPrintBorderCues(t *testing.T) {
+	lib, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lib.Looks) != 12 {
+		t.Fatalf("want 12 looks, got %d", len(lib.Looks))
+	}
+	triggers := []string{
+		"kodak gold 200 print",
+		"film print",
+		"film border",
+		"sprocket",
+		"polaroid frame",
+	}
+	stripGuardrail := func(s string) string {
+		return strings.ReplaceAll(strings.ToLower(s), strings.ToLower(OmniBorderlessGuardrail), " ")
+	}
+	for _, look := range lib.Looks {
+		cue := stripGuardrail(look.PromptGradeCue)
+		if !strings.Contains(look.PromptGradeCue, OmniBorderlessGuardrail) {
+			t.Fatalf("look %s prompt_grade_cue missing Omni borderless guardrail", look.ID)
+		}
+		for _, trigger := range triggers {
+			if strings.Contains(cue, trigger) {
+				t.Fatalf("look %s prompt_grade_cue contains literal print-border trigger %q: %s", look.ID, trigger, look.PromptGradeCue)
+			}
+		}
+	}
+	for _, combo := range lib.Combos {
+		why := strings.ToLower(combo.WhyNotGeneric)
+		for _, trigger := range append(triggers, "kodak print") {
+			if strings.Contains(why, trigger) {
+				t.Fatalf("combo %s why_not_generic contains literal print-border trigger %q: %s", combo.ID, trigger, combo.WhyNotGeneric)
+			}
+		}
+	}
+	if OmniBorderlessGuardrail != "full-bleed borderless frame, no film borders or sprocket holes" {
+		t.Fatalf("unexpected OmniBorderlessGuardrail: %q", OmniBorderlessGuardrail)
+	}
+	got := WithOmniBorderlessGuardrail("warm gold-amber grade")
+	if !strings.Contains(got, OmniBorderlessGuardrail) {
+		t.Fatalf("helper must append guardrail, got %q", got)
+	}
+	if WithOmniBorderlessGuardrail(got) != got {
+		t.Fatal("helper must be idempotent")
+	}
+}
