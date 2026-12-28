@@ -23,24 +23,28 @@ var Gates = []string{
 }
 
 const (
-	AspectVertical      = "9:16"
-	BrandStudioZXZ      = "studiozxz"
-	LanguageEnglish     = "en"
-	SubtitleCleanEN     = "clean_en_only"
-	KindStill           = "still"
-	KindOmniVideo       = "omni_video"
-	FramingSoloCloseup  = "solo_closeup"
-	FramingSoloMedium   = "solo_medium"
-	FramingTwoShot      = "two_shot"
-	FramingEstablishing = "establishing"
-	MaxOmniCharacters   = 2
-	MaxOmniRefImages    = 6
-	MinSoloRatio        = 0.70
-	MinDurationSec      = 45.0
-	MaxDurationSec      = 179.0
-	TargetDurationMin   = 60.0
-	TargetDurationMax   = 90.0
-	HardFailDuration    = 180.0
+	AspectVertical        = "9:16"
+	BrandStudioZXZ        = "studiozxz"
+	LanguageEnglish       = "en"
+	SubtitleCleanEN       = "clean_en_only"
+	KindStill             = "still"
+	KindOmniVideo         = "omni_video"
+	FramingSoloCloseup    = "solo_closeup"
+	FramingSoloMedium     = "solo_medium"
+	FramingTwoShot        = "two_shot"
+	FramingEstablishing   = "establishing"
+	MaxOmniCharacters     = 2
+	MaxOmniRefImages      = 6
+	MinSoloRatio          = 0.70
+	MinDurationSec        = 45.0
+	MaxDurationSec        = 179.0
+	TargetDurationMin     = 60.0
+	TargetDurationMax     = 90.0
+	HardFailDuration      = 180.0
+	FormatModeStandalone  = "standalone"
+	FormatModeSerialized  = "serialized"
+	StandaloneDurationMin = 22.0
+	StandaloneDurationMax = 45.0
 )
 
 // EpisodeSpec is the typed JSON schema for a serialized microdrama episode.
@@ -52,6 +56,7 @@ type EpisodeSpec struct {
 	Language             string          `json:"language"`
 	AspectRatio          string          `json:"aspect_ratio"`
 	TargetDurationSec    float64         `json:"target_duration_sec"`
+	FormatMode           string          `json:"format_mode,omitempty"`
 	Hook03s              string          `json:"hook_0_3s"`
 	SubtitleMode         string          `json:"subtitle_mode"`
 	AIDisclosureRequired bool            `json:"ai_disclosure_required"`
@@ -169,6 +174,16 @@ func Parse(raw []byte) (EpisodeSpec, error) {
 
 func (s EpisodeSpec) brandKey() string {
 	return strings.ToLower(strings.TrimSpace(s.Brand))
+}
+
+// resolvedFormatMode returns the lint duration mode.
+// Empty/omitted format_mode stays "serialized" so pre-upgrade manifests keep the 60-90s window.
+func (s EpisodeSpec) resolvedFormatMode() string {
+	mode := strings.ToLower(strings.TrimSpace(s.FormatMode))
+	if mode == "" {
+		return FormatModeSerialized
+	}
+	return mode
 }
 
 func shotLabel(sh Shot, idx int) string {

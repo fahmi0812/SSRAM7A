@@ -152,14 +152,11 @@ func lintFormat(rep *Report, spec EpisodeSpec) {
 	if strings.TrimSpace(spec.AspectRatio) != AspectVertical {
 		fail(rep, "MICRODRAMA-01", "", "aspect_ratio must be 9:16", "Set aspect_ratio to \"9:16\" for vertical serialized microdrama.")
 	}
-	dur := spec.TargetDurationSec
-	if dur >= HardFailDuration {
-		fail(rep, "MICRODRAMA-01", "", fmt.Sprintf("target_duration_sec %.0f >= 180s hard-fails Instagram non-follower reach", dur), "Keep the episode under 180s; target 60-90s.")
-	} else if dur < MinDurationSec || dur > MaxDurationSec {
-		fail(rep, "MICRODRAMA-01", "", fmt.Sprintf("target_duration_sec %.0f is outside [45, 179]", dur), "Set target_duration_sec between 45 and 179; aim for 60-90s.")
-	} else if dur < TargetDurationMin || dur > TargetDurationMax {
-		warn(rep, "MICRODRAMA-01", "", fmt.Sprintf("target_duration_sec %.0f is outside the 60-90s target window", dur), "Aim for 60-90s serialized runtime.")
+	mode := spec.resolvedFormatMode()
+	if mode != FormatModeStandalone && mode != FormatModeSerialized {
+		fail(rep, "MICRODRAMA-01", "", fmt.Sprintf("format_mode %q is invalid", spec.FormatMode), "Set format_mode to \"standalone\" or \"serialized\" (omit format_mode to keep serialized).")
 	}
+	lintDuration(rep, spec.TargetDurationSec, mode)
 	if strings.TrimSpace(spec.Hook03s) == "" {
 		fail(rep, "MICRODRAMA-01", "", "hook_0_3s is empty", "Write a bold 0-3s hook card / opening line.")
 	}
@@ -174,6 +171,29 @@ func lintFormat(rep *Report, spec EpisodeSpec) {
 	blob := episodeBlob(spec)
 	if hasAny(blob, dualSubtitleTokens...) {
 		fail(rep, "MICRODRAMA-01", "", "dual Indo/EN subtitles or flashy yellow clipper captions detected", "Use clean English-only subtitles.")
+	}
+}
+
+func lintDuration(rep *Report, dur float64, mode string) {
+	standalone := mode == FormatModeStandalone
+	target := "60-90s"
+	if standalone {
+		target = "22-45s"
+	}
+	if dur >= HardFailDuration {
+		fail(rep, "MICRODRAMA-01", "", fmt.Sprintf("target_duration_sec %.0f >= 180s hard-fails Instagram non-follower reach", dur), fmt.Sprintf("Keep the episode under 180s; target %s.", target))
+		return
+	}
+	if standalone {
+		if dur < StandaloneDurationMin || dur > StandaloneDurationMax {
+			warn(rep, "MICRODRAMA-01", "", fmt.Sprintf("target_duration_sec %.0f is outside the 22-45s standalone target window", dur), "Aim for 22-45s standalone IG Reels Little Movies.")
+		}
+		return
+	}
+	if dur < MinDurationSec || dur > MaxDurationSec {
+		fail(rep, "MICRODRAMA-01", "", fmt.Sprintf("target_duration_sec %.0f is outside [45, 179]", dur), "Set target_duration_sec between 45 and 179; aim for 60-90s.")
+	} else if dur < TargetDurationMin || dur > TargetDurationMax {
+		warn(rep, "MICRODRAMA-01", "", fmt.Sprintf("target_duration_sec %.0f is outside the 60-90s target window", dur), "Aim for 60-90s serialized runtime.")
 	}
 }
 
