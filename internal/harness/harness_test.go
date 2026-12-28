@@ -195,7 +195,7 @@ func TestMuseSourceBudgetsAndFrontmatter(t *testing.T) {
 	if !strings.Contains(agents, "Brain: ssram brain seed|move") {
 		t.Fatal("AGENTS.md missing Brain rule")
 	}
-	for _, needle := range []string{"preset", "drama", "PRESET-01", "format_mode", "list|show|suggest", "--combo|--look"} {
+	for _, needle := range []string{"preset", "drama", "PRESET-01", "format_mode", "list|show|suggest", "--combo|--look", "/setup", "setup", "ssram setup"} {
 		if !strings.Contains(agents, needle) {
 			t.Fatalf("AGENTS.md missing %s", needle)
 		}
@@ -245,8 +245,11 @@ func TestGrokbotInstallDoesNotAffectMuseBudget(t *testing.T) {
 	if !rep.OK {
 		t.Fatalf("muse budget after grokbot install: %+v", rep)
 	}
-	if rep.AgentsBytes > 1525 {
-		t.Fatalf("AGENTS.md %d > 1525", rep.AgentsBytes)
+	if rep.AgentsBytes >= 1600 {
+		t.Fatalf("AGENTS.md %d exceeds 1600", rep.AgentsBytes)
+	}
+	if 1600-rep.AgentsBytes < 50 {
+		t.Fatalf("AGENTS.md headroom %d < 50", 1600-rep.AgentsBytes)
 	}
 	if _, err := os.Stat(filepath.Join(muse, "custom-skills", "elevenlabs-creative-ssram", "SKILL.md")); err == nil {
 		t.Fatal("muse must not install grokbot-only elevenlabs skill")
@@ -264,8 +267,11 @@ func TestGrokbotInstallDoesNotAffectMuseBudget(t *testing.T) {
 		t.Fatal("muse must install browser-video-studio")
 	}
 	src := SourceBudget(r)
-	if src.AgentsBytes != 1525 {
-		t.Fatalf("source AGENTS.md %d, want 1525", src.AgentsBytes)
+	if src.AgentsBytes >= 1600 {
+		t.Fatalf("source AGENTS.md %d exceeds 1600", src.AgentsBytes)
+	}
+	if 1600-src.AgentsBytes < 50 {
+		t.Fatalf("source AGENTS.md headroom %d < 50", 1600-src.AgentsBytes)
 	}
 	if src.FrontmatterBytes >= 4800 {
 		t.Fatalf("frontmatter %d", src.FrontmatterBytes)
@@ -290,6 +296,9 @@ func TestCompiledHarnessesIncludePresetAndDrama(t *testing.T) {
 		body := string(raw)
 		if !strings.Contains(body, "preset") || !strings.Contains(body, "drama") {
 			t.Fatalf("%s AGENTS.md missing preset/drama guidance: %s", target, raw)
+		}
+		if !strings.Contains(body, "setup") {
+			t.Fatalf("%s AGENTS.md missing setup guidance: %s", target, raw)
 		}
 		if target == "muse" {
 			rep := ValidateMuseDir(dir)

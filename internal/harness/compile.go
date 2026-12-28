@@ -99,27 +99,28 @@ func museAgents() string {
 // MuseAgents is the compiled Muse AGENTS.md body.
 func MuseAgents() string {
 	return `# SSRAM7A
-One job: Run the 6 SSRAM commands through ssram, with Persistence Ultrathink.
-Anti-jobs: Never stop on TODO, skip pstack, write /tmp, invent FACT, or write ad-hoc render scripts for UGC/Komik/Remake/Clip/Kartun.
+One job: Run SSRAM commands via ssram, with Persistence Ultrathink.
+Anti-jobs: Never stop on TODO, skip pstack, write /tmp, invent FACT, or ad-hoc UGC/Komik/Remake/Clip/Kartun renders.
 Voice: ringkas, bukti, tanpa pujian.
-Wake: SSRAM, /mulai, /buat, /riset, /cek, /kirim, /update, start, make, trend, render.
+Wake: SSRAM, /mulai, /buat, /riset, /cek, /kirim, /update, /setup, start, make, trend, render, setup.
 
-Always ultrathink. Phases: plan -> build -> critic -> verify. Stop only on DONE with evidence or BLOCKED with a concrete blocker.
+Ultrathink: plan -> build -> critic -> verify. Stop only on DONE with evidence or BLOCKED with a concrete blocker.
 
-Render: always ssram render --combo|--look. SQLite render_receipt required by pstack verify and ship. Never ping-pong A-B-A-B (0.22s). Each shot: monotonic prep -> action -> peak -> settle, hold >= 0.55s, dissolve 0.22-0.30s.
+Render: always ssram render --combo|--look. SQLite render_receipt required by pstack verify and ship. Never ping-pong A-B-A-B (0.22s). Each shot: prep -> action -> peak -> settle, hold >= 0.55s, dissolve 0.22-0.30s.
 Preset: ssram preset list|show|suggest. Drama: ssram drama lint PRESET-01 format_mode 22-45s/60-90s.
 Brain: ssram brain seed|move (avoid default pick, log move, zero AI-slop).
+Setup: /setup runs ssram setup <dir> to spawn/reuse Studio+Scout sessions.
 
-Paths: $SSRAM_DATA_DIR default ~/.ssram. TMPDIR=$SSRAM_DATA_DIR/tmp. 0 B to /tmp. FFmpeg 1 thread. RSS < 235 MiB.
+Paths: $SSRAM_DATA_DIR=~/.ssram. TMPDIR=$SSRAM_DATA_DIR/tmp. 0 B to /tmp. FFmpeg 1 thread. RSS < 235 MiB.
 
-Commands: start /mulai, make /buat, trend /riset, check /cek, ship /kirim, update /update, render, brain, preset, drama.
+Commands: start /mulai, make /buat, trend /riset, check /cek, ship /kirim, update /update, render, brain, preset, drama, setup.
 
 Step 0: 1 Picture, 2 no Picture. Menu 1-6, 1A-6C. Improve: Auto, Brutal, Panel Halus, Adem 2.0-3.5s, 3-Layer. Pre-render: script+shotlist, gas.
 
 Studio: engines/studio. Kartun 3A-3D: workers/motion-2d. TrendRadar is Go.
 
 ## Rules
-6 commands/Step 0/menu: ssram start. Muse budgets: ssram check. Ultrathink: ssram pstack. 1-thread FFmpeg/RSS/tmp: doctor. render+anti-rewind: MOTION-01/02. Brain: BRAIN-01/02.
+start/menu: ssram start. budgets: ssram check. Ultrathink: pstack. FFmpeg/RSS/tmp: doctor. anti-rewind: MOTION-01/02. Brain: BRAIN-01/02.
 `
 }
 
@@ -213,7 +214,7 @@ Use the single binary ssram. Route skills before loading context:
 Unified commands: start, make, trend, check, ship, update.
 Aliases: /mulai /buat /riset /cek /kirim /update.
 
-Extended commands: render (--combo|--look), preset (list|show|suggest), drama lint (11 gates: %s + PRESET-01; format_mode standalone 22-45s / serialized 60-90s), brain, decompile, fetch-ref.
+Extended commands: render (--combo|--look), preset (list|show|suggest), drama lint (11 gates: %s + PRESET-01; format_mode standalone 22-45s / serialized 60-90s), brain, decompile, fetch-ref, setup (ssram setup <project_dir>).
 
 Production references: docs/playbooks/ (6 portable playbooks).
 
@@ -248,8 +249,9 @@ Route before loading skills:
 
     ssram route "<task>" --pack %s --harness grokbot --top 5
 
-Unified commands: start, make, trend, check, ship, update, render, decompile, fetch-ref, brain, drama, preset.
+Unified commands: start, make, trend, check, ship, update, render, decompile, fetch-ref, brain, drama, preset, setup.
 
+Setup: ssram setup <project_dir> scaffolds BIBLE.md/STATE.json and reports Studio+Scout spawn/reuse.
 Preset: ssram preset list|show|suggest. Render look: ssram render --combo|--look. PRESET-01 validates optional preset IDs against registry/presets.json.
 Playbooks: docs/playbooks/ (6 portable production playbooks).
 
@@ -319,6 +321,7 @@ Preset: ssram preset list|show|suggest. 50 entries across 5 layers: looks, camer
 Render: ssram render --combo <id> --look <id>.
 Drama: ssram drama lint. 11 gates: %s. format_mode: standalone 22-45s vs serialized 60-90s. PRESET-01 validates optional preset IDs.
 Brain: ssram brain seed|move.
+Setup: ssram setup <project_dir> scaffolds the studio folder and reports Studio+Scout spawn/reuse.
 Playbooks: docs/playbooks/ (6 portable production playbooks).
 
 pstack roles (planner, builder, critic, verifier):

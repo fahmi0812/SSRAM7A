@@ -2,7 +2,7 @@
 
 Generic studio lock for one project. Copy this file to `<project>/BIBLE.md` and fill the placeholders. Keep secrets and personal data out of git.
 
-Playbooks: `docs/playbooks/`. Bot roles: `docs/grokbot-wiring-blueprint.md`. Ledger: `STATE.json` (from `templates/studio/STATE.template.json`).
+Playbooks: `docs/playbooks/`. Bot roles: `docs/grokbot-wiring-blueprint.md`. Muse sessions: `docs/muse-multi-session-wiring.md`. Ledger: `STATE.json` (from `templates/studio/STATE.template.json`).
 
 ---
 

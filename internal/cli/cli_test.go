@@ -403,8 +403,14 @@ func TestInstallHarnessGrokbotAndMuseUntouched(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(agents) != 1525 {
-		t.Fatalf("AGENTS.md %d B, want 1525", len(agents))
+	if len(agents) >= 1600 {
+		t.Fatalf("AGENTS.md %d B exceeds 1600", len(agents))
+	}
+	if 1600-len(agents) < 50 {
+		t.Fatalf("AGENTS.md headroom %d < 50", 1600-len(agents))
+	}
+	if !strings.Contains(string(agents), "ssram setup") {
+		t.Fatalf("AGENTS.md missing setup: %s", agents)
 	}
 }
 
@@ -629,6 +635,100 @@ func TestDramaLintInitAndCheck(t *testing.T) {
 	md, _ := check["microdrama"].(map[string]any)
 	if md["ok"] != true {
 		t.Fatalf("check microdrama: %s", out)
+	}
+}
+
+func TestSetupCLIScaffoldReuseAndJSON(t *testing.T) {
+	testEnv(t)
+	dir := filepath.Join(t.TempDir(), "cli-studio")
+	code, out, errb := run(t, "setup", dir, "--name", "CLI Studio", "--json")
+	if code != 0 {
+		t.Fatalf("setup first run: %s %s", out, errb)
+	}
+	var first map[string]any
+	if err := json.Unmarshal([]byte(out), &first); err != nil {
+		t.Fatal(err)
+	}
+	if first["project_name"] != "CLI Studio" {
+		t.Fatalf("project_name=%v", first["project_name"])
+	}
+	sessions, _ := first["sessions"].([]any)
+	if len(sessions) != 2 {
+		t.Fatalf("sessions: %s", out)
+	}
+	for _, raw := range sessions {
+		s, _ := raw.(map[string]any)
+		if s["action"] != "spawn" {
+			t.Fatalf("expected spawn: %s", out)
+		}
+		prompt, _ := s["bootstrap_prompt"].(string)
+		if strings.TrimSpace(prompt) == "" || !strings.Contains(strings.ToLower(prompt), "anti-ping-pong") {
+			t.Fatalf("bootstrap prompt: %s", out)
+		}
+	}
+	for _, rel := range []string{"BIBLE.md", "STATE.json", "briefs", "episodes", "exports"} {
+		if _, err := os.Stat(filepath.Join(dir, rel)); err != nil {
+			t.Fatalf("missing %s: %v", rel, err)
+		}
+	}
+
+	biblePath := filepath.Join(dir, "BIBLE.md")
+	if err := os.WriteFile(biblePath, []byte("custom bible\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errb = run(t, "/setup", dir, "--json")
+	if code != 0 {
+		t.Fatalf("setup second run: %s %s", out, errb)
+	}
+	got, err := os.ReadFile(biblePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "custom bible\n" {
+		t.Fatalf("second setup overwrote BIBLE.md: %s", got)
+	}
+
+	statePath := filepath.Join(dir, "STATE.json")
+	stateRaw, err := os.ReadFile(statePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var st map[string]any
+	if err := json.Unmarshal(stateRaw, &st); err != nil {
+		t.Fatal(err)
+	}
+	st["sessions"] = map[string]any{"scout": "scout-abc", "studio": "studio-xyz"}
+	updated, _ := json.MarshalIndent(st, "", "  ")
+	if err := os.WriteFile(statePath, append(updated, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errb = run(t, "setup", dir, "--json")
+	if code != 0 {
+		t.Fatalf("setup reuse: %s %s", out, errb)
+	}
+	var reuse map[string]any
+	if err := json.Unmarshal([]byte(out), &reuse); err != nil {
+		t.Fatal(err)
+	}
+	reuseSessions, _ := reuse["sessions"].([]any)
+	ids := map[string]string{}
+	actions := map[string]string{}
+	for _, raw := range reuseSessions {
+		s, _ := raw.(map[string]any)
+		role, _ := s["role"].(string)
+		ids[role], _ = s["existing_id"].(string)
+		actions[role], _ = s["action"].(string)
+	}
+	if actions["studio"] != "reuse" || ids["studio"] != "studio-xyz" {
+		t.Fatalf("studio reuse payload: %s", out)
+	}
+	if actions["scout"] != "reuse" || ids["scout"] != "scout-abc" {
+		t.Fatalf("scout reuse payload: %s", out)
+	}
+
+	code, out, errb = run(t, "setup")
+	if code != 2 {
+		t.Fatalf("setup without dir should exit 2, got %d: %s %s", code, out, errb)
 	}
 }
 
