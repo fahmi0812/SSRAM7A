@@ -546,6 +546,70 @@ func TestBrainSmokeSeedSlopAndRefresh(t *testing.T) {
 	_ = dir
 }
 
+func TestDramaLintInitAndCheck(t *testing.T) {
+	testEnv(t)
+	dir := t.TempDir()
+	code, out, errb := run(t, "drama", "init", dir, "--brand", "studiozxz")
+	if code != 0 {
+		t.Fatalf("drama init: %s %s", out, errb)
+	}
+	ep := filepath.Join(dir, "episode.json")
+	code, out, errb = run(t, "drama", "lint", ep)
+	if code != 0 {
+		t.Fatalf("valid drama lint exit %d: %s %s", code, out, errb)
+	}
+	if !strings.Contains(out, "PASS") {
+		t.Fatalf("expected PASS: %s", out)
+	}
+	code, out, errb = run(t, "drama", "lint", ep, "--json")
+	if code != 0 {
+		t.Fatalf("valid drama lint json: %s %s", out, errb)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal([]byte(out), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload["ok"] != true {
+		t.Fatalf("valid json lint: %s", out)
+	}
+
+	raw, err := os.ReadFile(ep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec map[string]any
+	if err := json.Unmarshal(raw, &spec); err != nil {
+		t.Fatal(err)
+	}
+	spec["ai_disclosure_required"] = false
+	spec["target_duration_sec"] = 180
+	poison, _ := json.MarshalIndent(spec, "", "  ")
+	slop := filepath.Join(dir, "slop.json")
+	if err := os.WriteFile(slop, poison, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errb = run(t, "drama", "lint", slop)
+	if code != 1 {
+		t.Fatalf("slop lint must exit 1, got %d: %s %s", code, out, errb)
+	}
+	if !strings.Contains(out, "MICRODRAMA-01") || !strings.Contains(out, "MICRODRAMA-03") {
+		t.Fatalf("slop lint missing gate codes: %s", out)
+	}
+
+	code, out, errb = run(t, "check")
+	if code != 0 {
+		t.Fatalf("check: %s %s", out, errb)
+	}
+	var check map[string]any
+	if err := json.Unmarshal([]byte(out), &check); err != nil {
+		t.Fatal(err)
+	}
+	md, _ := check["microdrama"].(map[string]any)
+	if md["ok"] != true {
+		t.Fatalf("check microdrama: %s", out)
+	}
+}
+
 func itoaCLI(v int) string {
 	return string([]byte{'0' + byte(v/100), '0' + byte((v/10)%10), '0' + byte(v%10)})
 }

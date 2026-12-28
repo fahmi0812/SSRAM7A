@@ -48,21 +48,22 @@ ssram render --mode remake --project ./decompile --audio ./vo.wav --word-timings
 ssram render --mode remake --project ./decompile --audio-mode reference_audio --reference-audio ./ref/reference_audio.wav --json
 ssram trend ide --niche tech --mode kartun --handoff --json
 ssram check
+ssram drama lint ./ep1/episode.json
 ```
 
 Free-text Indonesian or English prompts auto-route when no slash command is typed.
 
-System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `render`, `brain`.
+System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `render`, `brain`, `drama`.
 
 Creator renders must go through `ssram render`. `ssram pstack verify --output <mp4>` and `ssram ship --output <mp4>` fail closed without a SHA256-matched `render_receipt` whose `video_qa_ok` and `anti_rewind_ok` are true. Pose shots must progress `prep -> action -> peak -> settle` with holds `>= 0.55s`; `A-B-A-B` `0.22s` ping-pong is rejected by `MOTION-01` / `MOTION-02`.
 
 ## Domain Packs
 
-`registry/catalog.json` is the single skill index. **106** unique skills:
+`registry/catalog.json` is the single skill index. **107** unique skills:
 
 | Pack | Skills | Scope |
 | :--- | ---: | :--- |
-| `creator` | 30 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative + Google Video, synced Muse+Grok Bot browser Flow/Vids |
+| `creator` | 31 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative + Google Video, synced Muse+Grok Bot browser Flow/Vids, `@studiozxz` microdrama |
 | `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
 | `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz, kartun 3A–3D |
 | `trend` | 4 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |
@@ -200,9 +201,9 @@ python3 workers/google-video/generate.py --dry-run --provider google-omni --prom
 | `motion-2d` | Gratis Lokal | `workers/motion-2d/` FK stickman, onetake, whiteboard, ply2d |
 | `photo-motion` | Gratis Lokal / Ultra-Ringan | `engines/studio/` still-pose / comic panels; optional on grokbot |
 
-Cost classes, stated before any paid generation: `Gratis Lokal`, `Gratis Kuota Harian/Promo`, `Gratis Kuota Harian/Promo (Browser)`, `Kredit API`. Google clips land in `clips/` then go through `ssram render` (MOTION-01/02, `-16 LUFS`, SQLite `render_receipts`). `ssram render` records the engine on SQLite `render_receipts`. Grok Bot-only skills `elevenlabs-creative-ssram`, `html-motion-studio`, and `google-video-studio` are `muse_eligible: false`. `browser-video-studio` is `muse_eligible: true` so Muse and Grok Bot share the same synced browser path.
+Cost classes, stated before any paid generation: `Gratis Lokal`, `Gratis Kuota Harian/Promo`, `Gratis Kuota Harian/Promo (Browser)`, `Kredit API`. Google clips land in `clips/` then go through `ssram render` (MOTION-01/02, `-16 LUFS`, SQLite `render_receipts`). `ssram render` records the engine on SQLite `render_receipts`. Grok Bot-only skills `elevenlabs-creative-ssram`, `html-motion-studio`, `google-video-studio`, and `microdrama-studio` are `muse_eligible: false`. `browser-video-studio` is `muse_eligible: true` so Muse and Grok Bot share the same synced browser path.
 
-Synced `google-browser` funnel (no Menu `7`): Step 0 -> Sub-Menu `1A–5C` -> `Engine: ai-video` -> `Provider: google-browser` -> `1. Browser Laptop (Extension)` or `2. Browser VM` -> hybrid `ssram render`. `--browser-app google-flow` uses `https://labs.google/fx/tools/flow` (50 credits/day = 5x Veo 3.1 Lite). `--browser-app google-vids` uses `https://vids.new` (25 free AI videos promo through 2027-01-31). Default `--browser-finish hybrid` downloads hero MP4s into `clips/` then finishes in `ssram render`. Use `--browser-finish full-vids` only when the user wants a full Google Vids template export.
+Synced `google-browser` funnel (no Menu `7`): Step 0 -> Sub-Menu `1A–5C` -> `Engine: ai-video` -> `Provider: google-browser` -> `1. Browser Laptop (Extension)` or `2. Browser VM` -> hybrid `ssram render`. `--browser-app google-flow` uses `https://labs.google/fx/tools/flow` (50 credits/day = 5x Veo 3.1 Lite). `--browser-app google-vids` uses `https://vids.new` (~500s promo). Google Vids split: `Buat gambar` is text-only (no model picker, no reference-image upload); `Klip video AI → Bahan (Omni)` accepts up to 6 reference images (`9:16`, `720p`/`1080p`, `10s`). Default `--browser-finish hybrid` downloads hero MP4s into `clips/` then finishes in `ssram render`. Use `--browser-finish full-vids` only when the user wants a full Google Vids template export. Gate serialized microdrama with `ssram drama lint episode.json` (`OPTICS-01..04`, `MICRODRAMA-01..03`) before burning quota.
 
 ## Studio engine
 

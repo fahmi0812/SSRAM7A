@@ -18,6 +18,7 @@ import (
 	"github.com/fahmi0812/SSRAM7A/internal/ledger"
 	"github.com/fahmi0812/SSRAM7A/internal/mcp"
 	"github.com/fahmi0812/SSRAM7A/internal/menu"
+	"github.com/fahmi0812/SSRAM7A/internal/microdrama"
 	"github.com/fahmi0812/SSRAM7A/internal/motion"
 	"github.com/fahmi0812/SSRAM7A/internal/paths"
 	"github.com/fahmi0812/SSRAM7A/internal/pstack"
@@ -80,6 +81,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdFetchRef(rest, stdout, stderr)
 	case "brain":
 		return cmdBrain(rest, stdout, stderr)
+	case "drama":
+		return cmdDrama(rest, stdout, stderr)
 	case "help":
 		printHelp(stdout)
 		return 0
@@ -105,7 +108,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "mcp", "motion", "render", "decompile", "fetch-ref", "brain", "help":
+	case "install", "route", "pstack", "mcp", "motion", "render", "decompile", "fetch-ref", "brain", "drama", "help":
 		return s, rest
 	}
 	return "", rest
@@ -130,6 +133,7 @@ Commands:
   decompile <video> [--out <dir>] [--mode remake]
   fetch-ref <url|local_video> [--out <dir>]
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
+  drama   lint <episode.json> [--json] | init <dir> [--brand studiozxz]
 `)
 }
 
@@ -766,6 +770,11 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 	if ok, _ := gvRep["ok"].(bool); !ok {
 		report["ok"] = false
 	}
+	mdRep := microdrama.SelfCheck()
+	report["microdrama"] = mdRep
+	if ok, _ := mdRep["ok"].(bool); !ok {
+		report["ok"] = false
+	}
 
 	roles := pstack.MultiModelRoles("cursor")
 	report["pstack_roles"] = roles
@@ -1372,6 +1381,88 @@ func cmdMotion(args []string, stdout, stderr io.Writer) int {
 	default:
 		fmt.Fprintf(stderr, "unknown motion action %q\n", args[0])
 		return 2
+	}
+}
+
+func cmdDrama(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "usage: ssram drama <lint|init>")
+		return 2
+	}
+	switch args[0] {
+	case "lint":
+		fs := flag.NewFlagSet("drama lint", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		asJSON := fs.Bool("json", false, "JSON output")
+		flags, rest := splitFlags(args[1:])
+		if err := fs.Parse(flags); err != nil {
+			return 2
+		}
+		if len(rest) < 1 {
+			fmt.Fprintln(stderr, "usage: ssram drama lint <episode.json> [--json]")
+			return 2
+		}
+		rep, err := microdrama.LintFile(rest[0])
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		if *asJSON {
+			_ = encodeJSON(stdout, rep)
+		} else {
+			printDramaReport(stdout, rep)
+		}
+		if !rep.OK {
+			return 1
+		}
+		return 0
+	case "init":
+		fs := flag.NewFlagSet("drama init", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		brand := fs.String("brand", "studiozxz", "brand lock")
+		flags, rest := splitFlags(args[1:])
+		if err := fs.Parse(flags); err != nil {
+			return 2
+		}
+		if len(rest) < 1 {
+			fmt.Fprintln(stderr, "usage: ssram drama init <dir> [--brand studiozxz]")
+			return 2
+		}
+		path, err := microdrama.WriteStarter(rest[0], *brand)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "wrote %s\n", path)
+		return 0
+	default:
+		fmt.Fprintf(stderr, "unknown drama action %q\n", args[0])
+		return 2
+	}
+}
+
+func printDramaReport(w io.Writer, rep microdrama.Report) {
+	if rep.OK {
+		fmt.Fprintf(w, "PASS drama lint series=%q episode=%d brand=%s\n", rep.Series, rep.Episode, rep.Brand)
+	} else {
+		fmt.Fprintf(w, "FAIL drama lint series=%q episode=%d brand=%s\n", rep.Series, rep.Episode, rep.Brand)
+	}
+	for _, f := range rep.Findings {
+		shot := f.ShotID
+		if shot == "" {
+			shot = "-"
+		}
+		fmt.Fprintf(w, "  %s shot=%s %s\n    fix: %s\n", f.Code, shot, f.Message, f.Fix)
+	}
+	for _, f := range rep.Warnings {
+		shot := f.ShotID
+		if shot == "" {
+			shot = "-"
+		}
+		fmt.Fprintf(w, "  WARN %s shot=%s %s\n    fix: %s\n", f.Code, shot, f.Message, f.Fix)
+	}
+	if rep.Reminder != "" {
+		fmt.Fprintf(w, "  reminder: %s\n", rep.Reminder)
 	}
 }
 

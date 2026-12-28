@@ -18,9 +18,14 @@ ssram start --setup text --menu 1A --engine ai-video --provider google-browser -
 ## Apps
 
 - `--browser-app google-flow` — `https://labs.google/fx/tools/flow`. 50 free credits/day = 5x Veo 3.1 Lite 8s 720p.
-- `--browser-app google-vids` — `https://vids.new` / `https://docs.google.com/videos/`. Promo 25 free AI videos through 2027-01-31 plus ~150 templates/avatars/captions.
+- `--browser-app google-vids` — `https://vids.new` / `https://docs.google.com/videos/`. ~500s promo quota plus templates/avatars/captions.
 
 Cost class: `Gratis Kuota Harian/Promo (Browser)`. State it before generating.
+
+## Google Vids Reality Split (verified)
+
+- **`Buat gambar`**: text-to-image only. No model picker and no reference-image upload. Do not make face-locked character sheets or lookbooks here; generate those stills externally.
+- **`Klip video AI → Bahan (Omni)`**: up to **6** reference images, `9:16`, `720p`/`1080p`, `10s` clips, ~500s promo quota. Upload external face-locked stills. Max 2 characters per Omni shot.
 
 ## Account and lock guardrail
 

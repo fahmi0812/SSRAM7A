@@ -114,6 +114,16 @@ func TestBrowserOptionsNormalizeAndValidate(t *testing.T) {
 	if err != nil || p.ID != "google-flow-free" {
 		t.Fatalf("google-vids alias must stay google-flow-free, got %+v %v", p, err)
 	}
+	banner := BrowserBanner(opt)
+	for _, want := range []string{"Buat gambar", "text-only", "Bahan (Omni)", "6 reference"} {
+		if !strings.Contains(banner, want) {
+			t.Fatalf("browser banner missing %q\n%s", want, banner)
+		}
+	}
+	split := GoogleVidsSplit()
+	if !split.BuatGambarTextOnly || split.BuatGambarModelPick || split.BuatGambarRefUpload || split.OmniMaxRefImages != 6 {
+		t.Fatalf("vids split %+v", split)
+	}
 }
 
 func TestFlowPeakHourWindow(t *testing.T) {

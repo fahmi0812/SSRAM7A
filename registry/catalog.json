@@ -3700,13 +3700,17 @@
         "browser",
         "ai-video",
         "muse",
-        "grokbot"
+        "grokbot",
+        "bahan",
+        "omni",
+        "vids"
       ],
       "aliases": [
         "google-browser",
         "browser-video",
         "flow-browser",
-        "vids-browser"
+        "vids-browser",
+        "bahan-omni"
       ],
       "harnesses": [
         "muse",
@@ -3721,7 +3725,41 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/browser-video-studio/SKILL.md",
       "source_plugin": "ssram7a-google-browser",
-      "bytes": 2344
+      "bytes": 2732
+    },
+    {
+      "id": "microdrama-studio",
+      "pack": "creator",
+      "title": "Microdrama Studio",
+      "description": "Grok Bot @studiozxz 9:16 photorealistic microdrama, Omni Bahan, anti-slop optics.",
+      "tags": [
+        "microdrama",
+        "drama",
+        "studiozxz",
+        "photorealistic",
+        "optics",
+        "vanishing-point",
+        "omni",
+        "bahan",
+        "vids",
+        "google-vids",
+        "cast-bible",
+        "grokbot"
+      ],
+      "aliases": [
+        "microdrama",
+        "drama",
+        "studiozxz",
+        "plus-one-clause",
+        "anti-slop-optics"
+      ],
+      "harnesses": [
+        "grokbot"
+      ],
+      "muse_eligible": false,
+      "path": "packs/creator/skills/microdrama-studio/SKILL.md",
+      "source_plugin": "ssram7a-microdrama",
+      "bytes": 3837
     }
   ],
   "synonyms": {
@@ -3948,6 +3986,38 @@
         "vids",
         "kuota",
         "google-video"
+      ],
+      "microdrama": [
+        "drama",
+        "studiozxz",
+        "photorealistic",
+        "cast bible",
+        "optics",
+        "vanishing point",
+        "bahan",
+        "omni",
+        "google vids"
+      ],
+      "vanishing-point": [
+        "vanishing point",
+        "optics",
+        "horizon",
+        "perspective",
+        "microdrama"
+      ],
+      "omni": [
+        "bahan",
+        "google-vids",
+        "reference",
+        "microdrama",
+        "google-video"
+      ],
+      "vids": [
+        "google-vids",
+        "bahan",
+        "buat gambar",
+        "omni",
+        "microdrama"
       ]
     },
     "id": {
@@ -4081,6 +4151,20 @@
         "flow",
         "vids",
         "gemini"
+      ],
+      "microdrama": [
+        "drama",
+        "studiozxz",
+        "sinetron vertikal",
+        "optik",
+        "titik hilang",
+        "bahan"
+      ],
+      "optik": [
+        "vanishing point",
+        "titik hilang",
+        "horizon",
+        "microdrama"
       ]
     }
   }

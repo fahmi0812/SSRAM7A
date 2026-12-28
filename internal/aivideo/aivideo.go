@@ -60,12 +60,42 @@ var Providers = []Provider{
 	},
 	{
 		ID: "google-flow-free", CostClass: CostGratisKuota,
-		CostNote: "Google Flow 50 credits/day + Google Vids 25 free AI videos promo through 2027-01-31; import MP4s from clips/",
+		CostNote: "Google Flow 50 credits/day + Google Vids promo (~500s). Vids Buat gambar is text-only (no model picker, no reference-image upload). Vids Klip video AI -> Bahan (Omni) accepts up to 6 reference images, 9:16, 720p/1080p, 10s. Import MP4s from clips/",
 	},
 	{
 		ID: "google-browser", CostClass: CostGratisKuotaBrowser,
-		CostNote: "Synced Muse+Grok Bot browser path: Flow 50 credits/day (5x Veo 3.1 Lite) or Vids 25 promo through 2027-01-31; Extension or VM",
+		CostNote: "Synced Muse+Grok Bot browser path: Flow 50 credits/day (5x Veo 3.1 Lite) or Vids ~500s promo. Vids split: Buat gambar = text-only stills; Klip video AI -> Bahan (Omni) = up to 6 refs, 9:16, 720p/1080p, 10s. Extension or VM",
 	},
+}
+
+// VidsSplit documents the verified Google Vids capability split (2026-12-28).
+type VidsSplit struct {
+	BuatGambar          string   `json:"buat_gambar"`
+	BuatGambarTextOnly  bool     `json:"buat_gambar_text_only"`
+	BuatGambarModelPick bool     `json:"buat_gambar_model_picker"`
+	BuatGambarRefUpload bool     `json:"buat_gambar_reference_upload"`
+	OmniBahan           string   `json:"omni_bahan"`
+	OmniMaxRefImages    int      `json:"omni_max_ref_images"`
+	OmniAspectRatio     string   `json:"omni_aspect_ratio"`
+	OmniResolutions     []string `json:"omni_resolutions"`
+	OmniClipSeconds     int      `json:"omni_clip_seconds"`
+	OmniPromoQuotaSec   int      `json:"omni_promo_quota_sec"`
+}
+
+// GoogleVidsSplit is the canonical google-vids metadata.
+func GoogleVidsSplit() VidsSplit {
+	return VidsSplit{
+		BuatGambar:          "Buat gambar is text-to-image only: no model picker (no Nano Banana 3) and no reference-image upload. Generate face-locked character stills externally.",
+		BuatGambarTextOnly:  true,
+		BuatGambarModelPick: false,
+		BuatGambarRefUpload: false,
+		OmniBahan:           "Klip video AI -> Bahan (Omni) supports up to 6 reference images.",
+		OmniMaxRefImages:    6,
+		OmniAspectRatio:     "9:16",
+		OmniResolutions:     []string{"720p", "1080p"},
+		OmniClipSeconds:     10,
+		OmniPromoQuotaSec:   500,
+	}
 }
 
 // BrowserOptions is the structured google-browser run config.
@@ -190,7 +220,10 @@ func FlowPeakHour(t time.Time) bool {
 func BrowserBanner(opt BrowserOptions) string {
 	var b strings.Builder
 	b.WriteString("google-browser (synced Muse + Grok Bot)\n")
-	b.WriteString("  App: google-flow (https://labs.google/fx/tools/flow, 50 credits/day = 5x Veo 3.1 Lite 8s 720p) | google-vids (https://vids.new, 25 free AI videos promo through 2027-01-31)\n")
+	b.WriteString("  App: google-flow (https://labs.google/fx/tools/flow, 50 credits/day = 5x Veo 3.1 Lite 8s 720p) | google-vids (https://vids.new, ~500s promo quota)\n")
+	split := GoogleVidsSplit()
+	b.WriteString("  Vids Buat gambar: text-only; no model picker; no reference-image upload. Generate face-locked stills externally.\n")
+	b.WriteString(fmt.Sprintf("  Vids Klip video AI -> Bahan (Omni): max %d reference images, %s, %s, %ds clips, ~%ds promo quota.\n", split.OmniMaxRefImages, split.OmniAspectRatio, strings.Join(split.OmniResolutions, "/"), split.OmniClipSeconds, split.OmniPromoQuotaSec))
 	b.WriteString("  Target: 1. Browser Laptop (Extension) — recommended when personal @gmail.com is signed in | 2. Browser VM — background execution\n")
 	b.WriteString("  Finish: hybrid (default: hero MP4s -> clips/ then ssram render) | full-vids (export from Google Vids only when requested)\n")
 	if opt.App != "" {
@@ -213,7 +246,7 @@ func CostBanner() string {
 	var b strings.Builder
 	b.WriteString("Cost classes (state before any paid API generation)\n")
 	b.WriteString("  Gratis Lokal                 html-motion, motion-2d, photo-motion, local FFmpeg\n")
-	b.WriteString("  Gratis Kuota Harian/Promo    google-flow-free — Flow 50 credits/day + Vids 25 promo through 2027-01-31\n")
+	b.WriteString("  Gratis Kuota Harian/Promo    google-flow-free — Flow 50 credits/day + Vids ~500s promo (Bahan Omni max 6 refs)\n")
 	b.WriteString("  Gratis Kuota Harian/Promo (Browser)  google-browser — synced Flow/Vids in Extension or VM\n")
 	b.WriteString("  Kredit API                   elevenlabs | google-omni ($0.07/s 720p) | google-veo ($0.05–$0.40/s)\n")
 	b.WriteString("Providers (--engine ai-video --provider)\n")
