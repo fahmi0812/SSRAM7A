@@ -80,9 +80,22 @@ Separate **distribution**, **hook/retention**, and **engagement** so you fix the
 When already-rendered, unposted episodes likely share the same slow-opening problem, **do not regenerate from scratch** and do not burn new generation credits. Rescue them with an edit-only pass:
 
 1. **Cold open at `0–1s`**: Move the most tense visual moment or sharpest line of dialogue to the very first second. Remove atmospheric/establishing intros.
-2. **Frame-1 on-screen text hook**: Add a short, high-contrast on-screen text hook visible from frame 1 (e.g., a sharp curiosity question or conflict premise).
+2. **Frame-1 on-screen text hook**: Add a short, high-contrast conflict-trigger text hook visible at full opacity on frame 1 (no fade-in).
 3. **Zero slow beats in `0–5s`**: Trim every pause, breath, slow pan, and dead air inside the first 5 seconds.
 4. **Keep runtime in `22–45s`**: Preserve the standalone microdrama sweet spot (do not bloat past ~45s).
+
+### 4.1 Hook Timing Spec (Edit-Only Fix, 0 Credits)
+
+- **Failure signs in old hooks**: first spoken word lands at `~1.0s` or later; on-screen text is only the episode title; text fades in slowly; dead air `> 1.0s` anywhere in `0–5s`.
+- **Hard timing targets**:
+  - First spoken line starts at **`0.15–0.20s`**.
+  - Max silent gap inside `0–5s`: **`~0.3s`**.
+  - Tail after the last spoken line trimmed to **`~0.6s`**.
+- **Hook text**: must be a **conflict trigger** (stakes, accusation, or sharp question) — never the episode title. **Bold white, high contrast**, **full opacity on frame 1**, **no fade-in**. Keep it short and in the **target audience's language** (e.g., English for global English-language accounts).
+- **Opening shot *(optional, credit-costing upgrade)***: a static medium shot is a weak opener; prefer an **action beat in the first second** (e.g., a card declined at a reader, or a folder slammed on a desk). Fixing this requires regenerating **1 shot per episode** — always **ask for approval before spending credits**.
+- **Asset hygiene**: keep the original master untouched, export a **text-free version** alongside the hooked export, and log every version in `STATE.json`.
+- **Pre-upload AI disclosure**: before uploading photorealistic AI content to Instagram, enable the platform's **AI label** for compliance. *(Unverified claim: some teams report that omitting the AI label can cut non-follower reach — treat as unverified, not established fact.)*
+- **Verify with Insights**: compare **skip rate** and **average watch time** at **`1h`**, **`3h`**, and **`24h`** against the prior version (baseline reference from §3: `46.4%` skip rate and `6s` avg watch on a `27.4s` video).
 
 **Rollout cadence**: Publish the rescued backlog faster — **1–2 Reels/day** — to gather fresh retention telemetry quickly while newly produced episodes (with fixed hooks baked into the script) are generated in parallel.
 

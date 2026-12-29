@@ -17,7 +17,7 @@ Never launch Omni/Veo/ElevenLabs generation without naming the cost class. If th
 
 ## Hybrid Hero Shot + Local Studio
 
-Rival paid studios by spending Google quota or API credit only on 2–3 cinematic hero shots / 3s hooks. Stitch the rest with local `html-motion`, `motion-2d`, kinetic captions, and Remake Viral Audio.
+Rival paid studios by spending Google quota or API credit only on 2–3 cinematic hero shots / 3s hooks (for hard hook timing targets and 0-credit rescue rules, see `docs/playbooks/08-reels-post-launch-diagnostics.md` §4.1). Stitch the rest with local `html-motion`, `motion-2d`, kinetic captions, and Remake Viral Audio.
 
 1. `ssram brain seed` and avoid the default pick.
 2. Draft hero shots at 360p (`google-omni`) or import Flow/Vids MP4s into `clips/`.
