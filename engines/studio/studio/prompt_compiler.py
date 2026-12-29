@@ -442,13 +442,22 @@ def compile_host_syscall_batch(
         data_dir=data_dir,
     )
     aspect_ratio = str(episode.get("aspect_ratio") or "9:16")
+    comic_mode = str(episode.get("comic_mode") or "comic_video")
+    # Video comics ban balloons in the finished piece. Readable comics letter
+    # balloons on a separate layer, so the ban is lifted for that mode only;
+    # art prompts still ask the image model not to bake lettering into pixels.
+    balloon_neg = (
+        "text overlays, watermark, baked-in lettering"
+        if comic_mode == "readable_comic"
+        else "text overlays, speech bubbles, watermark"
+    )
     neg_prompt = sanitize_visual_prompt(
         ", ".join(
             p
             for p in (
                 str(style_data.get("negative_prompt") or ""),
                 str(char_data.get("negative_prompt") or "") if char_data else "",
-                "text overlays, speech bubbles, watermark",
+                balloon_neg,
             )
             if p
         )
@@ -1341,8 +1350,12 @@ def compile_single_clip_prompt(
             str(style_data.get("negative_prompt") or ""),
             str(char_data.get("negative_prompt") or "") if char_data else "",
             str(realism.get("negatives") or ""),
-            "no text overlays, no watermarks, no speech bubbles, no extra fingers or morphing hands, "
-            "no lip-sync drift, no abrupt jump cuts, no teleport, no static standing loop",
+            (
+                "no text overlays, no watermarks, no baked-in lettering, no extra fingers or morphing hands, "
+                if str(episode.get("comic_mode") or "") == "readable_comic"
+                else "no text overlays, no watermarks, no speech bubbles, no extra fingers or morphing hands, "
+            )
+            + "no lip-sync drift, no abrupt jump cuts, no teleport, no static standing loop",
         ],
         assets_dir=assets_dir,
     )

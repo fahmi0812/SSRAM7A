@@ -1,9 +1,10 @@
 import unittest
 from studio.comic_plan import (
-    AUTONOMOUS_BRAKES, CREATOR_TRACKS, EPISODE_DEFAULTS, FLOW_STEPS,
-    ONBOARDING_MAX_STEP, REVIEW_COMMANDS, SFX_SOURCES, STYLE_CATALOG,
-    STUDIO_REFERENCES, TRACKS_NEED_CHARACTER_VISUAL, TRACKS_SKIP_CHARACTER_VISUAL,
-    movie_scale, normalize_track, season_estimate, track_needs_character_visual,
+    AUTONOMOUS_BRAKES, COMIC_MODES, CREATOR_TRACKS, EPISODE_DEFAULTS, FLOW_STEPS,
+    ONBOARDING_MAX_STEP, READABLE_COMIC_DEFAULTS, RENDER_STYLES, REVIEW_COMMANDS,
+    SFX_SOURCES, STYLE_CATALOG, STUDIO_REFERENCES, TRACKS_NEED_CHARACTER_VISUAL,
+    TRACKS_SKIP_CHARACTER_VISUAL, movie_scale, normalize_comic_mode, normalize_track,
+    readable_balloons_allowed, season_estimate, track_needs_character_visual,
 )
 
 class ComicPlanTest(unittest.TestCase):
@@ -59,6 +60,16 @@ class ComicPlanTest(unittest.TestCase):
         self.assertLess(FLOW_STEPS.index("season_mesin_estimasi"),
                         FLOW_STEPS.index("pilih_sumber_sfx"))
         self.assertEqual(sorted(SFX_SOURCES), [1, 2, 3, 4])
+
+    def test_readable_comic_is_first_class(self):
+        self.assertEqual(COMIC_MODES, ("comic_video", "readable_comic"))
+        self.assertEqual(normalize_comic_mode("baca"), "readable_comic")
+        self.assertTrue(readable_balloons_allowed("readable_comic"))
+        self.assertFalse(readable_balloons_allowed("comic_video"))
+        self.assertEqual([s["id"] for s in RENDER_STYLES], ["color", "bw_line", "manga_tone"])
+        self.assertTrue(READABLE_COMIC_DEFAULTS["balloons_allowed"])
+        self.assertIn("webtoon", READABLE_COMIC_DEFAULTS["exports"])
+        self.assertIn("cbz", READABLE_COMIC_DEFAULTS["exports"])
 
     def test_movie_scale(self):
         m = movie_scale(5)

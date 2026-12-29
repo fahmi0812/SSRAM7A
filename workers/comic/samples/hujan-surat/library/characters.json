@@ -1,0 +1,18 @@
+{
+  "characters": [
+    {
+      "id": "mira",
+      "name": "Mira",
+      "look": "young woman, short black hair with a copper clip, teal jacket, round glasses",
+      "palette": "teal jacket, warm skin, copper clip",
+      "ref": "library/mira.png"
+    },
+    {
+      "id": "ren",
+      "name": "Ren",
+      "look": "young man, messy dark red hair, charcoal hoodie, small scar on left eyebrow",
+      "palette": "charcoal hoodie, dark red hair",
+      "ref": "library/ren.png"
+    }
+  ]
+}

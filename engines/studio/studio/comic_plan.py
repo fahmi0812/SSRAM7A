@@ -37,6 +37,33 @@ LEGACY_TRACK_ALIASES = {
     "/sosmed": "clipper_sosmed",
 }
 
+# Two first-class comic modes. Video stays MP4+SRT. Readable comics use workers/comic.
+COMIC_MODES = ("comic_video", "readable_comic")
+COMIC_MODE_LABELS = {
+    "comic_video": "Komik Bersuara",
+    "readable_comic": "Komik Baca",
+}
+RENDER_STYLES = (
+    {"id": "color", "label": "Warna penuh"},
+    {"id": "bw_line", "label": "Hitam-putih garis bersih"},
+    {"id": "manga_tone", "label": "Manga hitam-putih bertitik"},
+)
+READABLE_COMIC_DEFAULTS = {
+    "engine": "workers/comic",
+    "lettering": "lapisan terpisah: balon, caption, SFX",
+    "balloons_allowed": True,
+    "exports": (
+        "carousel_ig_1080x1350",
+        "carousel_tiktok_1080x1350",
+        "carousel_tiktok_1080x1920",
+        "webtoon",
+        "manga",
+        "pdf",
+        "cbz",
+    ),
+    "art_source": "gambar panel dari alat gambar bot, disimpan di folder proyek",
+}
+
 STYLE_CATALOG = (
     {"id": "pastoral_lukis_hangat", "label": "Pastoral lukis hangat", "default": True},
     {"id": "aksi_sinematik_cahaya", "label": "Aksi sinematik penuh efek cahaya"},
@@ -193,6 +220,26 @@ def movie_scale(minutes):
 def season_estimate(episodes=EPISODE_DEFAULTS["season_episodes"],
                     pages_per_episode=EPISODE_DEFAULTS["pages"]):
     return {"episodes": episodes, "pages": episodes * pages_per_episode}
+
+
+def normalize_comic_mode(value):
+    mode = str(value or "comic_video").strip()
+    aliases = {
+        "video": "comic_video",
+        "komik_bersuara": "comic_video",
+        "baca": "readable_comic",
+        "komik_baca": "readable_comic",
+        "readable": "readable_comic",
+    }
+    mode = aliases.get(mode, mode)
+    if mode not in COMIC_MODES:
+        raise ValueError(f"Invalid comic_mode {value!r}; expected one of {COMIC_MODES}")
+    return mode
+
+
+def readable_balloons_allowed(mode):
+    """Speech balloons are a lettering layer in readable-comic mode only."""
+    return normalize_comic_mode(mode) == "readable_comic"
 
 
 def normalize_track(value):

@@ -31,6 +31,7 @@ workers/google-video/.venv/
 workers/google-video/.testdata/
 workers/google-video/**/*.mp4
 workers/google-video/**/*.wav
+workers/comic/**/export/
 
 # Runtime data
 data/
