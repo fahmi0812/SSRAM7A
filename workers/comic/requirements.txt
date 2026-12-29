@@ -1,0 +1,4 @@
+# Pinned open-source runtime for workers/comic. Licenses: LICENSES.md
+pillow==11.3.0
+numpy==1.26.4
+img2pdf==0.6.1

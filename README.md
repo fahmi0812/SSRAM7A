@@ -70,11 +70,12 @@ ssram preset show romcom-2000s-warm
 ssram preset suggest --genre microdrama --avoid romcom-2000s-warm
 ssram render --mode ugc --project ./my-ugc --combo ugc-clean-daylight --json
 ssram setup ./my-studio --name my-studio --json
+ssram comic build --project ./workers/comic/samples/hujan-surat --style color --json
 ```
 
 Free-text Indonesian or English prompts auto-route when no slash command is typed.
 
-System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `render`, `brain`, `drama`, `preset`, `setup`.
+System subcommands: `install`, `route`, `pstack`, `mcp`, `motion`, `comic`, `render`, `brain`, `drama`, `preset`, `setup`.
 
 Creator renders must go through `ssram render`. `ssram pstack verify --output <mp4>` and `ssram ship --output <mp4>` fail closed without a SHA256-matched `render_receipt` whose `video_qa_ok` and `anti_rewind_ok` are true. Pose shots must progress `prep -> action -> peak -> settle` with holds `>= 0.55s`; `A-B-A-B` `0.22s` ping-pong is rejected by `MOTION-01` / `MOTION-02`.
 

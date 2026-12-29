@@ -1,0 +1,203 @@
+{
+  "title": "Hujan Surat",
+  "language": "id",
+  "render_style": "color",
+  "reading_order": "rtl",
+  "layout_mode": "page",
+  "character_library": "library/characters.json",
+  "gutter_px": 18,
+  "border_px": 4,
+  "margin_px": 40,
+  "webtoon_gap_px": 250,
+  "webtoon_scene_gap_px": 1000,
+  "pages": [
+    {
+      "id": "p1",
+      "template": "grid2x2",
+      "panels": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    },
+    {
+      "id": "p2",
+      "template": "hero_plus2",
+      "panels": [
+        "e",
+        "f",
+        "g"
+      ]
+    }
+  ],
+  "panels": {
+    "a": {
+      "art": "art/a.png",
+      "scene": "halte",
+      "scene_prompt": "rainy bus stop at dusk, wet pavement, Mira waiting alone",
+      "camera": "wide shot",
+      "characters": [
+        "mira"
+      ],
+      "face_box": [
+        0.39,
+        0.27,
+        0.22,
+        0.22
+      ],
+      "webtoon_height": 900,
+      "dialogue": [
+        {
+          "kind": "caption",
+          "text": "Hujan turun sebelum surat itu datang."
+        }
+      ]
+    },
+    "b": {
+      "art": "art/b.png",
+      "scene": "halte",
+      "scene_prompt": "close view of Mira holding a damp envelope",
+      "camera": "medium close-up",
+      "characters": [
+        "mira"
+      ],
+      "face_box": [
+        0.39,
+        0.27,
+        0.22,
+        0.22
+      ],
+      "webtoon_height": 880,
+      "dialogue": [
+        {
+          "kind": "speech",
+          "speaker": "mira",
+          "text": "Ini tulisan dia."
+        }
+      ]
+    },
+    "c": {
+      "art": "art/c.png",
+      "scene": "halte",
+      "scene_prompt": "Ren arriving under a broken umbrella",
+      "camera": "medium shot",
+      "characters": [
+        "ren"
+      ],
+      "face_box": [
+        0.39,
+        0.27,
+        0.22,
+        0.22
+      ],
+      "webtoon_height": 880,
+      "dialogue": [
+        {
+          "kind": "speech",
+          "speaker": "ren",
+          "text": "Kamu masih di sini."
+        }
+      ]
+    },
+    "d": {
+      "art": "art/d.png",
+      "scene": "halte",
+      "scene_prompt": "Mira and Ren facing each other, rain between them",
+      "camera": "two shot",
+      "characters": [
+        "mira",
+        "ren"
+      ],
+      "face_box": [
+        0.22,
+        0.27,
+        0.22,
+        0.22
+      ],
+      "webtoon_height": 920,
+      "dialogue": [
+        {
+          "kind": "speech",
+          "speaker": "mira",
+          "text": "Kenapa baru sekarang?"
+        },
+        {
+          "kind": "sfx",
+          "text": "DERAS"
+        }
+      ]
+    },
+    "e": {
+      "art": "art/e.png",
+      "scene": "jalan",
+      "scene_prompt": "they walk a flooded street, sharing one umbrella",
+      "camera": "wide shot",
+      "characters": [
+        "mira",
+        "ren"
+      ],
+      "face_box": [
+        0.22,
+        0.27,
+        0.22,
+        0.22
+      ],
+      "bleed": true,
+      "webtoon_height": 1000,
+      "dialogue": [
+        {
+          "kind": "thought",
+          "speaker": "mira",
+          "text": "Kalau aku diam, dia pergi lagi."
+        }
+      ]
+    },
+    "f": {
+      "art": "art/f.png",
+      "scene": "jalan",
+      "scene_prompt": "Ren looks away, rain on his scar",
+      "camera": "close-up",
+      "characters": [
+        "ren"
+      ],
+      "face_box": [
+        0.39,
+        0.27,
+        0.22,
+        0.22
+      ],
+      "webtoon_height": 860,
+      "dialogue": [
+        {
+          "kind": "whisper",
+          "speaker": "ren",
+          "text": "Aku takut kamu sudah selesai."
+        }
+      ]
+    },
+    "g": {
+      "art": "art/g.png",
+      "scene": "jalan",
+      "scene_prompt": "Mira smiles a little, envelope pressed to her chest",
+      "camera": "medium close-up",
+      "characters": [
+        "mira"
+      ],
+      "face_box": [
+        0.39,
+        0.27,
+        0.22,
+        0.22
+      ],
+      "webtoon_height": 860,
+      "dialogue": [
+        {
+          "kind": "shout",
+          "speaker": "mira",
+          "text": "Belum."
+        }
+      ]
+    }
+  }
+}

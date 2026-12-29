@@ -9,9 +9,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/fahmi0812/SSRAM7A/internal/aivideo"
 	"github.com/fahmi0812/SSRAM7A/internal/brain"
+	"github.com/fahmi0812/SSRAM7A/internal/comic"
 	"github.com/fahmi0812/SSRAM7A/internal/guard"
 	"github.com/fahmi0812/SSRAM7A/internal/harness"
 	"github.com/fahmi0812/SSRAM7A/internal/htmlmotion"
@@ -75,6 +77,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdMCP(rest, stdout, stderr)
 	case "motion":
 		return cmdMotion(rest, stdout, stderr)
+	case "comic":
+		return cmdComic(rest, stdout, stderr)
 	case "render":
 		return cmdRender(rest, stdout, stderr)
 	case "decompile":
@@ -114,7 +118,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "mcp", "motion", "render", "decompile", "fetch-ref", "brain", "drama", "preset", "setup", "help":
+	case "install", "route", "pstack", "mcp", "motion", "comic", "render", "decompile", "fetch-ref", "brain", "drama", "preset", "setup", "help":
 		return s, rest
 	}
 	return "", rest
@@ -135,6 +139,7 @@ Commands:
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
+  comic   <validate|prompts|placeholders|build|convert|check> --project <dir> [--style color|bw_line|manga_tone] [--json]
   render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--combo <id>] [--look <id>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
   decompile <video> [--out <dir>] [--mode remake]
   fetch-ref <url|local_video> [--out <dir>]
@@ -1332,6 +1337,37 @@ func cmdMCP(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "unknown mcp action %q\n", rest[0])
 		return 2
 	}
+}
+
+func cmdComic(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "usage: ssram comic <validate|prompts|placeholders|build|convert|check> --project <dir> [--style color|bw_line|manga_tone] [--json]")
+		return 2
+	}
+	pyArgs := append([]string{}, args...)
+	hasJSON := false
+	for _, a := range args {
+		if a == "--json" {
+			hasJSON = true
+			break
+		}
+	}
+	if !hasJSON {
+		pyArgs = append(pyArgs, "--json")
+	}
+	payload, errOut, err := comic.Run(3*time.Minute, pyArgs...)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		if errOut != "" {
+			fmt.Fprintln(stderr, errOut)
+		}
+		return 1
+	}
+	code := encodeJSON(stdout, payload)
+	if ok, _ := payload["ok"].(bool); !ok {
+		return 1
+	}
+	return code
 }
 
 func cmdMotion(args []string, stdout, stderr io.Writer) int {

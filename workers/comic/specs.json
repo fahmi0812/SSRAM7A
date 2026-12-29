@@ -1,0 +1,79 @@
+{
+  "checked_on": "2026-12-29",
+  "ig_carousel_1080x1350": {
+    "width": 1080,
+    "height": 1350,
+    "formats": ["JPEG"],
+    "max_slides": 20,
+    "max_bytes_each": 8388608,
+    "aspect": "4:5",
+    "sources": [
+      "https://help.instagram.com/1631821640426723",
+      "https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media/"
+    ],
+    "notes": "API images: JPEG, <=8 MB, aspect 4:5 to 1.91:1, width 320-1440. Carousel children up to 20. App Help Center keeps 1080-wide photos at aspect 1.91:1 to 3:4."
+  },
+  "tiktok_carousel_1080x1350": {
+    "width": 1080,
+    "height": 1350,
+    "formats": ["JPEG", "WEBP"],
+    "max_slides": 35,
+    "max_bytes_each": 20971520,
+    "max_1080p": true,
+    "sources": [
+      "https://developers.tiktok.com/docs/en/content-posting-api-media-requirements",
+      "https://developers.tiktok.com/doc/content-posting-api-reference-photo-post"
+    ],
+    "notes": "Photo posts: JPEG or WebP, <=1080p, <=20 MB each, <=35 photos. 1080x1350 is a common 4:5 canvas; TikTok does not publish a required photo aspect."
+  },
+  "tiktok_carousel_1080x1920": {
+    "width": 1080,
+    "height": 1920,
+    "formats": ["JPEG", "WEBP"],
+    "max_slides": 35,
+    "max_bytes_each": 20971520,
+    "max_1080p": true,
+    "sources": [
+      "https://developers.tiktok.com/docs/en/content-posting-api-media-requirements"
+    ],
+    "notes": "1080x1920 fits TikTok 1080p. Instagram Help Center (read 2026-12-29) crops photos outside 1.91:1 to 3:4, so 9:16 is a TikTok canvas, not an Instagram feed canvas."
+  },
+  "webtoon": {
+    "width": 800,
+    "max_height": 1280,
+    "formats": ["JPEG", "PNG"],
+    "max_bytes_each": 2097152,
+    "max_bytes_total": 20971520,
+    "max_images": 100,
+    "filename": "alnum",
+    "sources": [
+      "https://www.webtoons.com/en/notice/detail?noticeNo=1766",
+      "https://webtoons-static.pstatic.net/creator101/en/pdf/Before-you-publish-Checklist-Updated.pdf",
+      "https://webtooncanvas.zendesk.com/hc/en-us/articles/32913712749588"
+    ],
+    "notes": "CANVAS notice: max 800x1280. Creator checklist: each image <=2 MB after slice, 20 MB and 100 images total, JPG/JPEG/PNG. Filenames for episode assets: English letters and numbers."
+  },
+  "manga_page": {
+    "trim_mm": [128, 182],
+    "dpi": 300,
+    "width": 1512,
+    "height": 2150,
+    "formats": ["PNG", "JPEG"],
+    "reading_order": "rtl",
+    "sources": [
+      "JIS B6 tankobon trim 128x182 mm; 128/25.4*300=1512, 182/25.4*300=2150"
+    ],
+    "notes": "Digital reading pages at B6 trim, 300 dpi. Print 600 dpi is out of scope for this worker."
+  },
+  "pdf": {
+    "formats": ["PDF"],
+    "min_pages": 1,
+    "sources": ["internal: img2pdf of manga or page masters"]
+  },
+  "cbz": {
+    "formats": ["CBZ"],
+    "min_pages": 1,
+    "comicinfo": true,
+    "sources": ["https://github.com/anansi-project/comicinfo"]
+  }
+}
