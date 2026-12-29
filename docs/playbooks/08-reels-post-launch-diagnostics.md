@@ -84,20 +84,88 @@ When already-rendered, unposted episodes likely share the same slow-opening prob
 3. **Zero slow beats in `0–5s`**: Trim every pause, breath, slow pan, and dead air inside the first 5 seconds.
 4. **Keep runtime in `22–45s`**: Preserve the standalone microdrama sweet spot (do not bloat past ~45s).
 
-### 4.1 Hook Timing Spec (Edit-Only Fix, 0 Credits)
+### 4.1 Hook Timing, Audio & Text Spec (Edit-Only Fix, 0 Credits)
 
-- **Failure signs in old hooks**: first spoken word lands at `~1.0s` or later; on-screen text is only the episode title; text fades in slowly; dead air `> 1.0s` anywhere in `0–5s`.
+- **Failure signs in old hooks**: first spoken word lands at `~1.0s` or later; on-screen text is only the episode title; text fades in slowly; dead air `> 1.0s` anywhere in `0–5s`; static wide/medium shot with no motion or face.
 - **Hard timing targets**:
-  - First spoken line starts at **`0.15–0.20s`**.
-  - Max silent gap inside `0–5s`: **`~0.3s`**.
-  - Tail after the last spoken line trimmed to **`~0.6s`**.
-- **Hook text**: must be a **conflict trigger** (stakes, accusation, or sharp question) — never the episode title. **Bold white, high contrast**, **full opacity on frame 1**, **no fade-in**. Keep it short and in the **target audience's language** (e.g., English for global English-language accounts).
-- **Opening shot *(optional, credit-costing upgrade)***: a static medium shot is a weak opener; prefer an **action beat in the first second** (e.g., a card declined at a reader, or a folder slammed on a desk). **Start mid-conflict, explain later** *(K-drama ad pattern)*: open on a sharp physical conflict beat in the first second before any context so the viewer feels the injustice instantly and stays for the "why" (e.g., a boss kicking the chair of an employee asleep after overtime) — keep it **non-graphic and platform-safe**, with no real injury shown. Fixing an existing opener requires regenerating **1 shot per episode** — always **ask for approval before spending credits**.
-- **Asset hygiene**: keep the original master untouched, export a **text-free version** alongside the hooked export, and log every version in `STATE.json`.
-- **Pre-upload AI disclosure**: before uploading photorealistic AI content to Instagram, enable the platform's **AI label** for compliance. *(Unverified claim: some teams report that omitting the AI label can cut non-follower reach — treat as unverified, not established fact.)*
-- **Verify with Insights**: compare **skip rate** and **average watch time** at **`1h`**, **`3h`**, and **`24h`** against the prior version (baseline reference from §3: `46.4%` skip rate and `6s` avg watch on a `27.4s` video).
+  - First spoken line starts at **`0.15–0.20s`** (trim straight to the first syllable).
+  - Max silent gap inside `0–5s`: **`<= 0.3s`**.
+  - Tail after the last spoken line trimmed to **`~0.6s`** (no lingering empty hold).
+- **Audio-first + sound-off dual rule**:
+  - **Sound-on**: land a sharp **SFX hit or music drop on frame 1 (`0.0–0.2s`)** — e.g., folder slam, glass clink, card-decline beep, gasp, or sub-bass hit — immediately before or under the first syllable.
+  - **Sound-off**: the opening must still read 100% muted via **readable facial emotion + visible conflict prop + frame-1 text**.
+- **Frame-1 text overlay & safe zone**:
+  - Must be a **conflict trigger** (stakes, accusation, dramatic irony, or sharp question) — **never the episode title**.
+  - **Length**: **4–8 words, max 2 lines** (readable in `<= 1.5s`). **Bold white, high contrast** (dark stroke/shadow), **100% opacity on frame 1**, **no fade-in**, in the **target audience's language**.
+  - **Universal 1080×1920 (9:16) safe zone** *(cross-post safe for Reels, TikTok, Shorts)*: keep text **`>= 288 px` from top**, **`>= 672 px` from bottom**, **`>= 65 px` from left**, **`>= 205 px` from right**. Place hook text in the **upper-middle safe zone** so it clears bottom captions and right-side icons.
+- **Frame-1 visual & cover rule**:
+  - **Frame 1 IS the hook** (and default cover if no custom cover is set): **no black frames, no logos, no empty rooms**.
+  - Open on a **human face close-up + active motion + visible conflict clue** (*outer hook* = disruptive action; *heart hook* = readable face showing what they stand to lose).
+  - **Start mid-conflict, explain later** *(K-drama / microdrama ad pattern)*: drop into a sharp, **non-graphic, platform-safe** conflict beat (no real injury or graphic violence) — e.g., a boss kicking the chair of an employee asleep after overtime, a card declined at a reader, or a folder slammed onto a dinner table. Regenerating 1 opening shot costs credits — **always ask approval before spending credits**.
+- **Asset hygiene & AI disclosure**: keep the original master untouched, export a **text-free version** alongside the hooked export, log versions in `STATE.json`, and enable Instagram's **AI label** before upload for photorealistic AI compliance. *(Unverified claim: some teams report omitting the AI label cuts non-follower reach — treat as unverified, not established fact.)*
 
-**Rollout cadence**: Publish the rescued backlog faster — **1–2 Reels/day** — to gather fresh retention telemetry quickly while newly produced episodes (with fixed hooks baked into the script) are generated in parallel.
+---
+
+### 4.2 Hook Archetypes, 0–3s Beat Map & Cliffhanger/Loop Spec
+
+#### A. Seven Proven Microdrama Hook Archetypes (Family / In-Laws / Romance / Secrets)
+
+Pick **one** archetype per episode and pair an **outer hook** (visible disruption) with a **heart hook** (what the character fears losing). Keep all conflict **platform-safe and non-graphic**:
+
+1. **Humiliation / Public Injustice** *(in-law, boss, or rival demeans lead publicly; lead endures quietly)*
+   - *Example*: *"HIS MOTHER-IN-LAW TOLD HIM TO EAT IN THE KITCHEN"* / *"SHE POURED WINE ON HER OWN SON-IN-LAW"*
+2. **Physical / Visual Shock (Non-Graphic)** *(sudden kinetic action in frame 1 before context)*
+   - *Example*: *"HE KICKED HER CHAIR AFTER A 14-HOUR SHIFT"* / *"THE CARD DECLINED IN FRONT OF HER ENTIRE FAMILY"*
+3. **Betrayal Reveal** *(catching a spouse, partner, or relative red-handed via phone, door, or receipt)*
+   - *Example*: *"HER HUSBAND'S HOTEL RECEIPT HAD HER SISTER'S NAME"*
+4. **Identity / Status Reversal (Dramatic Irony)** *(antagonist mocks a "broke" lead while viewers see the hidden status clue first)*
+   - *Example*: *"THEY CALLED HIM A FREELOADER—HE OWNS THE BUILDING"*
+5. **Ticking Stakes / Countdown** *(explicit deadline creates instant pressure even muted)*
+   - *Example*: *"TWO HOURS BEFORE HER IN-LAWS TAKE THE HOUSE"*
+6. **Cold-Open Flash-Forward** *(start at the emotional wreckage, then rewind)*
+   - *Example*: *"SIGNING DIVORCE PAPERS ON HER WEDDING NIGHT — 12 HOURS EARLIER"*
+7. **Cliffhanger Payoff (Ep.2+)** *(pay off last episode's open loop in `0–3s`, then attach a new problem by `5–7s`)*
+   - *Example*: *"SHE OPENED THE ENVELOPE—AND FROZE"*
+
+#### B. The 0–3s Beat Map (Plus the 3–7s Hold)
+
+Swipe-aways peak around `~1.2s` *(third-party feed dataset analysis)*, and surviving `3s` still fails if `3–7s` stalls:
+
+| Window | Visual | Audio | On-Screen Text | Job |
+| :--- | :--- | :--- | :--- | :--- |
+| **`0.0s` (Frame 1)** | Face close-up + active motion + visible wrongness | Sharp SFX hit / music drop | Full-opacity 4–8 word conflict trigger | Stop the thumb before `1.2s` |
+| **`0.15–0.5s`** | Reaction or peak of the disruptive gesture | First spoken syllable lands (`0.15–0.20s`) | Hold steady (no bounce/fade) | Lock attention (outer + heart hook) |
+| **`0.5–1.5s`** | Cut to antagonist/prop/victim reaction | Tight dialogue, `<= 0.3s` max gap | Keep readable | Clarify *who* is attacking *whom* |
+| **`1.5–3.0s`** | Visual escalation or proof clue | High-tension line raising **one** clear question | Clear or swap to clean captions | Pass the 3s skip-rate gate |
+| **`3.0–7.0s`** | Second micro-beat (stakes deepen or twist hints) | Zero dead air; escalate BGM | Standard dialogue captions | Prevent post-3s drop-off (earn 50%+ watch time) |
+
+#### C. Ending Cliffhanger, Loop & Runtime Guidance
+
+- **Final 2–4s cliffhanger**: end on **one unclosed question** — cut at the exact millisecond before the reveal, signature, or confrontation answer so viewers comment, follow, or watch the next episode.
+- **Seamless loop (optional, high leverage)**: when editing standalone Reels, match the final `0.5s` audio rise or cut cleanly into Frame 1 so a 1–2s replay lifts **watch time %** (Meta Creator Boost highlights **>50% watch time** as a key discovery signal and **15–30s** as a reliable sweet spot).
+- **Runtime by `format_mode`**:
+  - **`standalone`**: **`22–45s`** (sweet spot **`~22–35s`**) for Explore/non-follower discovery.
+  - **`serialized`**: **`60–90s`** only once an audience is already hooked on the arc (still hard-capped `< 180s`).
+
+#### D. A/B Hook Testing (Instagram Trial Reels)
+
+- **When unlocked** *(public professional account with `>= 200` followers, or personal `>= 1,000` per Instagram Help Center)*: export **2–3 hook variants** of the same episode (same body, different Frame-1 opener/text/archetype) and post as **Trial Reels** with **auto-share OFF**.
+- Compare **skip rate** (defined by Meta as `skipped initial views (<3s) ÷ initial views`, replays excluded) and **average watch time** at the same age (**`24h`**), then share only the winning variant to followers.
+- **Pre-unlock fallback (`< 200` followers)**: test one hook variable per consecutive episode and compare `1h / 3h / 24h` skip rate against baseline (ref §3: `46.4%` skip / `6s` avg on `27.4s`).
+- **Cross-post reference (YouTube Shorts)** *(third-party benchmark, not official YouTube guarantee)*: target **`>= 70% Viewed` (`<= 30% Swiped Away`)**; `50–69%` is average; `< 30%` stalls.
+
+#### E. Hook QA Gate (Pass/Fail Before Export)
+
+Every episode must pass **all 8 checks** before upload:
+
+1. **First spoken syllable** lands at **`0.15–0.20s`** (Fail if `>= 0.40s`).
+2. **Max silent gap in `0–5s`** is **`<= 0.3s`** (Fail if any gap `> 0.5s`).
+3. **Frame-1 SFX / audio hit** present at **`0.0–0.2s`** (no silent lead-in).
+4. **Frame-1 visual** shows **human face + active motion + conflict clue** (no black frame, logo, or static establishing wide).
+5. **Frame-1 text** is a **4–8 word, <= 2 line conflict trigger** at **100% opacity** (not episode title, no fade-in).
+6. **Safe zone verified**: all hook text inside `top >= 288px, bottom >= 672px, left >= 65px, right >= 205px` on `1080×1920`.
+7. **Muted test passes**: story conflict is clear with volume at `0%` in `<= 2s`.
+8. **Ending & tail**: cuts on **one unclosed cliffhanger question**, tail trimmed to **`~0.6s`**, runtime inside target `format_mode`, **platform-safe** (zero graphic violence/real injury).
 
 ---
 
@@ -168,3 +236,18 @@ Notable comments (verbatim, max 5):
 Anomalies / data-source notes (e.g., views stalled, missing from Reels tab, web vs connector mismatch):
 === END ===
 ```
+
+---
+
+## 7. Sources
+
+- **Meta / Instagram Creators — Retention & Watch Time (>50% watch time signal, 15–30s sweet spot)**: https://creators.instagram.com/meta-creator-boost/find-where-you-lose-them/
+- **Meta / Instagram Creators — Trial Reels official launch**: https://creators.instagram.com/blog/instagram-trial-reels
+- **Meta Transparency — Instagram Reels chaining AI system**: https://transparency.meta.com/en-gb/features/explaining-ranking/ig-reels-chaining
+- **Instagram Skip Rate definition & measurement notes (ABtake)**: https://abtake.com/blog/instagram-skip-rate-explained
+- **Instagram Trial Reels requirements & 3-hook test workflow (Hook Studio)**: https://www.hookstudio.ai/guides/instagram-trial-reels
+- **Microdrama 3-second rule & 8 hook structures (Lollipop Drama)**: https://www.lollipop.im/blog/hook-architecture-and-three-second-rule-in-short-dramas/
+- **Microdrama hook writing, ~1.2s swipe peak & outer/heart hook framework (Drama Drama)**: https://dramadrama.ai/guides/how-to-write-a-hook-for-a-microdrama/
+- **ReelShort paid-ad microdrama playbook (Sprites.ai)**: https://www.sprites.ai/microdrama/reelshort-ads-strategy
+- **1080×1920 Universal Safe Zones for Reels, TikTok & Shorts (CreateThat)**: https://www.createthat.ai/blog/reels-tiktok-shorts-safe-zones
+- **YouTube Shorts Viewed vs. Swiped Away third-party benchmarks (Everpop)**: https://everpop.app/blog/youtube-shorts-viewed-vs-swiped-away-fix

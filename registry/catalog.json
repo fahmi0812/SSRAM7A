@@ -644,7 +644,7 @@
       "id": "reels-postmortem",
       "pack": "trend",
       "title": "Reels Postmortem",
-      "description": "Post-launch Instagram Reels diagnostics (1h/3h/24h/48h), edit-only hook rescue with timing spec, public cadence benchmarks, and agent Insights handoff template.",
+      "description": "Post-launch Instagram Reels diagnostics (1h/3h/24h/48h), edit-only hook rescue with 0–3s beat map, archetypes, QA gate, Trial Reels A/B testing, and Insights handoff.",
       "tags": [
         "reels",
         "insights",
@@ -670,7 +670,7 @@
       "muse_eligible": false,
       "path": "packs/trend/skills/reels-postmortem/SKILL.md",
       "source_plugin": "ssram7a-phase4",
-      "bytes": 2282
+      "bytes": 2476
     },
     {
       "id": "design-assets",
@@ -3718,7 +3718,7 @@
       "muse_eligible": false,
       "path": "packs/creator/skills/google-video-studio/SKILL.md",
       "source_plugin": "ssram7a-grokbot",
-      "bytes": 3560
+      "bytes": 3618
     },
     {
       "id": "browser-video-studio",
