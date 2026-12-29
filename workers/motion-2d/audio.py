@@ -8,7 +8,7 @@ import struct
 import wave
 from pathlib import Path
 
-SAMPLE_RATE = 16000
+SAMPLE_RATE = 48000
 SILENCE_FLOOR = 0.008
 BED_AMP = 0.06
 VOICE_AMP = 0.18

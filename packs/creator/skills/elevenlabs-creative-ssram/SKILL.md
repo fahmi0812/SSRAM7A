@@ -31,6 +31,6 @@ Never launch `GenerateVideo`, `GenerateImage`, Eleven Music, Sound Effects, or t
 2. Viral remake: `ssram fetch-ref <url|mp4>` then offer `reference_audio` / `sync_for_platform` / `original_3layer`.
 3. Optional `ssram decompile`.
 4. Engine `ai-video` for real clips, hooks, templates, avatars, UGC. Put generated clips in the project `clips/` dir.
-5. Always finish with `ssram render --engine ai-video --audio <wav>`. Fail closed without real audio. Anti-rewind `MOTION-01` / `MOTION-02`. 1-thread FFmpeg. Receipt required.
+5. Always finish with `ssram render --engine ai-video`. All `clips/*.mp4` are assembled in order. Pass `--audio` only when replacing native clip audio. `--subtitles` and `--bgm` are honored. Fail closed without real or native audio. Anti-rewind `MOTION-01` / `MOTION-02`. Receipt required.
 
 Do not write ad-hoc `render_*.py` or raw ffmpeg bypasses. TMPDIR=`$SSRAM_DATA_DIR/tmp`. 0 B to `/tmp`.

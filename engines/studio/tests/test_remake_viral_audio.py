@@ -1,5 +1,4 @@
 """Remake viral audio: fetch-ref, decompile wav, reference/sync modes, fail-closed."""
-from __future__ import annotations
 
 import json
 import math
@@ -13,7 +12,6 @@ import unittest
 import wave
 from pathlib import Path
 
-from PIL import Image, ImageDraw
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MONOREPO = REPO_ROOT.parent.parent
@@ -64,7 +62,9 @@ def _tmp_delta(before: dict[str, int], after: dict[str, int]) -> int:
     return sum(new_files.values()) + grown
 
 
-def _solid(path: Path, color: tuple[int, int, int], size=(360, 640)) -> Path:
+def _solid(path: Path, color: tuple[int, int, int], size=(1080, 1920)) -> Path:
+    from PIL import Image, ImageDraw
+
     img = Image.new("RGB", size, color)
     draw = ImageDraw.Draw(img)
     draw.rectangle((40, 80, 200, 240), fill=(255 - color[0], 40, 40))
@@ -101,9 +101,9 @@ def _make_reference_mp4(dest: Path) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         ffmpeg, "-nostdin", "-y", "-hide_banner", "-loglevel", "error", "-threads", "1",
-        "-f", "lavfi", "-i", "color=c=red:s=360x640:d=1.2:r=24",
-        "-f", "lavfi", "-i", "color=c=green:s=360x640:d=1.2:r=24",
-        "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000:duration=2.4",
+        "-f", "lavfi", "-i", "color=c=red:s=360x640:d=1.8:r=24",
+        "-f", "lavfi", "-i", "color=c=green:s=360x640:d=1.8:r=24",
+        "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000:duration=3.6",
         "-filter_complex",
         "[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p[v];"
         "[2:a]volume='if(lt(mod(t,0.5),0.08),1.0,0.25)':eval=frame,aformat=channel_layouts=stereo[a]",
@@ -131,11 +131,11 @@ def _project(tmp: Path, *, dialogue: bool = False) -> Path:
     for pid, role, color in poses:
         rel = f"cels/{pid}.png"
         _solid(project / rel, color)
-        pose_rows.append({"id": pid, "role": role, "path": rel, "hold_sec": 0.60})
+        pose_rows.append({"id": pid, "role": role, "path": rel, "hold_sec": 1.00})
     board = {
-        "width": 360,
-        "height": 640,
-        "fps": 24,
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
         "transition_sec": 0.26,
         "shots": [{"id": "s1", "poses": pose_rows[:2]}, {"id": "s2", "poses": pose_rows[2:]}],
     }
@@ -268,7 +268,7 @@ class RemakeViralAudioTests(unittest.TestCase):
 
     def test_reference_audio_solo_and_ducked_dialogue(self) -> None:
         project = _project(self.work / "solo")
-        ref = _write_wav(self.work / "viral.wav", 196.0, 2.6, volume=0.40, pulse=False)
+        ref = _write_wav(self.work / "viral.wav", 196.0, 3.6, volume=0.40, pulse=False)
         out = self.work / "solo.mp4"
         res = render_storyboard(
             project,
@@ -295,9 +295,9 @@ class RemakeViralAudioTests(unittest.TestCase):
         self.assertEqual(ducked.get("audio_mode"), "reference_audio")
         self.assertTrue(ducked.get("duck_reference"))
         duck_wav = _extract_wav(ducked_out, self.work / "duck-audio.wav")
-        # Dialogue sits on shot 1 (~0.00-0.68s). Compare a mid-dialogue window vs a later gap.
+        # Dialogue sits on shot 1. With 1.00s holds, shot 1 ends near 1.48s.
         duck_voice = _rms_window(duck_wav, 0.12, 0.42)
-        duck_gap = _rms_window(duck_wav, 0.95, 1.35)
+        duck_gap = _rms_window(duck_wav, 1.70, 2.10)
         self.assertGreater(duck_voice, 0.005)
         self.assertGreater(duck_gap, 0.01)
         duck_db = 20.0 * math.log10(max(duck_voice, 1e-9) / max(duck_gap, 1e-9))

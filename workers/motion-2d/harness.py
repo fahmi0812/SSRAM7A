@@ -65,9 +65,9 @@ def gate1(timeline: dict) -> dict:
 
 
 def gate2(timeline: dict) -> dict:
-    width = int(timeline.get("width") or 640)
-    height = int(timeline.get("height") or 360)
-    fps = int(timeline.get("fps") or 12)
+    width = int(timeline.get("width") or 1080)
+    height = int(timeline.get("height") or 1920)
+    fps = int(timeline.get("fps") or 30)
     duration = float(timeline.get("duration") or 6)
     issues = []
     samples = 0
@@ -186,6 +186,8 @@ def _ffmpeg_render(frames_dir: Path, wav_path: Path, mp4_path: Path, fps: int) -
         "1",
         "-c:a",
         "aac",
+        "-ar",
+        "48000",
         "-shortest",
         str(mp4_path),
     ]

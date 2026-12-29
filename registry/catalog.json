@@ -3659,7 +3659,7 @@
       "muse_eligible": false,
       "path": "packs/creator/skills/elevenlabs-creative-ssram/SKILL.md",
       "source_plugin": "ssram7a-grokbot",
-      "bytes": 1768
+      "bytes": 1882
     },
     {
       "id": "html-motion-studio",
@@ -3718,7 +3718,7 @@
       "muse_eligible": false,
       "path": "packs/creator/skills/google-video-studio/SKILL.md",
       "source_plugin": "ssram7a-grokbot",
-      "bytes": 3618
+      "bytes": 3819
     },
     {
       "id": "browser-video-studio",
@@ -3757,7 +3757,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/browser-video-studio/SKILL.md",
       "source_plugin": "ssram7a-google-browser",
-      "bytes": 2732
+      "bytes": 2775
     },
     {
       "id": "microdrama-studio",
@@ -3791,7 +3791,7 @@
       "muse_eligible": false,
       "path": "packs/creator/skills/microdrama-studio/SKILL.md",
       "source_plugin": "ssram7a-microdrama",
-      "bytes": 5883
+      "bytes": 6017
     }
   ],
   "synonyms": {

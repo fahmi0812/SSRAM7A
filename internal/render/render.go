@@ -278,7 +278,7 @@ func audioReady(opt Options, project string) bool {
 
 func findProjectAudio(opt Options, project string) string {
 	if strings.TrimSpace(opt.Audio) != "" {
-		return absPath(opt.Audio)
+		return resolveMediaPath(project, opt.Audio)
 	}
 	for _, name := range []string{"mix.wav", "master.wav", "audio.wav", "dialogue.wav"} {
 		p := filepath.Join(project, name)
@@ -395,43 +395,41 @@ func renderAIVideo(project, out string, opt Options) (map[string]any, error) {
 			"cost":           aivideo.CostGratisKuotaBrowser,
 		}, nil
 	}
-	if !audioReady(opt, project) {
-		return failClosedAudio(), nil
-	}
-	audio := findProjectAudio(opt, project)
-	if audio == "" && opt.AllowPlaceholderAudio {
-		// visual-only tests still need an audio stream for QA
-		tone := filepath.Join(paths.DataDir(), "tmp", "ai-video-placeholder.wav")
-		if err := writePlaceholderTone(tone, 3.0); err != nil {
-			return nil, err
-		}
-		audio = tone
-	}
-	if audio == "" {
-		return failClosedAudio(), nil
-	}
-	if err := muxCopy(clip, audio, out); err != nil {
-		return nil, err
-	}
-	qa, err := studio.QAVideo(out)
+	_ = clip
+	payload, err := studio.AssembleProject(project, out, studio.RenderAudio{
+		Audio:                 resolveMediaPath(project, opt.Audio),
+		Ambience:              resolveMediaPath(project, opt.Ambience),
+		BGM:                   resolveMediaPath(project, opt.BGM),
+		Subtitles:             resolveMediaPath(project, opt.Subtitles),
+		AllowPlaceholderAudio: opt.AllowPlaceholderAudio,
+		TightenVoice:          opt.TightenVoice,
+	})
 	if err != nil {
 		return nil, err
 	}
-	audioMode := "master_audio"
-	if opt.AllowPlaceholderAudio && findProjectAudio(opt, project) == "" {
-		audioMode = "placeholder_audio"
+	if payload == nil {
+		payload = map[string]any{}
 	}
-	ok := asBool(qa["ok"])
-	return map[string]any{
-		"ok":             ok,
-		"video_qa_ok":    asBool(qa["video_qa_ok"]) || asBool(qa["ok"]),
-		"anti_rewind_ok": asBool(qa["anti_rewind_ok"]),
-		"video_qa":       qa,
-		"audio_mode":     audioMode,
-		"output_path":    out,
-		"source_clip":    clip,
-		"cost":           "Kredit API",
-	}, nil
+	payload["cost"] = "Kredit API"
+	return payload, nil
+}
+
+func resolveMediaPath(project, raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if filepath.IsAbs(raw) {
+		return raw
+	}
+	if _, err := os.Stat(raw); err == nil {
+		return absPath(raw)
+	}
+	joined := filepath.Join(project, raw)
+	if _, err := os.Stat(joined); err == nil {
+		return joined
+	}
+	return absPath(raw)
 }
 
 func findAIClip(project string) string {

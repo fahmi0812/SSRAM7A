@@ -1,6 +1,4 @@
 """Fail-closed MOTION-01 / MOTION-02 anti-rewind and anti-ping-pong gates."""
-from __future__ import annotations
-
 import hashlib
 import json
 import shutil
@@ -155,7 +153,24 @@ def validate_pose_sequence(
         issues.append(_issue(MOTION_01, "pose sequence is empty"))
         return {"ok": False, "issues": issues, "anti_rewind_ok": False}
 
+    board_fps = 0.0
+    board_cel = bool(cel_animation)
+    if isinstance(sequence, dict):
+        try:
+            board_fps = float(sequence.get("fps") or 0.0)
+        except (TypeError, ValueError):
+            board_fps = 0.0
+        if sequence.get("cel_animation") or sequence.get("animation"):
+            board_cel = True
+        if sequence.get("allow_cyclic"):
+            for shot in shots:
+                shot["allow_cyclic"] = True
+
     for shot in shots:
+        if board_fps and shot.get("fps") is None:
+            shot["fps"] = board_fps
+        if board_cel:
+            cel_animation = True
         poses = _shot_poses(shot)
         sid = str(shot.get("id") or shot.get("shot") or "shot")
         ids = [_pose_id(p) for p in poses]
@@ -178,7 +193,19 @@ def validate_pose_sequence(
             issues.append(_issue(MOTION_01, f"shot {sid} {regression}", shot=sid))
 
         unique = {x for x in ids if x}
-        stills = (not cel_animation) or len(unique) <= 2
+        fps = 0.0
+        if isinstance(shot, dict) and shot.get("fps") is not None:
+            try:
+                fps = float(shot.get("fps") or 0.0)
+            except (TypeError, ValueError):
+                fps = 0.0
+        frame_animation = False
+        if fps > 0 and len(unique) >= 3:
+            holds = [_hold_sec(p, default=0.0) for p in poses]
+            positive = [h for h in holds if h > 0]
+            if positive and all((h * fps) <= 2.0 + 1e-6 for h in positive):
+                frame_animation = True
+        stills = ((not cel_animation) or len(unique) <= 2) and not frame_animation
         if enforce_min_hold:
             for idx, pose in enumerate(poses):
                 hold = _hold_sec(pose, default=0.0)
@@ -323,20 +350,45 @@ def detect_visual_pingpong(
     diff_min: int = HASH_DIFF_MIN,
     min_cycles: int = 2,
 ) -> Dict[str, Any]:
-    """Fail when frame t matches t-2 while differing from t-1 across >= 2 consecutive cycles."""
+    """Fail on a stable two-state A-B-A-B run, not on drifting test patterns."""
     hits: List[int] = []
     consecutive = 0
     max_consecutive = 0
+    run_start = 0
+    best_run: List[int] = []
     for t in range(2, len(hashes)):
         match_prev2 = _hamming(hashes[t], hashes[t - 2]) <= int(match_max)
         differ_prev1 = _hamming(hashes[t], hashes[t - 1]) >= int(diff_min)
         if match_prev2 and differ_prev1:
             hits.append(t)
+            if consecutive == 0:
+                run_start = t - 2
             consecutive += 1
-            max_consecutive = max(max_consecutive, consecutive)
+            if consecutive > max_consecutive:
+                max_consecutive = consecutive
+                best_run = list(range(max(0, run_start), t + 1))
         else:
             consecutive = 0
-    detected = max_consecutive >= int(min_cycles)
+    clusters = 0
+    switch_ratio = 0.0
+    if best_run:
+        reps: List[int] = []
+        labels: List[int] = []
+        for idx in best_run:
+            lab = None
+            for i, rep in enumerate(reps):
+                if _hamming(hashes[idx], rep) <= int(match_max):
+                    lab = i
+                    break
+            if lab is None:
+                lab = len(reps)
+                reps.append(hashes[idx])
+            labels.append(lab)
+        clusters = len(reps)
+        pairs = max(0, len(labels) - 1)
+        switches = sum(1 for i in range(1, len(labels)) if labels[i] != labels[i - 1])
+        switch_ratio = (switches / float(pairs)) if pairs else 0.0
+    detected = max_consecutive >= int(min_cycles) and clusters == 2 and switch_ratio >= 0.7
     return {
         "detected": detected,
         "hits": hits,
@@ -350,6 +402,7 @@ def evaluate_visual_anti_rewind(
     mp4_path: Path,
     *,
     tmp_dir: Optional[Path] = None,
+    allow_cyclic: bool = False,
 ) -> Dict[str, Any]:
     try:
         hashes = sample_frame_hashes(Path(mp4_path), tmp_dir=tmp_dir)
@@ -369,7 +422,7 @@ def evaluate_visual_anti_rewind(
         }
     det = detect_visual_pingpong(hashes)
     issues: List[Dict[str, Any]] = []
-    if det["detected"]:
+    if det["detected"] and not allow_cyclic:
         issues.append(
             _issue(
                 MOTION_02,

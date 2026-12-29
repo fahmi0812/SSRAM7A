@@ -194,6 +194,19 @@ class Muse7Config:
         res = self.autonomy.get("resources", {})
         if isinstance(res, dict):
             defaults.update(res)
+        # Muse keeps the 235 MiB worker cap. Larger non-Muse hosts may raise it.
+        if not os.environ.get("MUSE7_CONSTRAINED"):
+            try:
+                mem_total_mib = 0.0
+                with open("/proc/meminfo", "r", encoding="utf-8") as fh:
+                    for line in fh:
+                        if line.startswith("MemTotal:"):
+                            mem_total_mib = float(line.split()[1]) / 1024.0
+                            break
+                if mem_total_mib >= 4096:
+                    defaults["rss_budget_mib"] = max(float(defaults.get("rss_budget_mib") or 235), 768.0)
+            except (OSError, ValueError, IndexError):
+                pass
         return defaults
 
     def get_execution_policy(self) -> Dict[str, Any]:

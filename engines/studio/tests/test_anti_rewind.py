@@ -1,5 +1,4 @@
 """Fail-closed MOTION-01 / MOTION-02 anti-rewind gates."""
-from __future__ import annotations
 
 import json
 import shutil
@@ -9,7 +8,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image, ImageDraw
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -26,7 +24,9 @@ from studio.ssram_render import render_storyboard  # noqa: E402
 from studio.video_qa import evaluate_video_qa  # noqa: E402
 
 
-def _solid(path: Path, color: tuple[int, int, int], size=(360, 640)) -> Path:
+def _solid(path: Path, color: tuple[int, int, int], size=(1080, 1920)) -> Path:
+    from PIL import Image, ImageDraw
+
     img = Image.new("RGB", size, color)
     draw = ImageDraw.Draw(img)
     draw.rectangle((40, 80, 200, 240), fill=(255 - color[0], 40, 40))
@@ -49,7 +49,7 @@ def _ffmpeg_pingpong(out: Path, a: Path, b: Path, hold: float = 0.22, cycles: in
         ffmpeg, "-nostdin", "-y", "-hide_banner", "-loglevel", "error", "-threads", "1",
         "-f", "concat", "-safe", "0", "-i", str(lst),
         "-f", "lavfi", "-i", "sine=frequency=196:sample_rate=44100:duration=3",
-        "-vf", "fps=24,scale=360:640,format=yuv420p",
+        "-vf", "fps=24,scale=1080:1920,format=yuv420p",
         "-c:v", "libx264", "-c:a", "aac", "-ac", "2", "-movflags", "+faststart", "-shortest", str(out),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -117,8 +117,12 @@ class AntiRewindTests(unittest.TestCase):
         self.assertFalse(res["ok"], res)
 
     def test_visual_pingpong_mp4_rejected_by_video_qa(self) -> None:
-        a = _solid(self.tmp / "a.png", (220, 30, 30))
-        b = _solid(self.tmp / "b.png", (30, 30, 220))
+        a = _solid(self.tmp / "a.png", (250, 10, 10))
+        b = _solid(self.tmp / "b.png", (10, 10, 250))
+        from PIL import Image, ImageDraw
+        img_b = Image.open(b)
+        ImageDraw.Draw(img_b).ellipse((400, 900, 900, 1500), fill=(255, 255, 0))
+        img_b.save(b)
         mp4 = self.tmp / "pingpong.mp4"
         _ffmpeg_pingpong(mp4, a, b, hold=0.22, cycles=5)
         hashes = sample_frame_hashes(mp4)
@@ -126,8 +130,8 @@ class AntiRewindTests(unittest.TestCase):
         vis = evaluate_visual_anti_rewind(mp4)
         qa = evaluate_video_qa(
             mp4_path=mp4,
-            expected_width=360,
-            expected_height=640,
+            expected_width=1080,
+            expected_height=1920,
             expected_fps=24,
             require_audio=True,
             allow_letterbox=True,
@@ -152,10 +156,10 @@ class AntiRewindTests(unittest.TestCase):
         for pid, role, color in poses:
             rel = f"cels/{pid}.png"
             _solid(project / rel, color)
-            pose_rows.append({"id": pid, "role": role, "path": rel, "hold_sec": 0.60})
+            pose_rows.append({"id": pid, "role": role, "path": rel, "hold_sec": 1.00})
         shots.append({"id": "s1", "poses": pose_rows})
         (project / "storyboard.json").write_text(
-            json.dumps({"width": 360, "height": 640, "fps": 24, "transition_sec": 0.26, "shots": shots}),
+            json.dumps({"width": 1080, "height": 1920, "fps": 30, "transition_sec": 0.26, "shots": shots}),
             encoding="utf-8",
         )
         out = self.tmp / "ok.mp4"

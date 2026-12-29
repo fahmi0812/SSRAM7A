@@ -78,7 +78,7 @@ Legacy pre-v2 manifests still lint: missing v2 locks warn. `strict_v2: true` fai
 
 ## Finish and ship
 
-Download Omni MP4s into `clips/`, then `ssram render` with clean English subtitles, bold `0–3s` hook card, `-16 LUFS`, SQLite `render_receipt`. Fail closed without real audio.
+Download Omni MP4s into `clips/`, then `ssram render --engine ai-video`. The assembler uses every clip in order, honors `edit.json` trims, keeps native clip audio unless `--audio`/`mix.wav` is set, and burns `--subtitles`. Delivery is `1080x1920` `30 fps` AAC `48 kHz`. Fail closed without real or native audio.
 
 Mandatory since Dec 2, 2026: set `ai_disclosure_required: true` and toggle Instagram **AI Info** on photorealistic AI uploads or the episode loses Explore/Reels non-follower reach.
 

@@ -47,6 +47,22 @@ func run(t *testing.T, args ...string) (int, string, string) {
 	return code, out.String(), errb.String()
 }
 
+func TestHelpFlagsExitZero(t *testing.T) {
+	testEnv(t)
+	for _, args := range [][]string{{"--help"}, {"-h"}, {"help"}} {
+		code, out, errb := run(t, args...)
+		if code != 0 {
+			t.Fatalf("%v exit %d stdout=%s stderr=%s", args, code, out, errb)
+		}
+		if strings.Contains(out+errb, "unknown command") {
+			t.Fatalf("%v printed unknown command: %s %s", args, out, errb)
+		}
+		if !strings.Contains(out, "ssram") {
+			t.Fatalf("%v missing help text: %s", args, out)
+		}
+	}
+}
+
 func TestUnifiedCommandsAndAliases(t *testing.T) {
 	testEnv(t)
 	cases := [][]string{
@@ -290,7 +306,7 @@ func TestRenderCLIAudioFlagsFailClosedAndMasterWAV(t *testing.T) {
 		cmd := exec.Command("python3", "-c", `
 from PIL import Image, ImageDraw
 import sys
-img = Image.new("RGB", (360, 640), (int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])))
+img = Image.new("RGB", (1080, 1920), (int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])))
 d = ImageDraw.Draw(img)
 d.rectangle((30, 60, 180, 220), fill=(255, 255, 255))
 img.save(sys.argv[1])
@@ -298,10 +314,10 @@ img.save(sys.argv[1])
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("png: %v %s", err, out)
 		}
-		rows = append(rows, map[string]any{"id": p.id, "role": p.role, "path": rel, "hold_sec": 0.60})
+		rows = append(rows, map[string]any{"id": p.id, "role": p.role, "path": rel, "hold_sec": 1.00})
 	}
 	board, _ := json.Marshal(map[string]any{
-		"width": 360, "height": 640, "fps": 24, "transition_sec": 0.26,
+		"width": 1080, "height": 1920, "fps": 30, "transition_sec": 0.26,
 		"shots": []map[string]any{{"id": "s1", "poses": rows}},
 	})
 	if err := os.WriteFile(filepath.Join(project, "storyboard.json"), board, 0o644); err != nil {
@@ -319,7 +335,7 @@ img.save(sys.argv[1])
 import math, struct, wave, sys
 path = sys.argv[1]
 rate = 44100
-n = int(rate * 2.6)
+n = int(rate * 3.6)
 with wave.open(path, "w") as wf:
     wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(rate)
     frames = bytearray()

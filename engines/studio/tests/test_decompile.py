@@ -1,5 +1,4 @@
 """Shot-by-shot decompiler smoke tests: VIDEO.md + storyboard + 0 B /tmp."""
-from __future__ import annotations
 
 import json
 import os
