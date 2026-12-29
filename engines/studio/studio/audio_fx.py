@@ -13,7 +13,7 @@ import numpy as np
 
 from studio.sfx_director import contains_forbidden_sfx
 
-SAMPLE_RATE = 44100
+SAMPLE_RATE = 48000
 STYLES = ("lofi", "tech", "cinematic", "upbeat")
 DEFAULT_BPM = {"lofi": 78, "tech": 112, "cinematic": 72, "upbeat": 124}
 

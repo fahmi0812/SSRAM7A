@@ -64,7 +64,7 @@ func writePNG(t *testing.T, path string, r, g, b byte) {
 	cmd := exec.Command("python3", "-c", `
 from PIL import Image, ImageDraw
 import sys
-img = Image.new("RGB", (360, 640), (int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])))
+img = Image.new("RGB", (1080, 1920), (int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])))
 d = ImageDraw.Draw(img)
 d.rectangle((30, 60, 180, 220), fill=(255, 255, 255))
 img.save(sys.argv[1])
@@ -99,10 +99,10 @@ func writeStoryboard(t *testing.T, dir string, pingpong bool) {
 		}
 	} else {
 		poses = []pose{
-			{"prep", "prep", [3]byte{30, 30, 30}, 0.60},
-			{"action", "action", [3]byte{30, 160, 30}, 0.60},
-			{"peak", "peak", [3]byte{200, 180, 20}, 0.60},
-			{"settle", "settle", [3]byte{30, 30, 180}, 0.60},
+			{"prep", "prep", [3]byte{30, 30, 30}, 1.00},
+			{"action", "action", [3]byte{30, 160, 30}, 1.00},
+			{"peak", "peak", [3]byte{200, 180, 20}, 1.00},
+			{"settle", "settle", [3]byte{30, 30, 180}, 1.00},
 		}
 	}
 	rows := []map[string]any{}
@@ -116,7 +116,7 @@ func writeStoryboard(t *testing.T, dir string, pingpong bool) {
 		rows = append(rows, row)
 	}
 	board := map[string]any{
-		"width": 360, "height": 640, "fps": 24, "transition_sec": 0.26,
+		"width": 1080, "height": 1920, "fps": 30, "transition_sec": 0.26,
 		"shots": []map[string]any{{"id": "s1", "poses": rows}},
 	}
 	raw, _ := json.Marshal(board)
@@ -222,7 +222,7 @@ func TestRenderFailClosedWithoutAudioAndAcceptsMasterWAV(t *testing.T) {
 	good := t.TempDir()
 	writeStoryboard(t, good, false)
 	master := filepath.Join(good, "master.wav")
-	writeWAV(t, master, 246, 2.6)
+	writeWAV(t, master, 246, 3.6)
 	goodOut := filepath.Join(good, "good.mp4")
 	payload, err = Run(store, Options{Mode: "komik", Project: good, RunID: "master", Output: goodOut, Audio: master})
 	if err != nil {

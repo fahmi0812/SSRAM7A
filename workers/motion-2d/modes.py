@@ -46,9 +46,9 @@ def _beat(bid, start, end, dialogue, pose, props, actors_xy, extra=None):
 def build_timeline(
     mode: str = "3A",
     prompt: str = "",
-    width: int = 640,
-    height: int = 360,
-    fps: int = 12,
+    width: int = 1080,
+    height: int = 1920,
+    fps: int = 30,
     improve: dict | None = None,
 ) -> dict:
     mode = (mode or "3A").upper()

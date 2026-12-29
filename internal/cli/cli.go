@@ -38,6 +38,11 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		printHelp(stdout)
 		return 0
 	}
+	switch strings.ToLower(strings.TrimSpace(args[0])) {
+	case "--help", "-h", "-help", "help":
+		printHelp(stdout)
+		return 0
+	}
 	verb, rest := normalizeVerb(args[0], args[1:])
 	if verb == "" {
 		joined := strings.Join(args, " ")

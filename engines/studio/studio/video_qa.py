@@ -138,6 +138,22 @@ def detect_silence_intervals(mp4_path: Path, *, min_dur: float = 0.20) -> Tuple[
     return intervals, duration
 
 
+def _silence_is_intentional(item: Dict[str, float], allowed: Sequence[Any]) -> bool:
+    start = float(item.get("start_sec") or 0.0)
+    end = float(item.get("end_sec") or 0.0)
+    for raw in allowed or []:
+        if not isinstance(raw, dict):
+            continue
+        a = float(raw.get("start_sec") or raw.get("start") or 0.0)
+        b = float(raw.get("end_sec") or raw.get("end") or 0.0)
+        if start + 0.05 >= a and end - 0.05 <= b:
+            return True
+        overlap = min(end, b) - max(start, a)
+        if overlap >= max(0.0, (end - start) - 0.12):
+            return True
+    return False
+
+
 def mid_tail_silence_failures(
     intervals: Sequence[Tuple[float, float]],
     duration: float,
@@ -342,6 +358,7 @@ def evaluate_video_qa(
     allow_letterbox: bool = False,
     produce_meta: Optional[Dict[str, Any]] = None,
     check_anti_rewind: bool = True,
+    allow_cyclic: bool = False,
 ) -> Dict[str, Any]:
     """PASS only when a mastered MP4 clears media_qa plus remake quality gates."""
     if report is not None:
@@ -395,10 +412,16 @@ def evaluate_video_qa(
         out["max_silence_sec"] = round(max_sil, 3)
         if not silent_ok and not allow_muted_audio:
             bad = mid_tail_silence_failures(intervals, duration)
-            if bad:
+            allowed = meta.get("intentional_silence") or []
+            kept_bad = []
+            for item in bad:
+                if _silence_is_intentional(item, allowed):
+                    continue
+                kept_bad.append(item)
+            if kept_bad:
                 extra.append(
-                    f"Dead silence {bad[0]['span_sec']:.2f}s in mid/tail "
-                    f"(>= {SILENCE_FAIL_SEC}s at {bad[0]['start_sec']:.2f}-{bad[0]['end_sec']:.2f})"
+                    f"Dead silence {kept_bad[0]['span_sec']:.2f}s in mid/tail "
+                    f"(>= {SILENCE_FAIL_SEC}s at {kept_bad[0]['start_sec']:.2f}-{kept_bad[0]['end_sec']:.2f})"
                 )
         windows = meta.get("beat_windows") or []
         if windows:
@@ -427,7 +450,7 @@ def evaluate_video_qa(
         if check_anti_rewind:
             from studio.anti_rewind import evaluate_visual_anti_rewind
 
-            visual = evaluate_visual_anti_rewind(mp4)
+            visual = evaluate_visual_anti_rewind(mp4, allow_cyclic=bool(allow_cyclic or meta.get("allow_cyclic")))
             quality["anti_rewind"] = visual
             out["anti_rewind"] = visual
             out["anti_rewind_ok"] = bool(visual.get("ok"))

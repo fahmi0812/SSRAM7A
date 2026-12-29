@@ -17,9 +17,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 STYLES = ("vox", "kurzgesagt", "fern", "3b1b", "launch")
-WIDTH = 720
-HEIGHT = 1280
-FPS = 12
+WIDTH = 1080
+HEIGHT = 1920
+FPS = 30
 DURATION_SEC = 3.2
 FFMPEG_THREADS = "1"
 
@@ -311,8 +311,8 @@ def render_pillow_frames(style: str, frames_dir: Path, prompt: str = "") -> int:
         draw.text((64, 150), topic, fill=meta["fg"], font=font)
         draw.text((64, 200), f"t={t:.2f} {style}", fill=meta["fg"], font=font)
         # Linear travel for the whole duration so freeze-detect never sees a hold.
-        travel = int(t * (WIDTH - 120))
-        draw.rectangle((40 + travel, 800, 100 + travel, 860), fill=meta["accent"])
+        travel = int(t * (WIDTH - 280))
+        draw.rectangle((40 + travel, 760, 240 + travel, 980), fill=meta["accent"])
         draw.rectangle((WIDTH - 36, HEIGHT - 36 - int(t * 240), WIDTH - 16, HEIGHT - 16), fill=meta["fg"])
         draw.rectangle((32, 32 + i * 2, 48, 48 + i * 2), fill=meta["accent"])
         img.save(frames_dir / f"frame_{i:04d}.png")
@@ -408,8 +408,10 @@ def mux_audio(video: Path, audio: Path, output: Path) -> None:
         "copy",
         "-c:a",
         "aac",
+        "-ar",
+        "48000",
         "-af",
-        "loudnorm=I=-22:TP=-2.0:LRA=11",
+        "loudnorm=I=-16:TP=-1.5:LRA=11",
         "-shortest",
         "-movflags",
         "+faststart",
@@ -490,7 +492,7 @@ def _write_tone(path: Path, seconds: float) -> None:
     import wave
 
     reject_tmp_path(path)
-    rate = 44100
+    rate = 48000
     n = max(1, int(rate * seconds))
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "w") as wf:

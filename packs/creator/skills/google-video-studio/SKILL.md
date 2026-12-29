@@ -23,7 +23,7 @@ Rival paid studios by spending Google quota or API credit only on 2–3 cinemati
 2. Draft hero shots at 360p (`google-omni`) or import Flow/Vids MP4s into `clips/`.
 3. Fill B-roll, diagrams, captions, and product UI with `html-motion` / `motion-2d`.
 4. Viral remake: `ssram fetch-ref` then `reference_audio` / `sync_for_platform` / `original_3layer`.
-5. `ssram render --engine ai-video --provider <id> --audio <wav>`. Fail closed without real audio. Anti-rewind `MOTION-01` / `MOTION-02`. `-16 LUFS`. SQLite `render_receipt`. 1-thread FFmpeg.
+5. `ssram render --engine ai-video --provider <id>`. Uses every `clips/*.mp4` in name order, or `edit.json` trims. Native clip audio is kept when no mix/`--audio` is passed. `--subtitles` and `--bgm` are applied. Fail closed without real or native audio. Delivery `1080x1920` `30 fps` `48 kHz`. Anti-rewind `MOTION-01` / `MOTION-02`. `-16 LUFS`. SQLite `render_receipt`. Writes `render.otio`.
 
 ## Prompting discipline
 

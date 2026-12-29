@@ -57,7 +57,10 @@ def _parse_caption_cues(text: str, *, vtt: bool) -> List[Tuple[int, int, str]]:
     cues: List[Tuple[int, int, str]] = []
     blocks = re.split(r"\n\s*\n", text.replace("\r\n", "\n").strip())
     for block in blocks:
-        lines = [ln for ln in block.split("\n") if ln.strip() and not ln.strip().isdigit()]
+        raw_lines = [ln for ln in block.split("\n") if ln.strip()]
+        if raw_lines and raw_lines[0].strip().isdigit() and any("-->" in ln for ln in raw_lines[1:]):
+            raw_lines = raw_lines[1:]
+        lines = raw_lines
         if not lines:
             continue
         stamp = None
@@ -66,7 +69,9 @@ def _parse_caption_cues(text: str, *, vtt: bool) -> List[Tuple[int, int, str]]:
             if "-->" in ln:
                 stamp = ln
             elif stamp is not None and not ln.startswith("NOTE") and not ln.startswith("WEBVTT"):
-                body.append(re.sub(r"<[^>]+>", "", ln).strip())
+                cleaned = re.sub(r"<[^>]+>", "", ln).strip()
+                if cleaned:
+                    body.append(cleaned)
         if not stamp or not body:
             continue
         if vtt:
@@ -84,6 +89,35 @@ def _parse_caption_cues(text: str, *, vtt: bool) -> List[Tuple[int, int, str]]:
             start = _hms_ms(int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)))
             end = _hms_ms(int(m.group(5)), int(m.group(6)), int(m.group(7)), int(m.group(8)))
         cues.append((start, max(end, start + 80), " ".join(body).strip()))
+    return cues
+
+
+_ASS_TIME = re.compile(r"(\d+):(\d{2}):(\d{2})[.](\d{2})")
+
+
+def _ass_ms(stamp: str) -> Optional[int]:
+    m = _ASS_TIME.search(stamp or "")
+    if not m:
+        return None
+    cs = int(m.group(4))
+    return _hms_ms(int(m.group(1)), int(m.group(2)), int(m.group(3)), cs * 10)
+
+
+def _parse_ass_cues(text: str) -> List[Tuple[int, int, str]]:
+    cues: List[Tuple[int, int, str]] = []
+    for line in text.replace("\r\n", "\n").split("\n"):
+        if not line.startswith("Dialogue:"):
+            continue
+        payload = line.split(":", 1)[1].lstrip()
+        parts = payload.split(",", 9)
+        if len(parts) < 10:
+            continue
+        start = _ass_ms(parts[1])
+        end = _ass_ms(parts[2])
+        body = re.sub(r"\{[^}]*\}", "", parts[9]).replace("\\N", " ").strip()
+        if start is None or end is None or not body:
+            continue
+        cues.append((start, max(end, start + 80), body))
     return cues
 
 
@@ -121,6 +155,8 @@ def load_word_timings(path: Path | str) -> List[Dict[str, Any]]:
         return parse_word_json(json.loads(raw))
     if suffix == ".vtt" or raw.lstrip().startswith("WEBVTT"):
         return proportional_words(_parse_caption_cues(raw, vtt=True))
+    if suffix == ".ass" or "[Events]" in raw or raw.lstrip().startswith("[Script Info]"):
+        return proportional_words(_parse_ass_cues(raw))
     if suffix in {".srt", ".ass"} or "-->" in raw:
         return proportional_words(_parse_caption_cues(raw, vtt=False))
     # Last resort: JSON payload without suffix.

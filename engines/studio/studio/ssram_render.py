@@ -1,6 +1,4 @@
 """Official SSRAM studio render: storyboard/cels -> MP4 with MOTION-01/02 + video_qa."""
-from __future__ import annotations
-
 import argparse
 import json
 import os
@@ -21,7 +19,7 @@ from studio.anti_rewind import (
     load_storyboard,
     validate_pose_sequence,
 )
-from studio.audio_fx import generate_bgm, tighten_voice
+from studio.audio_fx import generate_bgm
 from studio.sfx_director import FORBIDDEN_SFX, contains_forbidden_sfx
 from studio.video_qa import evaluate_video_qa
 from studio.word_sync import load_word_timings, resolve_storyboard_triggers, write_kinetic_ass
@@ -37,7 +35,11 @@ AMBIENCE_VOLUME = 0.18
 BGM_VOLUME = 0.14
 MASTER_CHAIN = "alimiter=limit=0.95,loudnorm=I=-16:TP=-1.5:LRA=11"
 GENTLE_CHAIN = "loudnorm=I=-15:TP=-1.5:LRA=14"
-AFORMAT = "aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo"
+AFORMAT = "aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo"
+DELIVERY_WIDTH = 1080
+DELIVERY_HEIGHT = 1920
+DELIVERY_FPS = 30
+DELIVERY_RATE = 48000
 REMAKE_AUDIO_MODES = ("reference_audio", "sync_for_platform", "original_3layer")
 DUCK_GAIN = 10.0 ** (-8.0 / 20.0)  # -8 dB while dialogue/SFX is active
 NO_REFERENCE_AUDIO_ERROR = (
@@ -147,7 +149,12 @@ def _resolve_audio_file(project: Path, raw: Any, *, kind: str) -> Path:
         raise FileNotFoundError(f"{kind} path missing")
     p = Path(text)
     if not p.is_absolute():
-        p = project / p
+        cwd_hit = Path.cwd() / p
+        project_hit = project / p
+        if cwd_hit.is_file():
+            p = cwd_hit
+        else:
+            p = project_hit
     if not p.is_file():
         raise FileNotFoundError(f"missing {kind} file {p}")
     if p.suffix.lower() not in AUDIO_EXTS:
@@ -161,7 +168,12 @@ def _resolve_subtitle_file(project: Path, raw: Any) -> Path:
         raise FileNotFoundError("subtitles path missing")
     p = Path(text)
     if not p.is_absolute():
-        p = project / p
+        cwd_hit = Path.cwd() / p
+        project_hit = project / p
+        if cwd_hit.is_file():
+            p = cwd_hit
+        else:
+            p = project_hit
     if not p.is_file():
         raise FileNotFoundError(f"missing subtitles file {p}")
     if p.suffix.lower() not in {".srt", ".ass"}:
@@ -609,7 +621,7 @@ def _build_upload_audio_graph(
             "-f",
             "lavfi",
             "-i",
-            f"anullsrc=channel_layout=stereo:sample_rate=44100:duration={dur:.3f}",
+                f"anullsrc=channel_layout=stereo:sample_rate=48000:duration={dur:.3f}",
         ]
     )
     filters.append(f"[{idx}:a]{AFORMAT},atrim=0:{dur:.3f},asetpts=PTS-STARTPTS[abed]")
@@ -668,7 +680,7 @@ def _encode_maps(video_map: str, audio_map: str, output: Path) -> List[str]:
         "-ac",
         "2",
         "-ar",
-        "44100",
+        "48000",
         "-shortest",
         "-movflags",
         "+faststart",
@@ -831,11 +843,16 @@ def render_storyboard(
             write_kinetic_ass(
                 words,
                 ass_path,
-                width=int(board.get("width") or 360),
-                height=int(board.get("height") or 640),
+                width=int(board.get("width") or DELIVERY_WIDTH),
+                height=int(board.get("height") or DELIVERY_HEIGHT),
             )
             subtitles = str(ass_path)
-    gate = validate_pose_sequence(board, enforce_min_hold=True, min_hold_sec=MIN_HOLD_SEC, cel_animation=False)
+    gate = validate_pose_sequence(
+        board,
+        enforce_min_hold=True,
+        min_hold_sec=MIN_HOLD_SEC,
+        cel_animation=bool(board.get("cel_animation") or board.get("animation")),
+    )
     if not gate.get("ok"):
         return _fail(
             [i.get("message") for i in gate.get("issues") or []],
@@ -843,11 +860,14 @@ def render_storyboard(
             gates=gate,
         )
 
-    width = int(board.get("width") or 360)
-    height = int(board.get("height") or 640)
-    fps = int(board.get("fps") or 24)
-    trans = float(board.get("transition_sec") or transition_sec)
-    trans = min(0.30, max(0.22, trans))
+    width = int(board.get("width") or DELIVERY_WIDTH)
+    height = int(board.get("height") or DELIVERY_HEIGHT)
+    fps = int(board.get("fps") or DELIVERY_FPS)
+    raw_trans = board.get("transition_sec")
+    trans = float(transition_sec if raw_trans is None else raw_trans)
+    hard_cut = trans <= 0.0
+    if not hard_cut:
+        trans = min(0.30, max(0.22, trans))
 
     shots = board.get("shots") or []
     clips: List[Dict[str, Any]] = []
@@ -863,7 +883,10 @@ def render_storyboard(
     if len(clips) < 2:
         return _fail(["storyboard needs at least 2 poses"])
 
-    duration = sum(c["hold"] for c in clips) - trans * (len(clips) - 1)
+    if hard_cut:
+        duration = sum(c["hold"] for c in clips)
+    else:
+        duration = sum(c["hold"] for c in clips) - trans * (len(clips) - 1)
     duration = max(duration, 0.5)
 
     try:
@@ -910,18 +933,6 @@ def render_storyboard(
         plan["beat_count"] = len(beats)
 
     try:
-        if tighten:
-            if plan.get("master") is not None:
-                tight = work_dir / "tight-master.wav"
-                plan["master"] = tighten_voice(Path(plan["master"]), tight)
-            tightened_dialogue = []
-            for n, cue in enumerate(plan.get("dialogue") or []):
-                dest = work_dir / f"tight-dialogue-{n}.wav"
-                cue = dict(cue)
-                cue["path"] = tighten_voice(Path(cue["path"]), dest)
-                tightened_dialogue.append(cue)
-            plan["dialogue"] = tightened_dialogue
-            plan["has_voice"] = plan.get("master") is not None or bool(plan.get("dialogue"))
         if procedural_bgm and remake_mode in {"", "original_3layer"}:
             bgm_path = work_dir / f"procedural-{procedural_bgm}.wav"
             generate_bgm(str(procedural_bgm), duration, bgm_path, bpm=bgm_bpm)
@@ -956,15 +967,20 @@ def render_storyboard(
             f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,"
             f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,fps={fps},format=yuv420p,setsar=1[v{i}]"
         )
-    current = "v0"
-    offset = clips[0]["hold"] - trans
-    for i in range(1, len(clips)):
-        out_lbl = f"x{i}"
-        filters.append(
-            f"[{current}][v{i}]xfade=transition=fade:duration={trans:.3f}:offset={max(0.01, offset):.3f}[{out_lbl}]"
-        )
-        current = out_lbl
-        offset += clips[i]["hold"] - trans
+    if hard_cut:
+        labels = "".join(f"[v{i}]" for i in range(len(clips)))
+        filters.append(f"{labels}concat=n={len(clips)}:v=1:a=0[vcat]")
+        current = "vcat"
+    else:
+        current = "v0"
+        offset = clips[0]["hold"] - trans
+        for i in range(1, len(clips)):
+            out_lbl = f"x{i}"
+            filters.append(
+                f"[{current}][v{i}]xfade=transition=fade:duration={trans:.3f}:offset={max(0.01, offset):.3f}[{out_lbl}]"
+            )
+            current = out_lbl
+            offset += clips[i]["hold"] - trans
 
     video_map = f"[{current}]"
     subs = plan.get("subtitles")
@@ -1001,7 +1017,7 @@ def render_storyboard(
                 "-f",
                 "lavfi",
                 "-i",
-                f"sine=frequency=196:sample_rate=44100:duration={duration:.3f}",
+                f"sine=frequency=196:sample_rate=48000:duration={duration:.3f}",
             ]
         )
         audio_map = f"{audio_idx}:a"
@@ -1053,7 +1069,7 @@ def render_storyboard(
         "-ac",
         "2",
         "-ar",
-        "44100",
+        "48000",
         "-shortest",
         "-movflags",
         "+faststart",
@@ -1106,7 +1122,7 @@ def render_storyboard(
             "-ac",
             "2",
             "-ar",
-            "44100",
+            "48000",
             "-shortest",
             "-movflags",
             "+faststart",
@@ -1133,13 +1149,30 @@ def render_storyboard(
         }
         qa_target = preview_path
 
+    qa_path = qa_target if remake_mode != "sync_for_platform" else output
+    silence_info = None
+    if tighten and Path(qa_path).is_file():
+        from studio.silence_cut import cut_silence
+
+        tight_path = work_dir / f"{Path(qa_path).stem}-tight.mp4"
+        silence_info = cut_silence(Path(qa_path), tight_path)
+        if Path(qa_path).resolve() != Path(output).resolve():
+            shutil.copy2(tight_path, qa_path)
+        shutil.copy2(tight_path, output)
+        qa_path = output
     payload = qa_rendered(
-        qa_target if remake_mode != "sync_for_platform" else output,
+        qa_path,
         sequence_gate=gate,
         audio_mode=qa_mode,
         receipt_audio_mode=receipt_mode,
         audio_tracks_count=tracks_count,
+        intentional_silence=board.get("intentional_silence") or [],
+        allow_cyclic=bool(board.get("allow_cyclic")),
+        require_delivery=not bool(board.get("draft")),
     )
+    if silence_info is not None:
+        payload["silence_cut"] = silence_info
+        payload["tighten_voice"] = True
     if remake_mode == "sync_for_platform":
         upload_qa = evaluate_video_qa(
             mp4_path=Path(extra_payload["upload_for_use_audio"]),
@@ -1177,28 +1210,44 @@ def qa_rendered(
     mp4: Path,
     sequence_gate: Optional[Dict[str, Any]] = None,
     *,
-    audio_mode: str = "lavfi_ambient",
+    audio_mode: str = "real",
     receipt_audio_mode: str = "",
     audio_tracks_count: int = 0,
+    intentional_silence: Optional[Sequence[Any]] = None,
+    allow_cyclic: bool = False,
+    require_delivery: bool = True,
 ) -> Dict[str, Any]:
-    width, height, fps = _video_dims(mp4)
+    from studio.delivery_spec import check_delivery, check_delivery_defaults, delivery_default
+
+    defaults = delivery_default()
+    width, height, fps = int(defaults["width"]), int(defaults["height"]), int(defaults["fps"])
+    if not require_delivery:
+        width, height, fps = _video_dims(mp4)
     qa = evaluate_video_qa(
         mp4_path=Path(mp4),
         expected_width=width,
         expected_height=height,
         expected_fps=fps,
-        audio_mode=str(audio_mode or "lavfi_ambient"),
+        audio_mode=str(audio_mode or "real"),
         require_audio=True,
         silent_ok=False,
         allow_letterbox=True,
-        check_anti_rewind=True,
+        check_anti_rewind=not allow_cyclic,
+        produce_meta={"intentional_silence": list(intentional_silence or [])},
     )
-    visual = evaluate_visual_anti_rewind(Path(mp4))
+    visual = evaluate_visual_anti_rewind(Path(mp4), allow_cyclic=allow_cyclic)
     seq_ok = True if sequence_gate is None else bool(sequence_gate.get("ok"))
     anti_ok = seq_ok and bool(visual.get("ok")) and bool(qa.get("anti_rewind_ok", visual.get("ok")))
-    video_ok = bool(qa.get("ok"))
+    delivery = {"ok": True, "errors": []}
+    defaults_check = {"ok": True, "errors": []}
+    if require_delivery and Path(mp4).is_file():
+        delivery = check_delivery(Path(mp4))
+        defaults_check = check_delivery_defaults(Path(mp4))
+    video_ok = bool(qa.get("ok")) and bool(delivery.get("ok")) and bool(defaults_check.get("ok"))
     ok = video_ok and anti_ok
     errors = list(qa.get("errors") or [])
+    errors.extend(delivery.get("errors") or [])
+    errors.extend(defaults_check.get("errors") or [])
     if sequence_gate and not sequence_gate.get("ok"):
         errors.extend([i.get("message") for i in sequence_gate.get("issues") or []])
     if not visual.get("ok"):
@@ -1217,6 +1266,8 @@ def qa_rendered(
         "audio_tracks_count": int(audio_tracks_count),
         "video_qa": qa,
         "visual_anti_rewind": visual,
+        "delivery_spec": delivery,
+        "delivery_default": defaults_check,
         "sequence_gate": sequence_gate,
         "errors": errors,
     }

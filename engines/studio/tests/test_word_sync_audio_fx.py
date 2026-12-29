@@ -1,5 +1,4 @@
 """Word-level kinetic ASS, tighten-voice, procedural BGM, LUFS, SQLite receipt."""
-from __future__ import annotations
 
 import json
 import math
@@ -13,7 +12,6 @@ import unittest
 import wave
 from pathlib import Path
 
-from PIL import Image, ImageDraw
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MONOREPO = REPO_ROOT.parent.parent
@@ -38,7 +36,9 @@ def _data_dir() -> Path:
     return root
 
 
-def _solid(path: Path, color: tuple[int, int, int], size=(360, 640)) -> Path:
+def _solid(path: Path, color: tuple[int, int, int], size=(1080, 1920)) -> Path:
+    from PIL import Image, ImageDraw
+
     img = Image.new("RGB", size, color)
     draw = ImageDraw.Draw(img)
     draw.rectangle((40, 80, 200, 240), fill=(255 - color[0], 40, 40))
@@ -85,11 +85,11 @@ def _project(tmp: Path) -> Path:
     for pid, role, color in poses:
         rel = f"cels/{pid}.png"
         _solid(project / rel, color)
-        pose_rows.append({"id": pid, "role": role, "path": rel, "hold_sec": 0.60})
+        pose_rows.append({"id": pid, "role": role, "path": rel, "hold_sec": 1.20})
     board = {
-        "width": 360,
-        "height": 640,
-        "fps": 24,
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
         "transition_sec": 0.26,
         "shots": [
             {
@@ -148,7 +148,7 @@ class WordSyncAudioFxTests(unittest.TestCase):
 
     def test_tighten_voice_and_procedural_bgm_lufs_receipt(self) -> None:
         project = _project(self.tmp)
-        master = _write_wav(project / "master.wav", 246.0, 2.2, volume=0.45, silence_pad=0.35)
+        master = _write_wav(project / "master.wav", 246.0, 3.6, volume=0.45, silence_pad=0.35)
         tightened = tighten_voice(master, self.tmp / "tight.wav")
         self.assertTrue(tightened.is_file())
         with wave.open(str(master), "r") as src, wave.open(str(tightened), "r") as dst:

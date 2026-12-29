@@ -1,0 +1,53 @@
+{
+  "checked_on": "2026-12-29",
+  "delivery_default": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "sample_rate": 48000,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "pix_fmt": "yuv420p",
+    "channels": 2
+  },
+  "platforms": {
+    "tiktok": {
+      "label": "TikTok video",
+      "source": "https://developers.tiktok.com/docs/en/content-posting-api-media-requirements",
+      "checked_on": "2026-12-29",
+      "container": ["mp4"],
+      "video_codec": ["h264"],
+      "min_width": 360,
+      "max_width": 4096,
+      "min_height": 360,
+      "max_height": 4096,
+      "min_fps": 23,
+      "max_fps": 60,
+      "max_bytes": 4294967296,
+      "min_duration_sec": 0.1,
+      "max_duration_sec": 600,
+      "require_audio": true,
+      "notes": "All creators can post 3 minutes; some accounts 5-10 minutes. Spec check uses the 10 minute ceiling."
+    },
+    "ig_reels": {
+      "label": "Instagram Reels",
+      "source": "https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media/",
+      "app_source": "https://help.instagram.com/1038071743007909",
+      "checked_on": "2026-12-29",
+      "container": ["mp4"],
+      "video_codec": ["h264"],
+      "audio_codec": ["aac"],
+      "min_width": 720,
+      "min_height": 720,
+      "min_fps": 30,
+      "max_fps": 60,
+      "max_sample_rate": 48000,
+      "max_bytes": 314572800,
+      "min_duration_sec": 3,
+      "max_duration_sec": 900,
+      "max_video_bitrate": 25000000,
+      "require_audio": true,
+      "notes": "API: H.264, AAC <=48 kHz, <=25 Mbps, <=300 MB, 3s-15 min. App guidance: >=720 px and >=30 fps."
+    }
+  }
+}

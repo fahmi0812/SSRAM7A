@@ -58,6 +58,7 @@ ssram make kartun --submode 3A --preview-only "stickman explainer"
 ssram make kartun --submode 3A --render --from-trend <handoff_id>
 ssram motion lint timeline.json
 ssram render --mode komik --project ./my-komik --audio ./my-komik/mix.wav --output ./my-komik/render.mp4 --json
+ssram render --engine ai-video --mode ugc --project ./ep1 --subtitles ./ep1/lines.srt --json
 ssram decompile ./reference.mp4 --out ./decompile --mode remake
 ssram fetch-ref ./reference.mp4 --out ./ref
 ssram render --mode remake --project ./decompile --audio ./vo.wav --word-timings ./words.json --tighten-voice --procedural-bgm lofi --json

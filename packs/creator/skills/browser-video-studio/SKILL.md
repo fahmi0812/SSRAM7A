@@ -37,7 +37,7 @@ If running `google-flow` on a free account during `21:00–00:00 WIB` (`14:00–
 
 ## Hybrid finishing rule (default)
 
-`--browser-finish hybrid`: generate and download hero MP4 clips into `clips/`, then close with `ssram render --engine ai-video --provider google-browser --browser-finish hybrid`. Preserve anti-rewind `MOTION-01` / `MOTION-02`, `-16 LUFS`, kinetic captions, Remake Viral Audio 3 modes (`reference_audio` / `sync_for_platform` / `original_3layer`), and SQLite `render_receipt`. Fail closed without real audio. 1-thread FFmpeg. TMPDIR=`$SSRAM_DATA_DIR/tmp`. 0 B to `/tmp`. Forbidden SFX: whoosh, glitch, bass_drop.
+`--browser-finish hybrid`: generate and download hero MP4 clips into `clips/`, then close with `ssram render --engine ai-video --provider google-browser --browser-finish hybrid`. The assembler concatenates every clip, keeps native audio unless a mix is passed, and honors `--subtitles` / `--bgm`. Preserve anti-rewind `MOTION-01` / `MOTION-02`, `-16 LUFS`, and SQLite `render_receipt`. Fail closed without real or native audio. Delivery `1080x1920` `30 fps` `48 kHz`. TMPDIR=`$SSRAM_DATA_DIR/tmp`. 0 B to `/tmp`. Forbidden SFX: whoosh, glitch, bass_drop.
 
 `--browser-finish full-vids` only when the user explicitly wants full Google Vids template editing. Export MP4/GIF from Vids, still record receipt/checks cleanly.
 

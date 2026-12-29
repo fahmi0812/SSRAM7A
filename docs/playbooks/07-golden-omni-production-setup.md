@@ -19,7 +19,7 @@ Lock the engine before writing a single Omni prompt.
 | **Hook title** | Burn a `0–2.6s` hook title over the opening. |
 | **Watermark** | Hold the watermark on the last **`2.2s`**. |
 
-Finish picture through `ssram render --combo|--look` so the look grade, loudness, and receipt stay on the official path. Gate the episode with `ssram drama lint episode.json` before burning Omni quota.
+Finish picture through `ssram render --engine ai-video --combo|--look` so the assembler uses every clip in `clips/` (or `edit.json`), keeps native clip audio when there is no mix track, burns `--subtitles`, and writes `render.otio` for Kdenlive or DaVinci Resolve. Delivery masters are `1080x1920`, `30 fps`, AAC `48 kHz`. Gate the episode with `ssram drama lint episode.json` before burning Omni quota.
 
 Suggested two-pass loudnorm (measure, then apply):
 

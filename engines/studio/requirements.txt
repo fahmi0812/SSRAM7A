@@ -1,0 +1,5 @@
+# Open-source runtime extras for studio assemble / timeline export.
+# Licenses:
+#   opentimelineio==0.17.0  Apache-2.0  https://github.com/AcademySoftwareFoundation/OpenTimelineIO
+#   Pillow is already required by motion renders (MIT-CMU) and is not re-pinned here.
+opentimelineio==0.17.0
