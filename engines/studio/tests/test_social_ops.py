@@ -192,6 +192,41 @@ class TestSocialOps(unittest.TestCase):
         self.assertEqual(cap_payload["targets"], ["instagram", "seleverse"])
         self.assertEqual(len(cap_payload["results"]), 2)
 
+    def test_audit_plan_short_video_modes(self) -> None:
+        audit = ops.audit_profile("Profil microdrama 20 detik",
+                                  platforms=["instagram", "seleverse"])
+        self.assertEqual(audit["targets"], ["instagram", "seleverse"])
+        self.assertIn("A5", audit["a5"])
+        sele_checks = {c["check"] for c in audit["platforms"][1]["checks"]}
+        self.assertIn("sele_manual_posting", sele_checks)
+        plan = ops.content_plan("Microdrama harian", days=7,
+                                platforms=["tiktok", "seleverse"])
+        self.assertEqual(len(plan["entries"]), 7)
+        self.assertEqual(plan["entries"][1]["platform"], "seleverse")
+        with self.assertRaises(ValueError):
+            ops.content_plan("x", days=14)
+        brief = ops.short_video_brief("Dia kembali setelah 3 tahun. Twist di akhir.",
+                                      platforms=["seleverse"])
+        self.assertEqual(brief["targets"], ["seleverse"])
+        self.assertTrue(brief["shotlist"])
+        self.assertIn("3 menit", brief["platforms"][0]["note"])
+
+    def test_cli_audit_plan_short_video_dispatch(self) -> None:
+        env = os.environ.copy()
+        env["MUSE7_DATA_DIR"] = self.tmp.name
+        env["MUSE7_HOME"] = str(REPO_ROOT)
+        for action, extra in (("audit", []), ("plan", ["--days", "7"]),
+                              ("short-video", [])):
+            proc = subprocess.run(
+                [sys.executable, "cli/muse7_ctl.py", "sosmed", action,
+                 "--text", "Microdrama 20 detik twist akhir",
+                 "--platforms", "instagram,seleverse", "--json"] + extra,
+                cwd=REPO_ROOT, capture_output=True, text=True, timeout=30, env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload["mode"], action)
+            self.assertEqual(payload["targets"], ["instagram", "seleverse"])
+
 
 if __name__ == "__main__":
     unittest.main()

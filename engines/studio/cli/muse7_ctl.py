@@ -2911,6 +2911,18 @@ def cmd_sosmed(args: argparse.Namespace) -> None:
             if not getattr(args, "text", None):
                 args.text = raw
             res = growth.dispatch(args.action, args, db_path=db)
+        elif args.action in ("audit", "plan", "short-video"):
+            plats = [p.strip() for p in (args.platforms or "").split(",") if p.strip()] or None
+            if not plats and args.platform:
+                plats = [args.platform]
+            proj = getattr(args, "project", "") or None
+            if args.action == "audit":
+                res = ops.audit_profile(raw, platforms=plats, project_dir=proj)
+            elif args.action == "plan":
+                res = ops.content_plan(raw, days=getattr(args, "days", 30),
+                                       platforms=plats, project_dir=proj)
+            else:
+                res = ops.short_video_brief(raw, platforms=plats, project_dir=proj)
         elif args.action == "caption":
             if args.platform:
                 res = caption_lint(raw, platform=args.platform)
@@ -3763,13 +3775,15 @@ def main() -> None:
         default="menu",
         choices=["menu", "radar", "distro", "queue", "desk", "cuan", "proof",
                  "brief", "track", "ritual", "milestone", "export",
-                 "caption", "humanize", "detect", "hookscore"],
+                 "caption", "humanize", "detect", "hookscore",
+                 "audit", "plan", "short-video"],
     )
     sosmed_parser.add_argument("--text", type=str, default=None)
     sosmed_parser.add_argument("--input", type=str, default=None)
     sosmed_parser.add_argument("--platform", type=str, default="")
     sosmed_parser.add_argument("--platforms", type=str, default="")
     sosmed_parser.add_argument("--project", type=str, default="")
+    sosmed_parser.add_argument("--days", type=int, default=30)
     sosmed_parser.add_argument("--keywords", type=str, default="")
     sosmed_parser.add_argument("--bar", type=float, default=55.0)
     sosmed_parser.add_argument("--aspect", type=str, default="9:16",

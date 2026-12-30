@@ -664,6 +664,108 @@ def proof_draft(notes: str, metrics: Optional[Dict[str, Any]] = None,
     }
 
 
+def _resolve_platforms(platforms: Optional[Sequence[str]] = None,
+                       project_dir: Optional[Any] = None) -> List[str]:
+    if platforms:
+        chosen: List[str] = []
+        for item in platforms:
+            plat = canonical_platform(str(item))
+            if plat not in chosen:
+                chosen.append(plat)
+        return chosen
+    if project_dir:
+        return load_targets(project_dir)
+    return list(DEFAULT_PLATFORMS)
+
+
+def audit_profile(text: str, platforms: Optional[Sequence[str]] = None,
+                  project_dir: Optional[Any] = None) -> Dict[str, Any]:
+    """Offline compliance/profile checklist per target. Draft-first, no posting."""
+    core = _scrub(text)
+    if not core:
+        raise ValueError("text is empty")
+    chosen = _resolve_platforms(platforms, project_dir)
+    rows = []
+    for plat in chosen:
+        lint = caption_lint(core, platform=plat)
+        checks = [
+            {"check": "caption_length", "status": next(
+                c["status"] for c in lint["checks"] if c["check"] == "length"),
+             "detail": "%s limit %s karakter (advisory)" % (
+                 PLATFORMS[plat]["label"], PLATFORMS[plat]["limit"])},
+            {"check": "no_fake_engagement", "status": "PASS",
+             "detail": "Tidak ada bot like/follow/komen/view; interaksi manual manusia."},
+            {"check": "approval_gate", "status": "PASS",
+             "detail": "Posting/balasan hanya setelah kata post/kirim dari pemilik akun."},
+            {"check": "ai_disclosure", "status": "WARN",
+             "detail": "Cek label AI di platform sebelum terbit bila konten AI-generated."},
+        ]
+        if plat == "seleverse":
+            checks.append({"check": "sele_manual_posting", "status": "WARN",
+                           "detail": "Posting Sele manual sampai jalur resmi rilis; "
+                                     "Brief maks 500 karakter."})
+        rows.append({"platform": plat, "label": PLATFORMS[plat]["label"],
+                     "format": PLATFORM_FORMATS[plat]["format"],
+                     "checks": checks, "lint": lint})
+    return {"mode": "audit", "targets": chosen, "platforms": rows,
+            "a5": A5_NOTE, "note": "Checklist offline; bukan audit akun live."}
+
+
+def content_plan(text: str, days: int = 30,
+                 platforms: Optional[Sequence[str]] = None,
+                 project_dir: Optional[Any] = None) -> Dict[str, Any]:
+    """Deterministic 7/30-day draft plan rotating across targets."""
+    core = _scrub(text)
+    if not core:
+        raise ValueError("text is empty")
+    if days not in (7, 30):
+        raise ValueError("days harus 7 atau 30")
+    chosen = _resolve_platforms(platforms, project_dir)
+    entries = []
+    for day in range(1, days + 1):
+        plat = chosen[(day - 1) % len(chosen)]
+        entries.append({
+            "day": day, "platform": plat,
+            "format": PLATFORM_FORMATS[plat]["format"],
+            "aspect": PLATFORM_FORMATS[plat]["aspect"],
+            "tema": core,
+            "angle": ENGAGE_ANGLES[plat][(day - 1) % len(ENGAGE_ANGLES[plat])],
+            "status": "draft",
+        })
+    return {"mode": "plan", "days": days, "targets": chosen,
+            "entries": entries, "a5": A5_NOTE,
+            "note": "Rencana draf; tiap posting tetap butuh persetujuan isi."}
+
+
+def short_video_brief(text: str, platforms: Optional[Sequence[str]] = None,
+                      project_dir: Optional[Any] = None) -> Dict[str, Any]:
+    """Short-video brief: hook, beats, caption lint per target."""
+    core = _scrub(text)
+    if not core:
+        raise ValueError("text is empty")
+    chosen = _resolve_platforms(platforms, project_dir)
+    hook = core.splitlines()[0].strip()
+    rows = []
+    for plat in chosen:
+        note = ""
+        if plat == "seleverse":
+            note = "Griot maks 3 menit; voice maks 7 menit/64MB; upload manual."
+        rows.append({"platform": plat, "label": PLATFORMS[plat]["label"],
+                     "format": PLATFORM_FORMATS[plat]["format"],
+                     "aspect": PLATFORM_FORMATS[plat]["aspect"],
+                     "caption_lint": caption_lint(core, platform=plat),
+                     "note": note})
+    return {"mode": "short-video", "hook": hook,
+            "hookscore": hookscore_one(hook), "beats": beats(core),
+            "shotlist": [
+                {"t": "0-3s", "shot": "Hook visual + teks layar: %s" % hook[:80]},
+                {"t": "3-15s", "shot": "Bukti/konflik utama, satu klaim per beat."},
+                {"t": "15-20s", "shot": "Payoff/twist, lalu satu pertanyaan komentar."},
+            ],
+            "targets": chosen, "platforms": rows, "a5": A5_NOTE,
+            "note": "Brief draf offline; render dan posting butuh persetujuan."}
+
+
 def distro_enqueue(idea: str, db_path: Optional[Path] = None,
                    platforms: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     packed = distro(idea, platforms=platforms)
@@ -691,7 +793,8 @@ def _read_cli_input(path: Optional[str], text: Optional[str]) -> str:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="social_ops")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("radar", "distro", "queue", "desk", "cuan", "proof"):
+    for name in ("radar", "distro", "queue", "desk", "cuan", "proof",
+                 "audit", "plan", "short-video"):
         p = sub.add_parser(name)
         p.add_argument("input", nargs="?", default="-")
         p.add_argument("--text")
@@ -700,6 +803,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         p.add_argument("--platform", default="")
         p.add_argument("--platforms", default="")
         p.add_argument("--project", default="")
+        p.add_argument("--days", type=int, default=30)
         p.add_argument("--keywords", default="")
         p.add_argument("--bar", type=float, default=RADAR_BAR)
         p.add_argument("--aspect", default="9:16", choices=("9:16", "1:1", "16:9"))
@@ -719,7 +823,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     db = Path(args.db) if args.db else None
     try:
         raw = ""
-        if args.cmd in ("radar", "distro", "desk", "proof") or (
+        if args.cmd in ("radar", "distro", "desk", "proof", "audit", "plan",
+                        "short-video") or (
                 args.cmd == "queue" and args.action == "add") or (
                 args.cmd == "cuan" and args.action == "add"):
             raw = _read_cli_input(args.input, args.text)
@@ -743,6 +848,17 @@ def main(argv: Optional[List[str]] = None) -> int:
                 result = queue_set_status(args.id, args.status, db_path=db)
             else:
                 result = queue_list(status=args.status or None, db_path=db)
+        elif args.cmd in ("audit", "plan", "short-video"):
+            plats = [p.strip() for p in args.platforms.split(",") if p.strip()] or None
+            if args.cmd == "audit":
+                result = audit_profile(raw, platforms=plats,
+                                       project_dir=args.project or None)
+            elif args.cmd == "plan":
+                result = content_plan(raw, days=args.days, platforms=plats,
+                                      project_dir=args.project or None)
+            else:
+                result = short_video_brief(raw, platforms=plats,
+                                           project_dir=args.project or None)
         elif args.cmd == "desk":
             result = desk_pack(raw, aspect=args.aspect, caption=args.caption,
                                alt_text=args.alt_text, title=args.title)
