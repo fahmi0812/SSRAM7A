@@ -23,6 +23,10 @@ const (
 type Options struct {
 	ProjectDir  string
 	ProjectName string
+	// Targets is the canonical social-target selection (see ParseTargets).
+	// nil means "not provided": stored STATE.json targets are preserved, or
+	// DefaultTargets applies without being written back.
+	Targets []string
 }
 
 // SessionPlan is the spawn-or-reuse decision for one Muse session role.
@@ -39,6 +43,8 @@ type Result struct {
 	ProjectName   string        `json:"project_name"`
 	CreatedFiles  []string      `json:"created_files"`
 	ExistingFiles []string      `json:"existing_files"`
+	Targets       []string      `json:"targets"`
+	TargetsSource string        `json:"targets_source"` // flag | stored | default
 	Sessions      []SessionPlan `json:"sessions"`
 }
 
@@ -54,6 +60,16 @@ func Run(opt Options) (*Result, error) {
 	dir := strings.TrimSpace(opt.ProjectDir)
 	if dir == "" {
 		return nil, fmt.Errorf("setup requires <project_dir>")
+	}
+	// Validate targets before writing anything: invalid input must not
+	// leave a half-created scaffold behind.
+	var flagTargets []string
+	if opt.Targets != nil {
+		canonical, err := canonicalTargets(opt.Targets)
+		if err != nil {
+			return nil, err
+		}
+		flagTargets = canonical
 	}
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -129,6 +145,24 @@ func Run(opt Options) (*Result, error) {
 		res.CreatedFiles = append(res.CreatedFiles, statePath)
 	} else {
 		res.ExistingFiles = append(res.ExistingFiles, statePath)
+	}
+
+	if flagTargets != nil {
+		if err := mergeStateTargets(statePath, flagTargets); err != nil {
+			return nil, err
+		}
+		res.Targets = flagTargets
+		res.TargetsSource = "flag"
+	} else if stored, found, err := readStoredTargets(statePath); err != nil {
+		return nil, err
+	} else if found {
+		res.Targets = stored
+		res.TargetsSource = "stored"
+	} else {
+		// Old project (or fresh template): report the 7-platform default
+		// without writing targets into STATE.json.
+		res.Targets = append([]string{}, DefaultTargets...)
+		res.TargetsSource = "default"
 	}
 
 	studioID, scoutID, err := readSessionIDs(statePath)
@@ -283,7 +317,7 @@ func slugify(name string) string {
 // FormatHuman renders the default CLI output.
 func FormatHuman(res *Result) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "ssram setup\nproject_dir: %s\nproject_name: %s\n\n", res.ProjectDir, res.ProjectName)
+	fmt.Fprintf(&b, "ssram setup\nproject_dir: %s\nproject_name: %s\ntargets: %s (%s)\n\n", res.ProjectDir, res.ProjectName, strings.Join(res.Targets, ","), res.TargetsSource)
 	b.WriteString("created:\n")
 	writePathList(&b, res.CreatedFiles)
 	b.WriteString("existing:\n")

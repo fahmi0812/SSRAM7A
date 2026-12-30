@@ -304,6 +304,18 @@ func RenderText(setup string, previewDir string) string {
 			b.WriteString("    preview: " + previewDir + "/step0-" + c.ID + ".svg\n")
 		}
 	}
+	b.WriteString("\nLangkah 2 — Target sosmed\n")
+	b.WriteString("  1. Semua (YouTube, Instagram, TikTok, Threads, Facebook, X, LinkedIn, SeleVerse/SeleVista)\n")
+	b.WriteString("  2. YouTube\n")
+	b.WriteString("  3. Instagram\n")
+	b.WriteString("  4. TikTok\n")
+	b.WriteString("  5. Threads\n")
+	b.WriteString("  6. Facebook\n")
+	b.WriteString("  7. X\n")
+	b.WriteString("  8. LinkedIn\n")
+	b.WriteString("  9. SeleVerse/SeleVista\n")
+	b.WriteString("  10. Pilih sendiri (bisa lebih dari satu, mis. 3,4,9)\n")
+	b.WriteString("  Simpan pilihan: ssram setup <project_dir> --targets <pilihan>\n")
 	b.WriteString("\nMenu 1-6\n")
 	for _, top := range Catalog {
 		b.WriteString(fmt.Sprintf("%d. %s\n", top.Number, top.Title))

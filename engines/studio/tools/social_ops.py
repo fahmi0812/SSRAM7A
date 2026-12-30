@@ -4,6 +4,7 @@ Stdlib + SQLite only. Draft-first: never posts, comments, DMs, or emails.
 Stay quiet when radar signals miss the bar. Missing metrics stay {{angka}}.
 """
 import argparse
+import hashlib
 import json
 import os
 import sqlite3
@@ -33,6 +34,11 @@ from tools.social_agent import (
 
 ALL_PLATFORMS: Tuple[str, ...] = (
     "instagram", "tiktok", "youtube", "x", "threads", "linkedin", "facebook",
+    "seleverse",
+)
+# Projects without saved targets keep the pre-SeleVerse behaviour (7 lama).
+DEFAULT_PLATFORMS: Tuple[str, ...] = (
+    "instagram", "tiktok", "youtube", "x", "threads", "linkedin", "facebook",
 )
 PLATFORM_FORMATS: Dict[str, Dict[str, str]] = {
     "instagram": {"format": "reels_carousel", "aspect": "9:16", "alt_aspect": "1:1"},
@@ -42,6 +48,7 @@ PLATFORM_FORMATS: Dict[str, Dict[str, str]] = {
     "threads": {"format": "conversation", "aspect": "1:1", "alt_aspect": "9:16"},
     "linkedin": {"format": "professional_post", "aspect": "1:1", "alt_aspect": "16:9"},
     "facebook": {"format": "reels_page", "aspect": "9:16", "alt_aspect": "1:1"},
+    "seleverse": {"format": "griot_voice", "aspect": "9:16", "alt_aspect": "1:1"},
 }
 ENGAGE_ANGLES: Dict[str, Tuple[str, ...]] = {
     "instagram": ("comment", "remix"),
@@ -51,6 +58,7 @@ ENGAGE_ANGLES: Dict[str, Tuple[str, ...]] = {
     "threads": ("reply", "quote"),
     "linkedin": ("comment", "repost_note"),
     "facebook": ("comment", "share_note"),
+    "seleverse": ("comment", "conversation"),
 }
 DESK_ASPECTS: Dict[str, Dict[str, Any]] = {
     "9:16": {"width": 1080, "height": 1920, "safe": "tengah 80% vertikal"},
@@ -71,6 +79,10 @@ CREATE TABLE IF NOT EXISTS social_queue (
     draft TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'draft',
     due_at REAL,
+    media_path TEXT NOT NULL DEFAULT '',
+    account TEXT NOT NULL DEFAULT '',
+    approval_hash TEXT NOT NULL DEFAULT '',
+    approved_at REAL,
     created_at REAL NOT NULL,
     updated_at REAL NOT NULL
 );
@@ -103,12 +115,12 @@ CREATE TABLE IF NOT EXISTS posts_log (
     url TEXT NOT NULL DEFAULT '',
     format TEXT NOT NULL DEFAULT '',
     hook TEXT NOT NULL DEFAULT '',
-    impressions INTEGER NOT NULL DEFAULT 0,
-    likes INTEGER NOT NULL DEFAULT 0,
-    comments_replies INTEGER NOT NULL DEFAULT 0,
-    saves_bookmarks INTEGER NOT NULL DEFAULT 0,
-    profile_visits INTEGER NOT NULL DEFAULT 0,
-    new_followers INTEGER NOT NULL DEFAULT 0,
+    impressions INTEGER,
+    likes INTEGER,
+    comments_replies INTEGER,
+    saves_bookmarks INTEGER,
+    profile_visits INTEGER,
+    new_followers INTEGER,
     published_at REAL,
     created_at REAL NOT NULL
 );
@@ -129,11 +141,18 @@ CREATE TABLE IF NOT EXISTS peer_benchmarks (
     account TEXT NOT NULL,
     url TEXT NOT NULL DEFAULT '',
     hook TEXT NOT NULL DEFAULT '',
-    impressions INTEGER NOT NULL DEFAULT 0,
-    comments_replies INTEGER NOT NULL DEFAULT 0,
+    impressions INTEGER,
+    comments_replies INTEGER,
     comment_ratio REAL NOT NULL DEFAULT 0,
     notes TEXT NOT NULL DEFAULT '',
     recorded_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sele_radar_imports (
+    day TEXT NOT NULL,
+    query TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    fetched_at REAL NOT NULL,
+    PRIMARY KEY(day, query)
 );
 CREATE TABLE IF NOT EXISTS draft_bank (
     draft_id TEXT PRIMARY KEY,
@@ -159,6 +178,35 @@ def canonical_platform(name: str) -> str:
     return key
 
 
+def load_targets(project_dir: Optional[Any] = None) -> List[str]:
+    """Read saved social targets from <project_dir>/STATE.json.
+
+    Missing dir/file/key or an empty list returns DEFAULT_PLATFORMS (7 lama),
+    so old projects keep working unchanged. Unknown names are an error,
+    never silently dropped.
+    """
+    if not project_dir:
+        return list(DEFAULT_PLATFORMS)
+    state = Path(project_dir) / "STATE.json"
+    if not state.is_file():
+        return list(DEFAULT_PLATFORMS)
+    try:
+        data = json.loads(state.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError("STATE.json tidak bisa dibaca: %s" % exc) from exc
+    raw = data.get("targets") if isinstance(data, dict) else None
+    if not raw:
+        return list(DEFAULT_PLATFORMS)
+    if not isinstance(raw, list):
+        raise ValueError("targets di STATE.json harus berupa list")
+    chosen: List[str] = []
+    for item in raw:
+        plat = canonical_platform(str(item))
+        if plat not in chosen:
+            chosen.append(plat)
+    return chosen or list(DEFAULT_PLATFORMS)
+
+
 def resolve_db_path(db_path: Optional[Path] = None) -> Path:
     if db_path is not None:
         return Path(db_path)
@@ -172,6 +220,34 @@ def ensure_social_tables(db_path: Optional[Path] = None) -> Path:
     ensure_schema(path)
     with closing(connect_db(path)) as conn:
         conn.executescript(SOCIAL_TABLES_SQL)
+        # Migration for DBs created before approval-bound queue (PR4).
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(social_queue)")}
+        for col, ddl in (
+            ("media_path", "ALTER TABLE social_queue ADD COLUMN media_path TEXT NOT NULL DEFAULT ''"),
+            ("account", "ALTER TABLE social_queue ADD COLUMN account TEXT NOT NULL DEFAULT ''"),
+            ("approval_hash", "ALTER TABLE social_queue ADD COLUMN approval_hash TEXT NOT NULL DEFAULT ''"),
+            ("approved_at", "ALTER TABLE social_queue ADD COLUMN approved_at REAL"),
+        ):
+            if col not in cols:
+                conn.execute(ddl)
+        # Migration: posts_log metrics become nullable (missing != 0, PR6).
+        row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table'"
+            " AND name='posts_log'").fetchone()
+        if row and "impressions INTEGER NOT NULL" in (row[0] or ""):
+            conn.executescript("""
+                ALTER TABLE posts_log RENAME TO posts_log_old;
+                CREATE TABLE posts_log (
+                    post_id TEXT PRIMARY KEY, platform TEXT NOT NULL,
+                    url TEXT NOT NULL DEFAULT '', format TEXT NOT NULL DEFAULT '',
+                    hook TEXT NOT NULL DEFAULT '', impressions INTEGER,
+                    likes INTEGER, comments_replies INTEGER,
+                    saves_bookmarks INTEGER, profile_visits INTEGER,
+                    new_followers INTEGER, published_at REAL,
+                    created_at REAL NOT NULL);
+                INSERT INTO posts_log SELECT * FROM posts_log_old;
+                DROP TABLE posts_log_old;
+            """)
         conn.commit()
     return path
 
@@ -284,11 +360,201 @@ def radar(rows: Sequence[Dict[str, Any]], bar: float = RADAR_BAR,
     }
 
 
+SELE_MCP_URL = "https://seleid.dev/mcp"
+
+
+def _default_mcp_fetcher(url: str, payload: Dict[str, Any],
+                         headers: Dict[str, str]) -> Any:
+    """POST one JSON-RPC message; returns (status, headers, body_text)."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode("utf-8"),
+        headers={**headers,
+                 "User-Agent": "SSRAM7A/1.0 (+https://github.com/fahmi0812/SSRAM7A)"},
+        method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.status, dict(resp.headers), resp.read().decode(
+                "utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        return exc.code, dict(exc.headers or {}), exc.read().decode(
+            "utf-8", "replace")
+
+
+def _parse_mcp_body(body: str) -> Dict[str, Any]:
+    """Parse a JSON-RPC response given as JSON or SSE (data: lines)."""
+    text = (body or "").strip()
+    if not text:
+        return {}
+    try:
+        parsed = json.loads(text)
+        return parsed if isinstance(parsed, dict) else {"result": parsed}
+    except json.JSONDecodeError:
+        pass
+    last: Dict[str, Any] = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("data:"):
+            chunk = line[5:].strip()
+            if chunk and chunk != "[DONE]":
+                try:
+                    parsed = json.loads(chunk)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(parsed, dict):
+                    last = parsed
+    if not last:
+        raise ValueError("respons MCP Sele tidak bisa diparse (bukan JSON/SSE)")
+    return last
+
+
+def _mcp_call(fetcher: Any, payload: Dict[str, Any],
+              session: Optional[str] = None) -> Any:
+    headers = {"Content-Type": "application/json",
+               "Accept": "application/json, text/event-stream"}
+    if session:
+        headers["Mcp-Session-Id"] = session
+    try:
+        status, resp_headers, body = fetcher(SELE_MCP_URL, payload, headers)
+    except Exception as exc:  # network down etc: clear error, no fake data
+        raise ValueError("impor MCP Sele gagal (network): %s" % exc) from exc
+    if status == 429:
+        raise ValueError("impor MCP Sele kena rate limit (429); "
+                         "hormati Retry-After, jangan bypass")
+    if status >= 400:
+        raise ValueError("impor MCP Sele gagal: HTTP %s" % status)
+    new_session = None
+    for key, value in (resp_headers or {}).items():
+        if key.lower() == "mcp-session-id":
+            new_session = value
+    return _parse_mcp_body(body), new_session or session
+
+
+def _sele_signals(result: Any) -> List[Dict[str, Any]]:
+    """Extract title/url signals; missing metrics stay 'belum ada'."""
+    items: List[Any] = []
+    def collect(node: Any) -> None:
+        if isinstance(node, list):
+            items.extend(x for x in node if isinstance(x, dict))
+        elif isinstance(node, dict):
+            for key in ("items", "results", "data", "catalogue", "posts"):
+                if isinstance(node.get(key), list):
+                    collect(node[key])
+                    return
+            if isinstance(node.get("structuredContent"), (dict, list)):
+                collect(node["structuredContent"])
+                return
+            content = node.get("content")
+            if isinstance(content, list):
+                for part in content:
+                    if isinstance(part, dict) and part.get("type") == "text":
+                        try:
+                            collect(json.loads(part.get("text") or ""))
+                        except (json.JSONDecodeError, TypeError):
+                            pass
+                return
+            if node.get("title") or node.get("url") or node.get("link"):
+                items.append(node)
+    collect(result)
+    signals = []
+    for item in items[:20]:
+        signals.append({
+            "title": _scrub(str(item.get("title") or item.get("name") or "")),
+            "url": str(item.get("url") or item.get("link")
+                       or item.get("canonical_url") or ""),
+            "platform": "seleverse",
+            "views": item.get("views", item.get("qualified_views", "belum ada")),
+            "likes": item.get("likes", "belum ada"),
+        })
+    return signals
+
+
+def radar_sele(query: str, db_path: Optional[Path] = None,
+               fetcher: Any = None, force: bool = False,
+               project_dir: Optional[Any] = None,
+               day: Optional[str] = None) -> Dict[str, Any]:
+    """Import public Sele catalogue signals via read-only MCP, cached daily.
+
+    Never posts. Network/HTTP failure is a clear error with no fake data.
+    """
+    q = (query or "").strip()[:80]
+    if not q:
+        raise ValueError("keywords wajib untuk radar --source sele")
+    if project_dir and "seleverse" not in load_targets(project_dir):
+        raise ValueError(
+            "seleverse tidak ada di targets project; tambahkan dulu via "
+            "ssram setup --targets ...,seleverse")
+    from datetime import date
+    day_key = day or date.today().isoformat()
+    path = ensure_social_tables(db_path)
+    if not force:
+        with closing(connect_db(path)) as conn:
+            row = conn.execute(
+                "SELECT payload_json, fetched_at FROM sele_radar_imports"
+                " WHERE day=? AND query=?", (day_key, q)).fetchone()
+        if row:
+            cached = json.loads(row[0])
+            cached["cached"] = True
+            cached["fetched_at"] = row[1]
+            return cached
+    fetch = fetcher or _default_mcp_fetcher
+    init, session = _mcp_call(fetch, {
+        "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {"protocolVersion": "2025-03-26", "capabilities": {},
+                   "clientInfo": {"name": "ssram7a", "version": "1.0"}}})
+    if init.get("error"):
+        raise ValueError("MCP Sele initialize error: %s" % init["error"])
+    _mcp_call(fetch, {"jsonrpc": "2.0",
+                      "method": "notifications/initialized"}, session)
+    listed, session = _mcp_call(fetch, {
+        "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}, session)
+    tools = ((listed.get("result") or {}).get("tools") or [])
+    tool = next((x for x in tools
+                 if isinstance(x, dict) and x.get("name") == "verse_catalogue_search"),
+                None)
+    if tools and tool is None:
+        raise ValueError("tool verse_catalogue_search tidak tersedia di MCP Sele")
+    props = {}
+    if tool:
+        props = ((tool.get("inputSchema") or {}).get("properties") or {})
+    arguments: Dict[str, Any] = {}
+    for key in ("query", "q", "keyword", "keywords", "search"):
+        if not props or key in props:
+            arguments[key] = q
+            break
+    for key in ("limit", "max_results", "count"):
+        if key in props:
+            arguments[key] = 20
+            break
+    called, _ = _mcp_call(fetch, {
+        "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+        "params": {"name": "verse_catalogue_search",
+                   "arguments": arguments}}, session)
+    if called.get("error"):
+        raise ValueError("MCP Sele tools/call error: %s" % called["error"])
+    signals = _sele_signals(called.get("result"))
+    out = {"mode": "radar", "source": "sele", "query": q, "day": day_key,
+           "signals": signals, "count": len(signals), "cached": False,
+           "a5": A5_NOTE,
+           "note": "Impor katalog publik read-only; metrik kosong = belum ada. "
+                   "Bukan perintah posting."}
+    now = _now()
+    with closing(connect_db(path)) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO sele_radar_imports"
+            "(day, query, payload_json, fetched_at) VALUES (?,?,?,?)",
+            (day_key, q, json.dumps(out, ensure_ascii=False), now))
+        conn.commit()
+    out["fetched_at"] = now
+    return out
+
+
 def distro(idea: str, platforms: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     core = _scrub(idea)
     if not core:
         raise ValueError("idea is empty")
-    chosen = [canonical_platform(p) for p in (platforms or ALL_PLATFORMS)]
+    chosen = [canonical_platform(p) for p in (platforms or DEFAULT_PLATFORMS)]
     drafts: List[Dict[str, Any]] = []
     for platform in chosen:
         meta = PLATFORM_FORMATS[platform]
@@ -305,6 +571,8 @@ def distro(idea: str, platforms: Optional[Sequence[str]] = None) -> Dict[str, An
             body = "%s. Hook 3 detik, teks layar, satu ajakan." % core
         elif platform == "instagram":
             body = "%s. Simpan jika langkahnya kepakai." % core
+        elif platform == "seleverse":
+            body = "%s. Griot/voice pendek, ajak ngobrol di komentar." % core
         else:
             body = "%s. Konteks komunitas, caption lebih panjang." % core
         cleaned = humanize(body)["text"]
@@ -329,8 +597,41 @@ def distro(idea: str, platforms: Optional[Sequence[str]] = None) -> Dict[str, An
     }
 
 
+def _approval_hash(row: Dict[str, Any]) -> str:
+    payload = json.dumps([
+        row.get("draft") or "", row.get("media_path") or "",
+        row.get("account") or "", row.get("platform") or "",
+        row.get("due_at"),
+    ], ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def parse_due(value: Any) -> Optional[float]:
+    """Parse ISO8601 (or epoch seconds) into epoch float; empty -> None."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    from datetime import datetime
+    raw = str(value).strip()
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("due harus ISO8601, mis. 2026-12-31T19:00:00+07:00") from exc
+    return dt.timestamp()
+
+
+def _queue_row(conn: Any, item_id: str) -> Dict[str, Any]:
+    row = conn.execute(
+        "SELECT * FROM social_queue WHERE item_id = ?", (item_id,)).fetchone()
+    if row is None:
+        raise ValueError("queue item not found: %s" % item_id)
+    return dict(row)
+
+
 def queue_add(idea: str, platform: str, draft: str = "",
               due_at: Optional[float] = None,
+              media_path: str = "", account: str = "",
               db_path: Optional[Path] = None) -> Dict[str, Any]:
     path = ensure_social_tables(db_path)
     plat = canonical_platform(platform)
@@ -340,12 +641,61 @@ def queue_add(idea: str, platform: str, draft: str = "",
     with closing(connect_db(path)) as conn:
         conn.execute(
             "INSERT INTO social_queue(item_id, idea, platform, format, draft, status,"
-            " due_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            " due_at, media_path, account, approval_hash, approved_at,"
+            " created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (item_id, _scrub(idea), plat, PLATFORM_FORMATS[plat]["format"], body,
-             "draft", due_at, now, now),
+             "draft", due_at, media_path or "", account or "", "", None, now, now),
         )
         conn.commit()
-    return {"item_id": item_id, "platform": plat, "status": "draft", "a5": A5_NOTE}
+    return {"item_id": item_id, "platform": plat, "status": "draft",
+            "due_at": due_at, "media_path": media_path or "",
+            "account": account or "", "a5": A5_NOTE}
+
+
+def queue_approve(item_id: str, db_path: Optional[Path] = None) -> Dict[str, Any]:
+    """Approve exact content: hash binds draft+media+account+platform+due."""
+    path = ensure_social_tables(db_path)
+    now = _now()
+    with closing(connect_db(path)) as conn:
+        row = _queue_row(conn, item_id)
+        digest = _approval_hash(row)
+        conn.execute(
+            "UPDATE social_queue SET status='approved', approval_hash=?,"
+            " approved_at=?, updated_at=? WHERE item_id=?",
+            (digest, now, now, item_id))
+        conn.commit()
+    return {"item_id": item_id, "status": "approved",
+            "approval_hash": digest, "approved_at": now, "a5": A5_NOTE}
+
+
+def queue_edit(item_id: str, draft: Optional[str] = None,
+               media_path: Optional[str] = None,
+               account: Optional[str] = None,
+               due_at: Any = ...,
+               db_path: Optional[Path] = None) -> Dict[str, Any]:
+    """Edit content; any edit voids approval (must approve again)."""
+    path = ensure_social_tables(db_path)
+    with closing(connect_db(path)) as conn:
+        row = _queue_row(conn, item_id)
+        if draft is not None:
+            row["draft"] = _scrub(draft)
+        if media_path is not None:
+            row["media_path"] = media_path
+        if account is not None:
+            row["account"] = account
+        if due_at is not ...:
+            row["due_at"] = parse_due(due_at)
+        conn.execute(
+            "UPDATE social_queue SET draft=?, media_path=?, account=?, due_at=?,"
+            " status='draft', approval_hash='', approved_at=NULL, updated_at=?"
+            " WHERE item_id=?",
+            (row["draft"], row["media_path"], row["account"], row["due_at"],
+             _now(), item_id))
+        conn.commit()
+        updated = _queue_row(conn, item_id)
+    return {"item_id": item_id, "status": "draft",
+            "approval_hash": "", "item": updated, "a5": A5_NOTE,
+            "note": "Isi berubah: persetujuan lama batal, wajib approve ulang."}
 
 
 def queue_list(status: Optional[str] = None, due_only: bool = False,
@@ -375,18 +725,27 @@ def queue_set_status(item_id: str, status: str,
                      db_path: Optional[Path] = None) -> Dict[str, Any]:
     if status not in QUEUE_STATUSES:
         raise ValueError("unknown queue status: %s" % status)
-    if status == "posted_manual":
-        # Manual mark only; this tool never publishes.
-        pass
+    if status == "approved":
+        return queue_approve(item_id, db_path=db_path)
     path = ensure_social_tables(db_path)
     with closing(connect_db(path)) as conn:
-        cur = conn.execute(
-            "UPDATE social_queue SET status = ?, updated_at = ? WHERE item_id = ?",
+        row = _queue_row(conn, item_id)
+        if status in ("scheduled", "posted_manual"):
+            if row.get("status") not in ("approved", "scheduled") or \
+                    not row.get("approval_hash") or \
+                    row["approval_hash"] != _approval_hash(row):
+                raise ValueError(
+                    "status %s butuh approval terikat isi yang cocok; "
+                    "jalankan queue approve dulu (isi berubah = approve ulang)"
+                    % status)
+        extra = ""
+        if status == "draft":
+            extra = ", approval_hash='', approved_at=NULL"
+        conn.execute(
+            "UPDATE social_queue SET status = ?, updated_at = ?%s WHERE item_id = ?" % extra,
             (status, _now(), item_id),
         )
         conn.commit()
-        if cur.rowcount != 1:
-            raise ValueError("queue item not found: %s" % item_id)
     return {"item_id": item_id, "status": status, "a5": A5_NOTE}
 
 
@@ -626,6 +985,108 @@ def proof_draft(notes: str, metrics: Optional[Dict[str, Any]] = None,
     }
 
 
+def _resolve_platforms(platforms: Optional[Sequence[str]] = None,
+                       project_dir: Optional[Any] = None) -> List[str]:
+    if platforms:
+        chosen: List[str] = []
+        for item in platforms:
+            plat = canonical_platform(str(item))
+            if plat not in chosen:
+                chosen.append(plat)
+        return chosen
+    if project_dir:
+        return load_targets(project_dir)
+    return list(DEFAULT_PLATFORMS)
+
+
+def audit_profile(text: str, platforms: Optional[Sequence[str]] = None,
+                  project_dir: Optional[Any] = None) -> Dict[str, Any]:
+    """Offline compliance/profile checklist per target. Draft-first, no posting."""
+    core = _scrub(text)
+    if not core:
+        raise ValueError("text is empty")
+    chosen = _resolve_platforms(platforms, project_dir)
+    rows = []
+    for plat in chosen:
+        lint = caption_lint(core, platform=plat)
+        checks = [
+            {"check": "caption_length", "status": next(
+                c["status"] for c in lint["checks"] if c["check"] == "length"),
+             "detail": "%s limit %s karakter (advisory)" % (
+                 PLATFORMS[plat]["label"], PLATFORMS[plat]["limit"])},
+            {"check": "no_fake_engagement", "status": "PASS",
+             "detail": "Tidak ada bot like/follow/komen/view; interaksi manual manusia."},
+            {"check": "approval_gate", "status": "PASS",
+             "detail": "Posting/balasan hanya setelah kata post/kirim dari pemilik akun."},
+            {"check": "ai_disclosure", "status": "WARN",
+             "detail": "Cek label AI di platform sebelum terbit bila konten AI-generated."},
+        ]
+        if plat == "seleverse":
+            checks.append({"check": "sele_manual_posting", "status": "WARN",
+                           "detail": "Posting Sele manual sampai jalur resmi rilis; "
+                                     "Brief maks 500 karakter."})
+        rows.append({"platform": plat, "label": PLATFORMS[plat]["label"],
+                     "format": PLATFORM_FORMATS[plat]["format"],
+                     "checks": checks, "lint": lint})
+    return {"mode": "audit", "targets": chosen, "platforms": rows,
+            "a5": A5_NOTE, "note": "Checklist offline; bukan audit akun live."}
+
+
+def content_plan(text: str, days: int = 30,
+                 platforms: Optional[Sequence[str]] = None,
+                 project_dir: Optional[Any] = None) -> Dict[str, Any]:
+    """Deterministic 7/30-day draft plan rotating across targets."""
+    core = _scrub(text)
+    if not core:
+        raise ValueError("text is empty")
+    if days not in (7, 30):
+        raise ValueError("days harus 7 atau 30")
+    chosen = _resolve_platforms(platforms, project_dir)
+    entries = []
+    for day in range(1, days + 1):
+        plat = chosen[(day - 1) % len(chosen)]
+        entries.append({
+            "day": day, "platform": plat,
+            "format": PLATFORM_FORMATS[plat]["format"],
+            "aspect": PLATFORM_FORMATS[plat]["aspect"],
+            "tema": core,
+            "angle": ENGAGE_ANGLES[plat][(day - 1) % len(ENGAGE_ANGLES[plat])],
+            "status": "draft",
+        })
+    return {"mode": "plan", "days": days, "targets": chosen,
+            "entries": entries, "a5": A5_NOTE,
+            "note": "Rencana draf; tiap posting tetap butuh persetujuan isi."}
+
+
+def short_video_brief(text: str, platforms: Optional[Sequence[str]] = None,
+                      project_dir: Optional[Any] = None) -> Dict[str, Any]:
+    """Short-video brief: hook, beats, caption lint per target."""
+    core = _scrub(text)
+    if not core:
+        raise ValueError("text is empty")
+    chosen = _resolve_platforms(platforms, project_dir)
+    hook = core.splitlines()[0].strip()
+    rows = []
+    for plat in chosen:
+        note = ""
+        if plat == "seleverse":
+            note = "Griot maks 3 menit; voice maks 7 menit/64MB; upload manual."
+        rows.append({"platform": plat, "label": PLATFORMS[plat]["label"],
+                     "format": PLATFORM_FORMATS[plat]["format"],
+                     "aspect": PLATFORM_FORMATS[plat]["aspect"],
+                     "caption_lint": caption_lint(core, platform=plat),
+                     "note": note})
+    return {"mode": "short-video", "hook": hook,
+            "hookscore": hookscore_one(hook), "beats": beats(core),
+            "shotlist": [
+                {"t": "0-3s", "shot": "Hook visual + teks layar: %s" % hook[:80]},
+                {"t": "3-15s", "shot": "Bukti/konflik utama, satu klaim per beat."},
+                {"t": "15-20s", "shot": "Payoff/twist, lalu satu pertanyaan komentar."},
+            ],
+            "targets": chosen, "platforms": rows, "a5": A5_NOTE,
+            "note": "Brief draf offline; render dan posting butuh persetujuan."}
+
+
 def distro_enqueue(idea: str, db_path: Optional[Path] = None,
                    platforms: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     packed = distro(idea, platforms=platforms)
@@ -653,7 +1114,8 @@ def _read_cli_input(path: Optional[str], text: Optional[str]) -> str:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="social_ops")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("radar", "distro", "queue", "desk", "cuan", "proof"):
+    for name in ("radar", "distro", "queue", "desk", "cuan", "proof",
+                 "audit", "plan", "short-video"):
         p = sub.add_parser(name)
         p.add_argument("input", nargs="?", default="-")
         p.add_argument("--text")
@@ -661,6 +1123,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         p.add_argument("--db")
         p.add_argument("--platform", default="")
         p.add_argument("--platforms", default="")
+        p.add_argument("--project", default="")
+        p.add_argument("--days", type=int, default=30)
+        p.add_argument("--due", default="")
+        p.add_argument("--media", default="")
+        p.add_argument("--account", default="")
+        p.add_argument("--source", default="")
+        p.add_argument("--force", action="store_true")
         p.add_argument("--keywords", default="")
         p.add_argument("--bar", type=float, default=RADAR_BAR)
         p.add_argument("--aspect", default="9:16", choices=("9:16", "1:1", "16:9"))
@@ -680,28 +1149,59 @@ def main(argv: Optional[List[str]] = None) -> int:
     db = Path(args.db) if args.db else None
     try:
         raw = ""
-        if args.cmd in ("radar", "distro", "desk", "proof") or (
+        if args.cmd in ("radar", "distro", "desk", "proof", "audit", "plan",
+                        "short-video") or (
                 args.cmd == "queue" and args.action == "add") or (
                 args.cmd == "cuan" and args.action == "add"):
             raw = _read_cli_input(args.input, args.text)
         if args.cmd == "radar":
             kws = [k.strip() for k in args.keywords.split(",") if k.strip()]
-            result: Any = radar(parse_signal_rows(raw), bar=args.bar, keywords=kws)
+            result: Any = (radar_sele(" ".join(kws) or raw, db_path=db,
+                                      force=args.force,
+                                      project_dir=args.project or None)
+                           if args.source == "sele"
+                           else radar(parse_signal_rows(raw), bar=args.bar,
+                                      keywords=kws))
         elif args.cmd == "distro":
             plats = [p.strip() for p in args.platforms.split(",") if p.strip()] or None
+            if plats is None and args.project:
+                plats = load_targets(args.project)
             result = (distro_enqueue(raw, db_path=db, platforms=plats) if args.enqueue
                       else distro(raw, platforms=plats))
         elif args.cmd == "queue":
             if args.action == "add":
                 if not args.platform:
                     raise ValueError("--platform required for queue add")
-                result = queue_add(raw, args.platform, db_path=db)
+                result = queue_add(raw, args.platform, due_at=parse_due(args.due),
+                                   media_path=args.media, account=args.account,
+                                   db_path=db)
             elif args.action == "due":
                 result = queue_list(due_only=True, db_path=db)
+            elif args.action == "approve":
+                result = queue_approve(args.id, db_path=db)
+            elif args.action == "edit":
+                result = queue_edit(
+                    args.id,
+                    draft=raw if args.text is not None else None,
+                    media_path=args.media or None,
+                    account=args.account or None,
+                    due_at=parse_due(args.due) if args.due else ...,
+                    db_path=db)
             elif args.action == "set":
                 result = queue_set_status(args.id, args.status, db_path=db)
             else:
                 result = queue_list(status=args.status or None, db_path=db)
+        elif args.cmd in ("audit", "plan", "short-video"):
+            plats = [p.strip() for p in args.platforms.split(",") if p.strip()] or None
+            if args.cmd == "audit":
+                result = audit_profile(raw, platforms=plats,
+                                       project_dir=args.project or None)
+            elif args.cmd == "plan":
+                result = content_plan(raw, days=args.days, platforms=plats,
+                                      project_dir=args.project or None)
+            else:
+                result = short_video_brief(raw, platforms=plats,
+                                           project_dir=args.project or None)
         elif args.cmd == "desk":
             result = desk_pack(raw, aspect=args.aspect, caption=args.caption,
                                alt_text=args.alt_text, title=args.title)

@@ -2868,18 +2868,40 @@ def cmd_sosmed(args: argparse.Namespace) -> None:
             }
         elif args.action == "radar":
             kws = [k.strip() for k in (args.keywords or "").split(",") if k.strip()]
-            res = ops.radar(ops.parse_signal_rows(raw), bar=args.bar, keywords=kws)
+            if getattr(args, "source", "") == "sele":
+                res = ops.radar_sele(" ".join(kws) or raw, db_path=db,
+                                     force=getattr(args, "force", False),
+                                     project_dir=getattr(args, "project", "") or None)
+            else:
+                res = ops.radar(ops.parse_signal_rows(raw), bar=args.bar, keywords=kws)
         elif args.action == "distro":
             plats = [p.strip() for p in (args.platforms or "").split(",") if p.strip()] or None
+            if plats is None and getattr(args, "project", ""):
+                plats = ops.load_targets(args.project)
             res = (ops.distro_enqueue(raw, db_path=db, platforms=plats) if args.enqueue
                    else ops.distro(raw, platforms=plats))
         elif args.action == "queue":
             if args.op == "add":
                 if not args.platform:
                     raise ValueError("--platform wajib untuk queue add")
-                res = ops.queue_add(raw, args.platform, db_path=db)
+                res = ops.queue_add(raw, args.platform,
+                                    due_at=ops.parse_due(getattr(args, "due", "")),
+                                    media_path=getattr(args, "media", ""),
+                                    account=getattr(args, "account", ""),
+                                    db_path=db)
             elif args.op == "due":
                 res = ops.queue_list(due_only=True, db_path=db)
+            elif args.op == "approve":
+                res = ops.queue_approve(args.id, db_path=db)
+            elif args.op == "edit":
+                res = ops.queue_edit(
+                    args.id,
+                    draft=raw if getattr(args, "text", None) is not None else None,
+                    media_path=getattr(args, "media", "") or None,
+                    account=getattr(args, "account", "") or None,
+                    due_at=(ops.parse_due(args.due)
+                            if getattr(args, "due", "") else ...),
+                    db_path=db)
             elif args.op == "set":
                 res = ops.queue_set_status(args.id, args.status, db_path=db)
             else:
@@ -2909,8 +2931,28 @@ def cmd_sosmed(args: argparse.Namespace) -> None:
             if not getattr(args, "text", None):
                 args.text = raw
             res = growth.dispatch(args.action, args, db_path=db)
+        elif args.action in ("audit", "plan", "short-video"):
+            plats = [p.strip() for p in (args.platforms or "").split(",") if p.strip()] or None
+            if not plats and args.platform:
+                plats = [args.platform]
+            proj = getattr(args, "project", "") or None
+            if args.action == "audit":
+                res = ops.audit_profile(raw, platforms=plats, project_dir=proj)
+            elif args.action == "plan":
+                res = ops.content_plan(raw, days=getattr(args, "days", 30),
+                                       platforms=plats, project_dir=proj)
+            else:
+                res = ops.short_video_brief(raw, platforms=plats, project_dir=proj)
         elif args.action == "caption":
-            res = caption_lint(raw, platform=args.platform or "instagram")
+            if args.platform:
+                res = caption_lint(raw, platform=args.platform)
+            elif getattr(args, "project", ""):
+                targets = ops.load_targets(args.project)
+                res = {"targets": targets,
+                       "results": [caption_lint(raw, platform=t) for t in targets],
+                       "a5": ops.A5_NOTE}
+            else:
+                res = caption_lint(raw, platform="instagram")
         elif args.action == "humanize":
             res = humanize(raw)
         elif args.action == "detect":
@@ -3753,12 +3795,19 @@ def main() -> None:
         default="menu",
         choices=["menu", "radar", "distro", "queue", "desk", "cuan", "proof",
                  "brief", "track", "ritual", "milestone", "export",
-                 "caption", "humanize", "detect", "hookscore"],
+                 "caption", "humanize", "detect", "hookscore",
+                 "audit", "plan", "short-video"],
     )
     sosmed_parser.add_argument("--text", type=str, default=None)
     sosmed_parser.add_argument("--input", type=str, default=None)
     sosmed_parser.add_argument("--platform", type=str, default="")
     sosmed_parser.add_argument("--platforms", type=str, default="")
+    sosmed_parser.add_argument("--project", type=str, default="")
+    sosmed_parser.add_argument("--days", type=int, default=30)
+    sosmed_parser.add_argument("--due", type=str, default="")
+    sosmed_parser.add_argument("--media", type=str, default="")
+    sosmed_parser.add_argument("--source", type=str, default="")
+    sosmed_parser.add_argument("--force", action="store_true")
     sosmed_parser.add_argument("--keywords", type=str, default="")
     sosmed_parser.add_argument("--bar", type=float, default=55.0)
     sosmed_parser.add_argument("--aspect", type=str, default="9:16",
@@ -3768,7 +3817,7 @@ def main() -> None:
     sosmed_parser.add_argument("--title", type=str, default="")
     sosmed_parser.add_argument("--enqueue", action="store_true")
     sosmed_parser.add_argument("--op", type=str, default="list",
-                               help="queue/cuan sub-action: add|list|due|set|draft|advance|close")
+                               help="queue/cuan sub-action: add|list|due|set|approve|edit|draft|advance|close")
     sosmed_parser.add_argument("--id", type=str, default="")
     sosmed_parser.add_argument("--status", type=str, default="")
     sosmed_parser.add_argument("--channel", type=str, default="email")

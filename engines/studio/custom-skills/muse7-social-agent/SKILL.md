@@ -1,13 +1,13 @@
 ---
 name: Muse7 Social Agent
 domain: social
-description: Sosmed: radar distro cuan IG TikTok YouTube X Threads LinkedIn Facebook.
+description: Sosmed: radar distro cuan IG TikTok YouTube X Threads LinkedIn Facebook SeleVerse.
 ---
 
 # Muse7 Social Agent
 
 Draft dan audit untuk **semua sosmed**: Instagram, TikTok, YouTube Shorts,
-X, Threads, LinkedIn, Facebook. Bukan X-only. Alat offline:
+X, Threads, LinkedIn, Facebook, SeleVerse/SeleVista. Bukan X-only. Alat offline:
 `muse7agency sosmed <cmd> --json`, `tools/social_agent.py`, `tools/social_ops.py`.
 
 ## Perintah chat
@@ -36,7 +36,7 @@ X, Threads, LinkedIn, Facebook. Bukan X-only. Alat offline:
 | Mode | Hasil |
 |---|---|
 | `radar` | Triase sinyal lintas platform; brief reply/quote/duet/stitch. Diam jika di bawah ambang. |
-| `distro` | Satu ide jadi draft native 7 platform + antrean SQLite `social_queue`. |
+| `distro` | Satu ide jadi draft native per target project (`--project`, STATE.json `targets`; tanpa project = 7 platform lama) + antrean SQLite `social_queue`. |
 | `humanize` | Buang jejak AI, jaga suara + angka, tampilkan catatan ubahan. |
 | `desk` | Paket klip/still/thumbnail `9:16` `1:1` `16:9`: timestamp, caption, alt-text. |
 | `cuan` | Lead SQLite, cadence Day 0/3/7, draft email/X/IG/LinkedIn/Threads. Loop closer. |
@@ -58,6 +58,7 @@ X, Threads, LinkedIn, Facebook. Bukan X-only. Alat offline:
 | Threads | percakapan | reply, quote |
 | LinkedIn | pos profesional | comment |
 | Facebook | Reels, grup, halaman | comment |
+| SeleVerse/SeleVista | Griot/voice pendek, Brief maks 500 karakter | comment, conversation |
 
 Satu ide ditulis ulang per platform: hook, panjang, ajakan, tautan.
 

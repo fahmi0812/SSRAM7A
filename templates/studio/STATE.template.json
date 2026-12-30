@@ -6,6 +6,7 @@
   "updated_at": null,
   "active_episode": 1,
   "status": "idle",
+  "targets": [],
   "sessions": {
     "scout": "",
     "studio": ""

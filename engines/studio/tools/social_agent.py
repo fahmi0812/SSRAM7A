@@ -30,11 +30,14 @@ PLATFORMS: Dict[str, Dict[str, Any]] = {
     "threads": {"label": "Threads", "limit": 500, "preview": 500, "hashtags": 1},
     "linkedin": {"label": "LinkedIn", "limit": 3000, "preview": 140, "hashtags": 5},
     "facebook": {"label": "Facebook", "limit": 5000, "preview": 250, "hashtags": 5},
+    # SeleVerse Brief limit 500 chars (seleverse.com/faq, checked 2026-12-30);
+    # preview/hashtags are advisory defaults, not platform-published limits.
+    "seleverse": {"label": "SeleVerse/SeleVista", "limit": 500, "preview": 125, "hashtags": 3},
 }
 ALIASES = {
     "ig": "instagram", "yt": "youtube", "twitter": "x", "fb": "facebook",
     "li": "linkedin", "shorts": "youtube", "youtube_shorts": "youtube",
-    "ytshorts": "youtube",
+    "ytshorts": "youtube", "selevista": "seleverse", "sele": "seleverse",
 }
 
 WORD_RE = re.compile(r"[A-Za-z0-9À-ÿ$%'’\-]+")
