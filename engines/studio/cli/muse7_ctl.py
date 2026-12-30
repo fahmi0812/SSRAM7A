@@ -2871,6 +2871,8 @@ def cmd_sosmed(args: argparse.Namespace) -> None:
             res = ops.radar(ops.parse_signal_rows(raw), bar=args.bar, keywords=kws)
         elif args.action == "distro":
             plats = [p.strip() for p in (args.platforms or "").split(",") if p.strip()] or None
+            if plats is None and getattr(args, "project", ""):
+                plats = ops.load_targets(args.project)
             res = (ops.distro_enqueue(raw, db_path=db, platforms=plats) if args.enqueue
                    else ops.distro(raw, platforms=plats))
         elif args.action == "queue":
@@ -2910,7 +2912,15 @@ def cmd_sosmed(args: argparse.Namespace) -> None:
                 args.text = raw
             res = growth.dispatch(args.action, args, db_path=db)
         elif args.action == "caption":
-            res = caption_lint(raw, platform=args.platform or "instagram")
+            if args.platform:
+                res = caption_lint(raw, platform=args.platform)
+            elif getattr(args, "project", ""):
+                targets = ops.load_targets(args.project)
+                res = {"targets": targets,
+                       "results": [caption_lint(raw, platform=t) for t in targets],
+                       "a5": ops.A5_NOTE}
+            else:
+                res = caption_lint(raw, platform="instagram")
         elif args.action == "humanize":
             res = humanize(raw)
         elif args.action == "detect":
@@ -3759,6 +3769,7 @@ def main() -> None:
     sosmed_parser.add_argument("--input", type=str, default=None)
     sosmed_parser.add_argument("--platform", type=str, default="")
     sosmed_parser.add_argument("--platforms", type=str, default="")
+    sosmed_parser.add_argument("--project", type=str, default="")
     sosmed_parser.add_argument("--keywords", type=str, default="")
     sosmed_parser.add_argument("--bar", type=float, default=55.0)
     sosmed_parser.add_argument("--aspect", type=str, default="9:16",

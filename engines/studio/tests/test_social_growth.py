@@ -92,7 +92,7 @@ class TestSocialGrowth(unittest.TestCase):
         brief = growth.morning_brief(db_path=self.db, day="2026-12-24")
         self.assertEqual(brief["coordinator"], 1)
         self.assertEqual(brief["platforms"], list(ALL_PLATFORMS))
-        self.assertEqual(len(brief["growth_lines"]), 7)
+        self.assertEqual(len(brief["growth_lines"]), len(ALL_PLATFORMS))
         self.assertIn("facebook", brief["rest_days"])
         self.assertTrue(any("instagram" in line for line in brief["growth_lines"]))
         self.assertTrue(any("linkedin" in line for line in brief["growth_lines"]))

@@ -62,6 +62,7 @@ FIRST_HOUR_KIND: Dict[str, str] = {
     "facebook": "comment",
     "x": "reply",
     "threads": "reply",
+    "seleverse": "comment",
 }
 
 

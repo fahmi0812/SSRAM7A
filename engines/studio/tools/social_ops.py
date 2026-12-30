@@ -33,6 +33,11 @@ from tools.social_agent import (
 
 ALL_PLATFORMS: Tuple[str, ...] = (
     "instagram", "tiktok", "youtube", "x", "threads", "linkedin", "facebook",
+    "seleverse",
+)
+# Projects without saved targets keep the pre-SeleVerse behaviour (7 lama).
+DEFAULT_PLATFORMS: Tuple[str, ...] = (
+    "instagram", "tiktok", "youtube", "x", "threads", "linkedin", "facebook",
 )
 PLATFORM_FORMATS: Dict[str, Dict[str, str]] = {
     "instagram": {"format": "reels_carousel", "aspect": "9:16", "alt_aspect": "1:1"},
@@ -42,6 +47,7 @@ PLATFORM_FORMATS: Dict[str, Dict[str, str]] = {
     "threads": {"format": "conversation", "aspect": "1:1", "alt_aspect": "9:16"},
     "linkedin": {"format": "professional_post", "aspect": "1:1", "alt_aspect": "16:9"},
     "facebook": {"format": "reels_page", "aspect": "9:16", "alt_aspect": "1:1"},
+    "seleverse": {"format": "griot_voice", "aspect": "9:16", "alt_aspect": "1:1"},
 }
 ENGAGE_ANGLES: Dict[str, Tuple[str, ...]] = {
     "instagram": ("comment", "remix"),
@@ -51,6 +57,7 @@ ENGAGE_ANGLES: Dict[str, Tuple[str, ...]] = {
     "threads": ("reply", "quote"),
     "linkedin": ("comment", "repost_note"),
     "facebook": ("comment", "share_note"),
+    "seleverse": ("comment", "conversation"),
 }
 DESK_ASPECTS: Dict[str, Dict[str, Any]] = {
     "9:16": {"width": 1080, "height": 1920, "safe": "tengah 80% vertikal"},
@@ -157,6 +164,35 @@ def canonical_platform(name: str) -> str:
     if key not in PLATFORMS:
         raise ValueError("unknown platform: %s" % name)
     return key
+
+
+def load_targets(project_dir: Optional[Any] = None) -> List[str]:
+    """Read saved social targets from <project_dir>/STATE.json.
+
+    Missing dir/file/key or an empty list returns DEFAULT_PLATFORMS (7 lama),
+    so old projects keep working unchanged. Unknown names are an error,
+    never silently dropped.
+    """
+    if not project_dir:
+        return list(DEFAULT_PLATFORMS)
+    state = Path(project_dir) / "STATE.json"
+    if not state.is_file():
+        return list(DEFAULT_PLATFORMS)
+    try:
+        data = json.loads(state.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError("STATE.json tidak bisa dibaca: %s" % exc) from exc
+    raw = data.get("targets") if isinstance(data, dict) else None
+    if not raw:
+        return list(DEFAULT_PLATFORMS)
+    if not isinstance(raw, list):
+        raise ValueError("targets di STATE.json harus berupa list")
+    chosen: List[str] = []
+    for item in raw:
+        plat = canonical_platform(str(item))
+        if plat not in chosen:
+            chosen.append(plat)
+    return chosen or list(DEFAULT_PLATFORMS)
 
 
 def resolve_db_path(db_path: Optional[Path] = None) -> Path:
@@ -288,7 +324,7 @@ def distro(idea: str, platforms: Optional[Sequence[str]] = None) -> Dict[str, An
     core = _scrub(idea)
     if not core:
         raise ValueError("idea is empty")
-    chosen = [canonical_platform(p) for p in (platforms or ALL_PLATFORMS)]
+    chosen = [canonical_platform(p) for p in (platforms or DEFAULT_PLATFORMS)]
     drafts: List[Dict[str, Any]] = []
     for platform in chosen:
         meta = PLATFORM_FORMATS[platform]
@@ -305,6 +341,8 @@ def distro(idea: str, platforms: Optional[Sequence[str]] = None) -> Dict[str, An
             body = "%s. Hook 3 detik, teks layar, satu ajakan." % core
         elif platform == "instagram":
             body = "%s. Simpan jika langkahnya kepakai." % core
+        elif platform == "seleverse":
+            body = "%s. Griot/voice pendek, ajak ngobrol di komentar." % core
         else:
             body = "%s. Konteks komunitas, caption lebih panjang." % core
         cleaned = humanize(body)["text"]
@@ -661,6 +699,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         p.add_argument("--db")
         p.add_argument("--platform", default="")
         p.add_argument("--platforms", default="")
+        p.add_argument("--project", default="")
         p.add_argument("--keywords", default="")
         p.add_argument("--bar", type=float, default=RADAR_BAR)
         p.add_argument("--aspect", default="9:16", choices=("9:16", "1:1", "16:9"))
@@ -689,6 +728,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             result: Any = radar(parse_signal_rows(raw), bar=args.bar, keywords=kws)
         elif args.cmd == "distro":
             plats = [p.strip() for p in args.platforms.split(",") if p.strip()] or None
+            if plats is None and args.project:
+                plats = load_targets(args.project)
             result = (distro_enqueue(raw, db_path=db, platforms=plats) if args.enqueue
                       else distro(raw, platforms=plats))
         elif args.cmd == "queue":

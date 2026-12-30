@@ -24,7 +24,7 @@ class TestSocialOps(unittest.TestCase):
     def test_all_seven_platforms_in_distro(self) -> None:
         result = ops.distro("3 kesalahan hook yang bikin penonton pergi")
         platforms = [row["platform"] for row in result["drafts"]]
-        self.assertEqual(platforms, list(ops.ALL_PLATFORMS))
+        self.assertEqual(platforms, list(ops.DEFAULT_PLATFORMS))
         self.assertEqual(result["count"], 7)
         drafts = [row["draft"] for row in result["drafts"]]
         self.assertEqual(len(set(drafts)), 7)
@@ -141,6 +141,56 @@ class TestSocialOps(unittest.TestCase):
         self.assertEqual(result["platform"], "linkedin")
         length = [c for c in result["checks"] if c["check"] == "length"][0]
         self.assertEqual(length["status"], "PASS")
+
+    def test_seleverse_platform_and_aliases(self) -> None:
+        self.assertIn("seleverse", ops.ALL_PLATFORMS)
+        self.assertEqual(len(ops.ALL_PLATFORMS), 8)
+        self.assertNotIn("seleverse", ops.DEFAULT_PLATFORMS)
+        self.assertEqual(ops.canonical_platform("selevista"), "seleverse")
+        self.assertEqual(ops.canonical_platform("sele"), "seleverse")
+        from tools.social_agent import caption_lint
+        over = caption_lint("a" * 501, platform="seleverse")
+        length = [c for c in over["checks"] if c["check"] == "length"][0]
+        self.assertEqual(length["status"], "FAIL")
+
+    def test_load_targets_defaults_and_saved(self) -> None:
+        self.assertEqual(ops.load_targets(None), list(ops.DEFAULT_PLATFORMS))
+        proj = Path(self.tmp.name) / "proj"
+        proj.mkdir()
+        self.assertEqual(ops.load_targets(proj), list(ops.DEFAULT_PLATFORMS))
+        (proj / "STATE.json").write_text(json.dumps(
+            {"targets": ["instagram", "tiktok", "seleverse", "ig"]}))
+        self.assertEqual(ops.load_targets(proj),
+                         ["instagram", "tiktok", "seleverse"])
+        (proj / "STATE.json").write_text(json.dumps({"targets": []}))
+        self.assertEqual(ops.load_targets(proj), list(ops.DEFAULT_PLATFORMS))
+        (proj / "STATE.json").write_text(json.dumps({"targets": ["nope"]}))
+        with self.assertRaises(ValueError):
+            ops.load_targets(proj)
+
+    def test_distro_uses_project_targets_via_cli(self) -> None:
+        proj = Path(self.tmp.name) / "proj2"
+        proj.mkdir()
+        (proj / "STATE.json").write_text(json.dumps(
+            {"targets": ["instagram", "seleverse"]}))
+        env = os.environ.copy()
+        env["MUSE7_DATA_DIR"] = self.tmp.name
+        env["MUSE7_HOME"] = str(REPO_ROOT)
+        proc = subprocess.run(
+            [sys.executable, "cli/muse7_ctl.py", "sosmed", "distro",
+             "--text", "Satu ide inti", "--project", str(proj), "--json"],
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=30, env=env)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["platforms"], ["instagram", "seleverse"])
+        cap = subprocess.run(
+            [sys.executable, "cli/muse7_ctl.py", "sosmed", "caption",
+             "--text", "Halo 3 bukti nyata", "--project", str(proj), "--json"],
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=30, env=env)
+        self.assertEqual(cap.returncode, 0, cap.stderr)
+        cap_payload = json.loads(cap.stdout)
+        self.assertEqual(cap_payload["targets"], ["instagram", "seleverse"])
+        self.assertEqual(len(cap_payload["results"]), 2)
 
 
 if __name__ == "__main__":
