@@ -227,6 +227,73 @@ class TestSocialOps(unittest.TestCase):
             self.assertEqual(payload["mode"], action)
             self.assertEqual(payload["targets"], ["instagram", "seleverse"])
 
+    def test_queue_approval_bound_to_content(self) -> None:
+        added = ops.queue_add("ide", "seleverse", draft="Brief final",
+                              due_at=ops.parse_due("2026-12-31T19:00:00+07:00"),
+                              media_path="ep1.mp4", account="@studiozxz",
+                              db_path=self.db)
+        with self.assertRaises(ValueError):
+            ops.queue_set_status(added["item_id"], "scheduled", db_path=self.db)
+        approved = ops.queue_approve(added["item_id"], db_path=self.db)
+        self.assertTrue(approved["approval_hash"])
+        scheduled = ops.queue_set_status(added["item_id"], "scheduled",
+                                         db_path=self.db)
+        self.assertEqual(scheduled["status"], "scheduled")
+        edited = ops.queue_edit(added["item_id"], draft="Brief berubah",
+                                db_path=self.db)
+        self.assertEqual(edited["status"], "draft")
+        self.assertEqual(edited["approval_hash"], "")
+        with self.assertRaises(ValueError):
+            ops.queue_set_status(added["item_id"], "posted_manual",
+                                 db_path=self.db)
+        ops.queue_approve(added["item_id"], db_path=self.db)
+        posted = ops.queue_set_status(added["item_id"], "posted_manual",
+                                      db_path=self.db)
+        self.assertEqual(posted["status"], "posted_manual")
+
+    def test_queue_migrates_old_db(self) -> None:
+        import sqlite3
+        old = Path(self.tmp.name) / "old.db"
+        with sqlite3.connect(old) as conn:
+            conn.execute(
+                "CREATE TABLE social_queue (item_id TEXT PRIMARY KEY,"
+                " idea TEXT NOT NULL, platform TEXT NOT NULL,"
+                " format TEXT NOT NULL DEFAULT '', draft TEXT NOT NULL DEFAULT '',"
+                " status TEXT NOT NULL DEFAULT 'draft', due_at REAL,"
+                " created_at REAL NOT NULL, updated_at REAL NOT NULL)")
+            conn.execute(
+                "INSERT INTO social_queue VALUES ('q-old','ide','tiktok','',"
+                "'draft lama','draft',NULL,1,1)")
+            conn.commit()
+        listed = ops.queue_list(db_path=old)
+        self.assertEqual(listed["count"], 1)
+        self.assertEqual(listed["items"][0]["media_path"], "")
+        approved = ops.queue_approve("q-old", db_path=old)
+        self.assertTrue(approved["approval_hash"])
+
+    def test_cli_queue_approve_edit(self) -> None:
+        env = os.environ.copy()
+        env["MUSE7_DATA_DIR"] = self.tmp.name
+        env["MUSE7_HOME"] = str(REPO_ROOT)
+        def run(*argv):
+            return subprocess.run(
+                [sys.executable, "cli/muse7_ctl.py", "sosmed", "queue",
+                 "--db", str(self.db), "--json"] + list(argv),
+                cwd=REPO_ROOT, capture_output=True, text=True, timeout=30, env=env)
+        add = run("--op", "add", "--platform", "seleverse",
+                  "--text", "Brief final", "--due", "2026-12-31T19:00:00+07:00",
+                  "--media", "ep1.mp4", "--account", "@studiozxz")
+        self.assertEqual(add.returncode, 0, add.stderr)
+        item_id = json.loads(add.stdout)["item_id"]
+        bad = run("--op", "set", "--id", item_id, "--status", "scheduled")
+        self.assertNotEqual(bad.returncode, 0)
+        ok = run("--op", "approve", "--id", item_id)
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        ok2 = run("--op", "set", "--id", item_id, "--status", "scheduled")
+        self.assertEqual(ok2.returncode, 0, ok2.stderr)
+        edit = run("--op", "edit", "--id", item_id, "--text", "Brief baru")
+        self.assertEqual(json.loads(edit.stdout)["status"], "draft")
+
 
 if __name__ == "__main__":
     unittest.main()

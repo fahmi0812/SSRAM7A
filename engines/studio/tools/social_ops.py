@@ -4,6 +4,7 @@ Stdlib + SQLite only. Draft-first: never posts, comments, DMs, or emails.
 Stay quiet when radar signals miss the bar. Missing metrics stay {{angka}}.
 """
 import argparse
+import hashlib
 import json
 import os
 import sqlite3
@@ -78,6 +79,10 @@ CREATE TABLE IF NOT EXISTS social_queue (
     draft TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'draft',
     due_at REAL,
+    media_path TEXT NOT NULL DEFAULT '',
+    account TEXT NOT NULL DEFAULT '',
+    approval_hash TEXT NOT NULL DEFAULT '',
+    approved_at REAL,
     created_at REAL NOT NULL,
     updated_at REAL NOT NULL
 );
@@ -208,6 +213,16 @@ def ensure_social_tables(db_path: Optional[Path] = None) -> Path:
     ensure_schema(path)
     with closing(connect_db(path)) as conn:
         conn.executescript(SOCIAL_TABLES_SQL)
+        # Migration for DBs created before approval-bound queue (PR4).
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(social_queue)")}
+        for col, ddl in (
+            ("media_path", "ALTER TABLE social_queue ADD COLUMN media_path TEXT NOT NULL DEFAULT ''"),
+            ("account", "ALTER TABLE social_queue ADD COLUMN account TEXT NOT NULL DEFAULT ''"),
+            ("approval_hash", "ALTER TABLE social_queue ADD COLUMN approval_hash TEXT NOT NULL DEFAULT ''"),
+            ("approved_at", "ALTER TABLE social_queue ADD COLUMN approved_at REAL"),
+        ):
+            if col not in cols:
+                conn.execute(ddl)
         conn.commit()
     return path
 
@@ -367,8 +382,41 @@ def distro(idea: str, platforms: Optional[Sequence[str]] = None) -> Dict[str, An
     }
 
 
+def _approval_hash(row: Dict[str, Any]) -> str:
+    payload = json.dumps([
+        row.get("draft") or "", row.get("media_path") or "",
+        row.get("account") or "", row.get("platform") or "",
+        row.get("due_at"),
+    ], ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def parse_due(value: Any) -> Optional[float]:
+    """Parse ISO8601 (or epoch seconds) into epoch float; empty -> None."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    from datetime import datetime
+    raw = str(value).strip()
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("due harus ISO8601, mis. 2026-12-31T19:00:00+07:00") from exc
+    return dt.timestamp()
+
+
+def _queue_row(conn: Any, item_id: str) -> Dict[str, Any]:
+    row = conn.execute(
+        "SELECT * FROM social_queue WHERE item_id = ?", (item_id,)).fetchone()
+    if row is None:
+        raise ValueError("queue item not found: %s" % item_id)
+    return dict(row)
+
+
 def queue_add(idea: str, platform: str, draft: str = "",
               due_at: Optional[float] = None,
+              media_path: str = "", account: str = "",
               db_path: Optional[Path] = None) -> Dict[str, Any]:
     path = ensure_social_tables(db_path)
     plat = canonical_platform(platform)
@@ -378,12 +426,61 @@ def queue_add(idea: str, platform: str, draft: str = "",
     with closing(connect_db(path)) as conn:
         conn.execute(
             "INSERT INTO social_queue(item_id, idea, platform, format, draft, status,"
-            " due_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            " due_at, media_path, account, approval_hash, approved_at,"
+            " created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (item_id, _scrub(idea), plat, PLATFORM_FORMATS[plat]["format"], body,
-             "draft", due_at, now, now),
+             "draft", due_at, media_path or "", account or "", "", None, now, now),
         )
         conn.commit()
-    return {"item_id": item_id, "platform": plat, "status": "draft", "a5": A5_NOTE}
+    return {"item_id": item_id, "platform": plat, "status": "draft",
+            "due_at": due_at, "media_path": media_path or "",
+            "account": account or "", "a5": A5_NOTE}
+
+
+def queue_approve(item_id: str, db_path: Optional[Path] = None) -> Dict[str, Any]:
+    """Approve exact content: hash binds draft+media+account+platform+due."""
+    path = ensure_social_tables(db_path)
+    now = _now()
+    with closing(connect_db(path)) as conn:
+        row = _queue_row(conn, item_id)
+        digest = _approval_hash(row)
+        conn.execute(
+            "UPDATE social_queue SET status='approved', approval_hash=?,"
+            " approved_at=?, updated_at=? WHERE item_id=?",
+            (digest, now, now, item_id))
+        conn.commit()
+    return {"item_id": item_id, "status": "approved",
+            "approval_hash": digest, "approved_at": now, "a5": A5_NOTE}
+
+
+def queue_edit(item_id: str, draft: Optional[str] = None,
+               media_path: Optional[str] = None,
+               account: Optional[str] = None,
+               due_at: Any = ...,
+               db_path: Optional[Path] = None) -> Dict[str, Any]:
+    """Edit content; any edit voids approval (must approve again)."""
+    path = ensure_social_tables(db_path)
+    with closing(connect_db(path)) as conn:
+        row = _queue_row(conn, item_id)
+        if draft is not None:
+            row["draft"] = _scrub(draft)
+        if media_path is not None:
+            row["media_path"] = media_path
+        if account is not None:
+            row["account"] = account
+        if due_at is not ...:
+            row["due_at"] = parse_due(due_at)
+        conn.execute(
+            "UPDATE social_queue SET draft=?, media_path=?, account=?, due_at=?,"
+            " status='draft', approval_hash='', approved_at=NULL, updated_at=?"
+            " WHERE item_id=?",
+            (row["draft"], row["media_path"], row["account"], row["due_at"],
+             _now(), item_id))
+        conn.commit()
+        updated = _queue_row(conn, item_id)
+    return {"item_id": item_id, "status": "draft",
+            "approval_hash": "", "item": updated, "a5": A5_NOTE,
+            "note": "Isi berubah: persetujuan lama batal, wajib approve ulang."}
 
 
 def queue_list(status: Optional[str] = None, due_only: bool = False,
@@ -413,18 +510,27 @@ def queue_set_status(item_id: str, status: str,
                      db_path: Optional[Path] = None) -> Dict[str, Any]:
     if status not in QUEUE_STATUSES:
         raise ValueError("unknown queue status: %s" % status)
-    if status == "posted_manual":
-        # Manual mark only; this tool never publishes.
-        pass
+    if status == "approved":
+        return queue_approve(item_id, db_path=db_path)
     path = ensure_social_tables(db_path)
     with closing(connect_db(path)) as conn:
-        cur = conn.execute(
-            "UPDATE social_queue SET status = ?, updated_at = ? WHERE item_id = ?",
+        row = _queue_row(conn, item_id)
+        if status in ("scheduled", "posted_manual"):
+            if row.get("status") not in ("approved", "scheduled") or \
+                    not row.get("approval_hash") or \
+                    row["approval_hash"] != _approval_hash(row):
+                raise ValueError(
+                    "status %s butuh approval terikat isi yang cocok; "
+                    "jalankan queue approve dulu (isi berubah = approve ulang)"
+                    % status)
+        extra = ""
+        if status == "draft":
+            extra = ", approval_hash='', approved_at=NULL"
+        conn.execute(
+            "UPDATE social_queue SET status = ?, updated_at = ?%s WHERE item_id = ?" % extra,
             (status, _now(), item_id),
         )
         conn.commit()
-        if cur.rowcount != 1:
-            raise ValueError("queue item not found: %s" % item_id)
     return {"item_id": item_id, "status": status, "a5": A5_NOTE}
 
 
@@ -804,6 +910,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         p.add_argument("--platforms", default="")
         p.add_argument("--project", default="")
         p.add_argument("--days", type=int, default=30)
+        p.add_argument("--due", default="")
+        p.add_argument("--media", default="")
+        p.add_argument("--account", default="")
         p.add_argument("--keywords", default="")
         p.add_argument("--bar", type=float, default=RADAR_BAR)
         p.add_argument("--aspect", default="9:16", choices=("9:16", "1:1", "16:9"))
@@ -841,9 +950,21 @@ def main(argv: Optional[List[str]] = None) -> int:
             if args.action == "add":
                 if not args.platform:
                     raise ValueError("--platform required for queue add")
-                result = queue_add(raw, args.platform, db_path=db)
+                result = queue_add(raw, args.platform, due_at=parse_due(args.due),
+                                   media_path=args.media, account=args.account,
+                                   db_path=db)
             elif args.action == "due":
                 result = queue_list(due_only=True, db_path=db)
+            elif args.action == "approve":
+                result = queue_approve(args.id, db_path=db)
+            elif args.action == "edit":
+                result = queue_edit(
+                    args.id,
+                    draft=raw if args.text is not None else None,
+                    media_path=args.media or None,
+                    account=args.account or None,
+                    due_at=parse_due(args.due) if args.due else ...,
+                    db_path=db)
             elif args.action == "set":
                 result = queue_set_status(args.id, args.status, db_path=db)
             else:

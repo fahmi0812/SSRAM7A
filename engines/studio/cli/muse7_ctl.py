@@ -2879,9 +2879,24 @@ def cmd_sosmed(args: argparse.Namespace) -> None:
             if args.op == "add":
                 if not args.platform:
                     raise ValueError("--platform wajib untuk queue add")
-                res = ops.queue_add(raw, args.platform, db_path=db)
+                res = ops.queue_add(raw, args.platform,
+                                    due_at=ops.parse_due(getattr(args, "due", "")),
+                                    media_path=getattr(args, "media", ""),
+                                    account=getattr(args, "account", ""),
+                                    db_path=db)
             elif args.op == "due":
                 res = ops.queue_list(due_only=True, db_path=db)
+            elif args.op == "approve":
+                res = ops.queue_approve(args.id, db_path=db)
+            elif args.op == "edit":
+                res = ops.queue_edit(
+                    args.id,
+                    draft=raw if getattr(args, "text", None) is not None else None,
+                    media_path=getattr(args, "media", "") or None,
+                    account=getattr(args, "account", "") or None,
+                    due_at=(ops.parse_due(args.due)
+                            if getattr(args, "due", "") else ...),
+                    db_path=db)
             elif args.op == "set":
                 res = ops.queue_set_status(args.id, args.status, db_path=db)
             else:
@@ -3784,6 +3799,8 @@ def main() -> None:
     sosmed_parser.add_argument("--platforms", type=str, default="")
     sosmed_parser.add_argument("--project", type=str, default="")
     sosmed_parser.add_argument("--days", type=int, default=30)
+    sosmed_parser.add_argument("--due", type=str, default="")
+    sosmed_parser.add_argument("--media", type=str, default="")
     sosmed_parser.add_argument("--keywords", type=str, default="")
     sosmed_parser.add_argument("--bar", type=float, default=55.0)
     sosmed_parser.add_argument("--aspect", type=str, default="9:16",
@@ -3793,7 +3810,7 @@ def main() -> None:
     sosmed_parser.add_argument("--title", type=str, default="")
     sosmed_parser.add_argument("--enqueue", action="store_true")
     sosmed_parser.add_argument("--op", type=str, default="list",
-                               help="queue/cuan sub-action: add|list|due|set|draft|advance|close")
+                               help="queue/cuan sub-action: add|list|due|set|approve|edit|draft|advance|close")
     sosmed_parser.add_argument("--id", type=str, default="")
     sosmed_parser.add_argument("--status", type=str, default="")
     sosmed_parser.add_argument("--channel", type=str, default="email")
