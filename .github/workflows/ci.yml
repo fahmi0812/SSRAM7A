@@ -16,6 +16,11 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Install ffmpeg and Pillow (render/preset smoke tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --user Pillow
       - name: go vet
         run: go vet ./...
       - name: go test
