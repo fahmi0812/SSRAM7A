@@ -151,7 +151,7 @@ Commands:
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
   drama   lint <episode.json> [--json] | init <dir> [--brand studiozxz]
   preset  list [--layer looks|cameras|lighting|transitions|combos] [--genre <g>] [--json] | show <id> [--json] | suggest --genre <g> [--avoid <id1,id2>] [--json]
-  setup   <project_dir> [--name <project_name>] [--json]
+  setup   <project_dir> [--name <project_name>] [--targets <1|2-9|nama,...>] [--json]
 `)
 }
 
@@ -1625,16 +1625,33 @@ func cmdSetup(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("setup", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	name := fs.String("name", "", "project name")
+	targetsRaw := fs.String("targets", "", "target sosmed: 1=Semua (8 platform), 2-9, atau nama, mis. instagram,tiktok,seleverse")
 	asJSON := fs.Bool("json", false, "JSON output")
 	flags, rest := splitFlags(args)
 	if err := fs.Parse(flags); err != nil {
 		return 2
 	}
 	if len(rest) < 1 {
-		fmt.Fprintln(stderr, "usage: ssram setup <project_dir> [--name <project_name>] [--json]")
+		fmt.Fprintln(stderr, "usage: ssram setup <project_dir> [--name <project_name>] [--targets <1|2-9|nama,...>] [--json]")
 		return 2
 	}
-	res, err := setup.Run(setup.Options{ProjectDir: rest[0], ProjectName: *name})
+	// Validate --targets before setup.Run writes any files.
+	var targets []string
+	targetsSet := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "targets" {
+			targetsSet = true
+		}
+	})
+	if targetsSet {
+		parsed, err := setup.ParseTargets(*targetsRaw)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 2
+		}
+		targets = parsed
+	}
+	res, err := setup.Run(setup.Options{ProjectDir: rest[0], ProjectName: *name, Targets: targets})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1

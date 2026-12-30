@@ -751,3 +751,47 @@ func TestSetupCLIScaffoldReuseAndJSON(t *testing.T) {
 func itoaCLI(v int) string {
 	return string([]byte{'0' + byte(v/100), '0' + byte((v/10)%10), '0' + byte(v%10)})
 }
+
+func TestSetupCLIInvalidTargetsCreatesNoFiles(t *testing.T) {
+	testEnv(t)
+	dir := filepath.Join(t.TempDir(), "bad-targets")
+	code, out, errb := run(t, "setup", dir, "--targets", "10", "--json")
+	if code != 2 {
+		t.Fatalf("invalid targets should exit 2, got %d: %s %s", code, out, errb)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("invalid targets must not create scaffold, stat err=%v", err)
+	}
+}
+
+func TestSetupCLITargetsFlagStored(t *testing.T) {
+	testEnv(t)
+	dir := filepath.Join(t.TempDir(), "with-targets")
+	code, out, errb := run(t, "setup", dir, "--targets", "instagram,tiktok,seleverse", "--json")
+	if code != 0 {
+		t.Fatalf("setup with targets: %s %s", out, errb)
+	}
+	var res map[string]any
+	if err := json.Unmarshal([]byte(out), &res); err != nil {
+		t.Fatal(err)
+	}
+	if res["targets_source"] != "flag" {
+		t.Fatalf("targets_source=%v", res["targets_source"])
+	}
+	targets, _ := res["targets"].([]any)
+	if len(targets) != 3 || targets[2] != "seleverse" {
+		t.Fatalf("targets=%v", res["targets"])
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "STATE.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var st map[string]any
+	if err := json.Unmarshal(raw, &st); err != nil {
+		t.Fatal(err)
+	}
+	stored, _ := st["targets"].([]any)
+	if len(stored) != 3 || stored[0] != "instagram" {
+		t.Fatalf("stored targets=%v", st["targets"])
+	}
+}

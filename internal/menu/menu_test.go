@@ -95,7 +95,9 @@ func TestProductionEnginesMenu(t *testing.T) {
 			t.Fatalf("menu missing %s\n%s", want, text)
 		}
 	}
-	if strings.Contains(text, "7. ") || strings.Contains(text, "Menu 7") {
+	// Langkah 2 target sosmed has its own 1-10 numbering; the production
+	// catalog itself must stay Menu 1-6.
+	if strings.Contains(text, "Menu 7") {
 		t.Fatal("catalog must stay Menu 1-6; no Menu 7")
 	}
 	if NormalizeImprove("provider", "google-omni (Kredit API, $0.07/s 720p)") != "google-omni" {
@@ -172,5 +174,25 @@ func TestRemakeAudioPreset(t *testing.T) {
 	summary := PreRenderSummary("4A", "remake viral")
 	if !strings.Contains(summary, "reference_audio") || !strings.Contains(summary, "original_3layer") {
 		t.Fatal(summary)
+	}
+}
+
+func TestRenderTextShowsLangkah2Targets(t *testing.T) {
+	text := RenderText("text", "")
+	for _, needle := range []string{
+		"Langkah 2 — Target sosmed",
+		"1. Semua (YouTube, Instagram, TikTok, Threads, Facebook, X, LinkedIn, SeleVerse/SeleVista)",
+		"9. SeleVerse/SeleVista",
+		"10. Pilih sendiri (bisa lebih dari satu, mis. 3,4,9)",
+	} {
+		if !strings.Contains(text, needle) {
+			t.Fatalf("menu missing %q:\n%s", needle, text)
+		}
+	}
+	step0 := strings.Index(text, "Step 0")
+	langkah2 := strings.Index(text, "Langkah 2")
+	menu := strings.Index(text, "Menu 1-6")
+	if !(step0 < langkah2 && langkah2 < menu) {
+		t.Fatalf("order step0=%d langkah2=%d menu=%d", step0, langkah2, menu)
 	}
 }
