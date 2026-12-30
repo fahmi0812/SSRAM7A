@@ -2868,7 +2868,12 @@ def cmd_sosmed(args: argparse.Namespace) -> None:
             }
         elif args.action == "radar":
             kws = [k.strip() for k in (args.keywords or "").split(",") if k.strip()]
-            res = ops.radar(ops.parse_signal_rows(raw), bar=args.bar, keywords=kws)
+            if getattr(args, "source", "") == "sele":
+                res = ops.radar_sele(" ".join(kws) or raw, db_path=db,
+                                     force=getattr(args, "force", False),
+                                     project_dir=getattr(args, "project", "") or None)
+            else:
+                res = ops.radar(ops.parse_signal_rows(raw), bar=args.bar, keywords=kws)
         elif args.action == "distro":
             plats = [p.strip() for p in (args.platforms or "").split(",") if p.strip()] or None
             if plats is None and getattr(args, "project", ""):
@@ -3801,6 +3806,8 @@ def main() -> None:
     sosmed_parser.add_argument("--days", type=int, default=30)
     sosmed_parser.add_argument("--due", type=str, default="")
     sosmed_parser.add_argument("--media", type=str, default="")
+    sosmed_parser.add_argument("--source", type=str, default="")
+    sosmed_parser.add_argument("--force", action="store_true")
     sosmed_parser.add_argument("--keywords", type=str, default="")
     sosmed_parser.add_argument("--bar", type=float, default=55.0)
     sosmed_parser.add_argument("--aspect", type=str, default="9:16",

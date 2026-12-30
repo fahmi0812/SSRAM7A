@@ -294,6 +294,72 @@ class TestSocialOps(unittest.TestCase):
         edit = run("--op", "edit", "--id", item_id, "--text", "Brief baru")
         self.assertEqual(json.loads(edit.stdout)["status"], "draft")
 
+    def _sele_fetcher(self, calls, sse=False):
+        def fetch(url, payload, headers):
+            calls.append(payload.get("method"))
+            method = payload.get("method")
+            if method == "initialize":
+                body = {"jsonrpc": "2.0", "id": 1,
+                        "result": {"protocolVersion": "2025-03-26"}}
+                return 200, {"Mcp-Session-Id": "s1"}, json.dumps(body)
+            if method == "notifications/initialized":
+                return 202, {}, ""
+            if method == "tools/list":
+                body = {"jsonrpc": "2.0", "id": 2, "result": {"tools": [
+                    {"name": "verse_catalogue_search",
+                     "inputSchema": {"type": "object", "properties": {
+                         "query": {"type": "string"},
+                         "limit": {"type": "integer"}}}}]}}
+                return 200, {}, json.dumps(body)
+            body = {"jsonrpc": "2.0", "id": 3, "result": {"content": [
+                {"type": "text", "text": json.dumps({"items": [
+                    {"title": "Love twist ep1",
+                     "url": "https://seleverse.com/x/1"},
+                    {"title": "Drama dua", "link": "https://seleverse.com/x/2",
+                     "views": 42}]})}]}}
+            if sse:
+                return 200, {}, "event: message\ndata: " + json.dumps(body) + "\n\n"
+            return 200, {}, json.dumps(body)
+        return fetch
+
+    def test_radar_sele_fixture_cache_and_gate(self) -> None:
+        calls = []
+        out = ops.radar_sele("microdrama", db_path=self.db,
+                             fetcher=self._sele_fetcher(calls), day="2026-12-30")
+        self.assertEqual(out["count"], 2)
+        self.assertEqual(out["signals"][0]["platform"], "seleverse")
+        self.assertEqual(out["signals"][0]["views"], "belum ada")
+        self.assertEqual(out["signals"][1]["views"], 42)
+        self.assertFalse(out["cached"])
+        calls2 = []
+        cached = ops.radar_sele("microdrama", db_path=self.db,
+                                fetcher=self._sele_fetcher(calls2),
+                                day="2026-12-30")
+        self.assertTrue(cached["cached"])
+        self.assertEqual(calls2, [])
+        proj = Path(self.tmp.name) / "nosele"
+        proj.mkdir()
+        (proj / "STATE.json").write_text(json.dumps({"targets": ["tiktok"]}))
+        with self.assertRaises(ValueError):
+            ops.radar_sele("microdrama", db_path=self.db, force=True,
+                           fetcher=self._sele_fetcher([]), project_dir=proj)
+
+    def test_radar_sele_sse_and_network_failure(self) -> None:
+        out = ops.radar_sele("drama", db_path=self.db,
+                             fetcher=self._sele_fetcher([], sse=True),
+                             day="2026-12-30")
+        self.assertEqual(out["count"], 2)
+        def boom(url, payload, headers):
+            raise OSError("network down")
+        with self.assertRaises(ValueError):
+            ops.radar_sele("lain", db_path=self.db, fetcher=boom,
+                           day="2026-12-30")
+        def forbidden(url, payload, headers):
+            return 403, {}, "blocked"
+        with self.assertRaises(ValueError):
+            ops.radar_sele("lain2", db_path=self.db, fetcher=forbidden,
+                           day="2026-12-30")
+
 
 if __name__ == "__main__":
     unittest.main()

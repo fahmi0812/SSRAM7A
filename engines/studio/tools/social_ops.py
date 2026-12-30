@@ -147,6 +147,13 @@ CREATE TABLE IF NOT EXISTS peer_benchmarks (
     notes TEXT NOT NULL DEFAULT '',
     recorded_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS sele_radar_imports (
+    day TEXT NOT NULL,
+    query TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    fetched_at REAL NOT NULL,
+    PRIMARY KEY(day, query)
+);
 CREATE TABLE IF NOT EXISTS draft_bank (
     draft_id TEXT PRIMARY KEY,
     platform TEXT NOT NULL,
@@ -333,6 +340,196 @@ def radar(rows: Sequence[Dict[str, Any]], bar: float = RADAR_BAR,
         "a5": A5_NOTE,
         "note": "Brief engagement draft. Bukan perintah posting.",
     }
+
+
+SELE_MCP_URL = "https://seleid.dev/mcp"
+
+
+def _default_mcp_fetcher(url: str, payload: Dict[str, Any],
+                         headers: Dict[str, str]) -> Any:
+    """POST one JSON-RPC message; returns (status, headers, body_text)."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode("utf-8"),
+        headers={**headers,
+                 "User-Agent": "SSRAM7A/1.0 (+https://github.com/fahmi0812/SSRAM7A)"},
+        method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.status, dict(resp.headers), resp.read().decode(
+                "utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        return exc.code, dict(exc.headers or {}), exc.read().decode(
+            "utf-8", "replace")
+
+
+def _parse_mcp_body(body: str) -> Dict[str, Any]:
+    """Parse a JSON-RPC response given as JSON or SSE (data: lines)."""
+    text = (body or "").strip()
+    if not text:
+        return {}
+    try:
+        parsed = json.loads(text)
+        return parsed if isinstance(parsed, dict) else {"result": parsed}
+    except json.JSONDecodeError:
+        pass
+    last: Dict[str, Any] = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("data:"):
+            chunk = line[5:].strip()
+            if chunk and chunk != "[DONE]":
+                try:
+                    parsed = json.loads(chunk)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(parsed, dict):
+                    last = parsed
+    if not last:
+        raise ValueError("respons MCP Sele tidak bisa diparse (bukan JSON/SSE)")
+    return last
+
+
+def _mcp_call(fetcher: Any, payload: Dict[str, Any],
+              session: Optional[str] = None) -> Any:
+    headers = {"Content-Type": "application/json",
+               "Accept": "application/json, text/event-stream"}
+    if session:
+        headers["Mcp-Session-Id"] = session
+    try:
+        status, resp_headers, body = fetcher(SELE_MCP_URL, payload, headers)
+    except Exception as exc:  # network down etc: clear error, no fake data
+        raise ValueError("impor MCP Sele gagal (network): %s" % exc) from exc
+    if status == 429:
+        raise ValueError("impor MCP Sele kena rate limit (429); "
+                         "hormati Retry-After, jangan bypass")
+    if status >= 400:
+        raise ValueError("impor MCP Sele gagal: HTTP %s" % status)
+    new_session = None
+    for key, value in (resp_headers or {}).items():
+        if key.lower() == "mcp-session-id":
+            new_session = value
+    return _parse_mcp_body(body), new_session or session
+
+
+def _sele_signals(result: Any) -> List[Dict[str, Any]]:
+    """Extract title/url signals; missing metrics stay 'belum ada'."""
+    items: List[Any] = []
+    def collect(node: Any) -> None:
+        if isinstance(node, list):
+            items.extend(x for x in node if isinstance(x, dict))
+        elif isinstance(node, dict):
+            for key in ("items", "results", "data", "catalogue", "posts"):
+                if isinstance(node.get(key), list):
+                    collect(node[key])
+                    return
+            if isinstance(node.get("structuredContent"), (dict, list)):
+                collect(node["structuredContent"])
+                return
+            content = node.get("content")
+            if isinstance(content, list):
+                for part in content:
+                    if isinstance(part, dict) and part.get("type") == "text":
+                        try:
+                            collect(json.loads(part.get("text") or ""))
+                        except (json.JSONDecodeError, TypeError):
+                            pass
+                return
+            if node.get("title") or node.get("url") or node.get("link"):
+                items.append(node)
+    collect(result)
+    signals = []
+    for item in items[:20]:
+        signals.append({
+            "title": _scrub(str(item.get("title") or item.get("name") or "")),
+            "url": str(item.get("url") or item.get("link")
+                       or item.get("canonical_url") or ""),
+            "platform": "seleverse",
+            "views": item.get("views", item.get("qualified_views", "belum ada")),
+            "likes": item.get("likes", "belum ada"),
+        })
+    return signals
+
+
+def radar_sele(query: str, db_path: Optional[Path] = None,
+               fetcher: Any = None, force: bool = False,
+               project_dir: Optional[Any] = None,
+               day: Optional[str] = None) -> Dict[str, Any]:
+    """Import public Sele catalogue signals via read-only MCP, cached daily.
+
+    Never posts. Network/HTTP failure is a clear error with no fake data.
+    """
+    q = (query or "").strip()[:80]
+    if not q:
+        raise ValueError("keywords wajib untuk radar --source sele")
+    if project_dir and "seleverse" not in load_targets(project_dir):
+        raise ValueError(
+            "seleverse tidak ada di targets project; tambahkan dulu via "
+            "ssram setup --targets ...,seleverse")
+    from datetime import date
+    day_key = day or date.today().isoformat()
+    path = ensure_social_tables(db_path)
+    if not force:
+        with closing(connect_db(path)) as conn:
+            row = conn.execute(
+                "SELECT payload_json, fetched_at FROM sele_radar_imports"
+                " WHERE day=? AND query=?", (day_key, q)).fetchone()
+        if row:
+            cached = json.loads(row[0])
+            cached["cached"] = True
+            cached["fetched_at"] = row[1]
+            return cached
+    fetch = fetcher or _default_mcp_fetcher
+    init, session = _mcp_call(fetch, {
+        "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {"protocolVersion": "2025-03-26", "capabilities": {},
+                   "clientInfo": {"name": "ssram7a", "version": "1.0"}}})
+    if init.get("error"):
+        raise ValueError("MCP Sele initialize error: %s" % init["error"])
+    _mcp_call(fetch, {"jsonrpc": "2.0",
+                      "method": "notifications/initialized"}, session)
+    listed, session = _mcp_call(fetch, {
+        "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}, session)
+    tools = ((listed.get("result") or {}).get("tools") or [])
+    tool = next((x for x in tools
+                 if isinstance(x, dict) and x.get("name") == "verse_catalogue_search"),
+                None)
+    if tools and tool is None:
+        raise ValueError("tool verse_catalogue_search tidak tersedia di MCP Sele")
+    props = {}
+    if tool:
+        props = ((tool.get("inputSchema") or {}).get("properties") or {})
+    arguments: Dict[str, Any] = {}
+    for key in ("query", "q", "keyword", "keywords", "search"):
+        if not props or key in props:
+            arguments[key] = q
+            break
+    for key in ("limit", "max_results", "count"):
+        if key in props:
+            arguments[key] = 20
+            break
+    called, _ = _mcp_call(fetch, {
+        "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+        "params": {"name": "verse_catalogue_search",
+                   "arguments": arguments}}, session)
+    if called.get("error"):
+        raise ValueError("MCP Sele tools/call error: %s" % called["error"])
+    signals = _sele_signals(called.get("result"))
+    out = {"mode": "radar", "source": "sele", "query": q, "day": day_key,
+           "signals": signals, "count": len(signals), "cached": False,
+           "a5": A5_NOTE,
+           "note": "Impor katalog publik read-only; metrik kosong = belum ada. "
+                   "Bukan perintah posting."}
+    now = _now()
+    with closing(connect_db(path)) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO sele_radar_imports"
+            "(day, query, payload_json, fetched_at) VALUES (?,?,?,?)",
+            (day_key, q, json.dumps(out, ensure_ascii=False), now))
+        conn.commit()
+    out["fetched_at"] = now
+    return out
 
 
 def distro(idea: str, platforms: Optional[Sequence[str]] = None) -> Dict[str, Any]:
@@ -913,6 +1110,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         p.add_argument("--due", default="")
         p.add_argument("--media", default="")
         p.add_argument("--account", default="")
+        p.add_argument("--source", default="")
+        p.add_argument("--force", action="store_true")
         p.add_argument("--keywords", default="")
         p.add_argument("--bar", type=float, default=RADAR_BAR)
         p.add_argument("--aspect", default="9:16", choices=("9:16", "1:1", "16:9"))
@@ -939,7 +1138,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             raw = _read_cli_input(args.input, args.text)
         if args.cmd == "radar":
             kws = [k.strip() for k in args.keywords.split(",") if k.strip()]
-            result: Any = radar(parse_signal_rows(raw), bar=args.bar, keywords=kws)
+            result: Any = (radar_sele(" ".join(kws) or raw, db_path=db,
+                                      force=args.force,
+                                      project_dir=args.project or None)
+                           if args.source == "sele"
+                           else radar(parse_signal_rows(raw), bar=args.bar,
+                                      keywords=kws))
         elif args.cmd == "distro":
             plats = [p.strip() for p in args.platforms.split(",") if p.strip()] or None
             if plats is None and args.project:
