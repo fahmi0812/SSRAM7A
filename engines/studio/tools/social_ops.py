@@ -115,12 +115,12 @@ CREATE TABLE IF NOT EXISTS posts_log (
     url TEXT NOT NULL DEFAULT '',
     format TEXT NOT NULL DEFAULT '',
     hook TEXT NOT NULL DEFAULT '',
-    impressions INTEGER NOT NULL DEFAULT 0,
-    likes INTEGER NOT NULL DEFAULT 0,
-    comments_replies INTEGER NOT NULL DEFAULT 0,
-    saves_bookmarks INTEGER NOT NULL DEFAULT 0,
-    profile_visits INTEGER NOT NULL DEFAULT 0,
-    new_followers INTEGER NOT NULL DEFAULT 0,
+    impressions INTEGER,
+    likes INTEGER,
+    comments_replies INTEGER,
+    saves_bookmarks INTEGER,
+    profile_visits INTEGER,
+    new_followers INTEGER,
     published_at REAL,
     created_at REAL NOT NULL
 );
@@ -141,8 +141,8 @@ CREATE TABLE IF NOT EXISTS peer_benchmarks (
     account TEXT NOT NULL,
     url TEXT NOT NULL DEFAULT '',
     hook TEXT NOT NULL DEFAULT '',
-    impressions INTEGER NOT NULL DEFAULT 0,
-    comments_replies INTEGER NOT NULL DEFAULT 0,
+    impressions INTEGER,
+    comments_replies INTEGER,
     comment_ratio REAL NOT NULL DEFAULT 0,
     notes TEXT NOT NULL DEFAULT '',
     recorded_at REAL NOT NULL
@@ -230,6 +230,24 @@ def ensure_social_tables(db_path: Optional[Path] = None) -> Path:
         ):
             if col not in cols:
                 conn.execute(ddl)
+        # Migration: posts_log metrics become nullable (missing != 0, PR6).
+        row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table'"
+            " AND name='posts_log'").fetchone()
+        if row and "impressions INTEGER NOT NULL" in (row[0] or ""):
+            conn.executescript("""
+                ALTER TABLE posts_log RENAME TO posts_log_old;
+                CREATE TABLE posts_log (
+                    post_id TEXT PRIMARY KEY, platform TEXT NOT NULL,
+                    url TEXT NOT NULL DEFAULT '', format TEXT NOT NULL DEFAULT '',
+                    hook TEXT NOT NULL DEFAULT '', impressions INTEGER,
+                    likes INTEGER, comments_replies INTEGER,
+                    saves_bookmarks INTEGER, profile_visits INTEGER,
+                    new_followers INTEGER, published_at REAL,
+                    created_at REAL NOT NULL);
+                INSERT INTO posts_log SELECT * FROM posts_log_old;
+                DROP TABLE posts_log_old;
+            """)
         conn.commit()
     return path
 

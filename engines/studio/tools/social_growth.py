@@ -92,9 +92,13 @@ def posts_add(platform: str, hook: str = "", url: str = "", fmt: str = "",
             " likes, comments_replies, saves_bookmarks, profile_visits, new_followers,"
             " published_at, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (post_id, plat, _scrub(url), _scrub(fmt) or PLATFORM_FORMATS[plat]["format"],
-             _scrub(hook), _int(m.get("impressions")), _int(m.get("likes")),
-             _int(m.get("comments_replies")), _int(m.get("saves_bookmarks")),
-             _int(m.get("profile_visits")), _int(m.get("new_followers")),
+             _scrub(hook),
+             None if m.get("impressions") is None else _int(m.get("impressions")),
+             None if m.get("likes") is None else _int(m.get("likes")),
+             None if m.get("comments_replies") is None else _int(m.get("comments_replies")),
+             None if m.get("saves_bookmarks") is None else _int(m.get("saves_bookmarks")),
+             None if m.get("profile_visits") is None else _int(m.get("profile_visits")),
+             None if m.get("new_followers") is None else _int(m.get("new_followers")),
              published_at if published_at is not None else now, now),
         )
         conn.commit()
@@ -112,6 +116,11 @@ def posts_list(platform: Optional[str] = None,
     sql += " ORDER BY COALESCE(published_at, created_at) DESC"
     with closing(connect_db(path)) as conn:
         rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
+    for row in rows:
+        for key in ("impressions", "likes", "comments_replies",
+                    "saves_bookmarks", "profile_visits", "new_followers"):
+            if row.get(key) is None:
+                row[key] = "belum ada"
     return {"view": "posts_log", "items": rows, "count": len(rows)}
 
 
@@ -289,9 +298,12 @@ def milestone_story(db_path: Optional[Path] = None,
         posts = [dict(r) for r in conn.execute("SELECT * FROM posts_log").fetchall()]
         growth = [dict(r) for r in conn.execute(
             "SELECT * FROM daily_growth ORDER BY day DESC").fetchall()]
-    impressions = sum(int(p["impressions"] or 0) for p in posts) if posts else None
-    comments = sum(int(p["comments_replies"] or 0) for p in posts) if posts else None
-    new_follows = sum(int(p["new_followers"] or 0) for p in posts) if posts else None
+    def _sum_or_none(key: str) -> Optional[int]:
+        vals = [int(p[key]) for p in posts if p.get(key) is not None]
+        return sum(vals) if vals else None
+    impressions = _sum_or_none("impressions")
+    comments = _sum_or_none("comments_replies")
+    new_follows = _sum_or_none("new_followers")
     latest_by_plat: Dict[str, Dict[str, Any]] = {}
     for row in growth:
         latest_by_plat.setdefault(row["platform"], row)
@@ -418,6 +430,112 @@ def morning_brief(db_path: Optional[Path] = None,
     return brief
 
 
+# Default 30-day kill-criteria thresholds. These are DEFAULTS only: Fahmi has
+# not set his own numbers yet, so every verdict reports the thresholds used
+# and they can be overridden per review via metrics["thresholds"].
+DEFAULT_KILL_THRESHOLDS: Dict[str, float] = {
+    "min_posts_30d": 20,
+    "min_total_views": 1000,
+    "min_followers_delta": 50,
+    "min_comments": 20,
+    "min_earnings_idr": 25000,
+}
+_KILL_ALIASES = {
+    "min_posts_30d": ("posts_30d", "posts", "post_count"),
+    "min_total_views": ("total_views", "views", "impressions"),
+    "min_followers_delta": ("followers_delta", "net_delta", "new_followers"),
+    "min_comments": ("comments", "comments_replies"),
+    "min_earnings_idr": ("earnings_idr", "earnings", "payout_idr"),
+}
+
+
+def evaluate_kill_criteria(metrics: Dict[str, Any],
+                           thresholds: Optional[Dict[str, Any]] = None
+                           ) -> Dict[str, Any]:
+    """Pure 30-day review: continue/pivot/stop. Missing data never = stop."""
+    merged = dict(DEFAULT_KILL_THRESHOLDS)
+    for source in (thresholds, (metrics or {}).get("thresholds")):
+        if isinstance(source, dict):
+            for key, value in source.items():
+                if key in merged and value is not None:
+                    merged[key] = float(value)
+    criteria = []
+    for key, aliases in _KILL_ALIASES.items():
+        value = None
+        for alias in aliases:
+            if isinstance(metrics, dict) and metrics.get(alias) is not None:
+                value = float(metrics[alias])
+                break
+        if value is None:
+            status = "unknown"
+        elif value >= merged[key]:
+            status = "pass"
+        else:
+            status = "fail"
+        criteria.append({"criterion": key, "threshold": merged[key],
+                         "value": value if value is not None else "belum ada",
+                         "status": status})
+    passes = sum(1 for c in criteria if c["status"] == "pass")
+    fails = sum(1 for c in criteria if c["status"] == "fail")
+    unknown = sum(1 for c in criteria if c["status"] == "unknown")
+    if fails >= 3 and passes == 0:
+        verdict = "stop"
+        reason = "%d kriteria gagal, 0 lolos: berhenti/kecilkan jadi sesekali." % fails
+    elif passes >= 2:
+        verdict = "continue"
+        reason = "%d kriteria lolos: lanjutkan ritme, perbaiki yang gagal." % passes
+    elif unknown == len(criteria):
+        verdict = "pivot"
+        reason = "Semua metrik belum ada: kumpulkan data dulu, bukan stop."
+    else:
+        verdict = "pivot"
+        reason = ("Hasil campur (%d lolos, %d gagal, %d belum ada): "
+                  "ubah angle/format, review lagi." % (passes, fails, unknown))
+    return {"verdict": verdict, "reason": reason, "criteria": criteria,
+            "thresholds_used": merged,
+            "thresholds_are_defaults": not thresholds
+            and not (isinstance(metrics, dict) and metrics.get("thresholds")),
+            "a5": A5_NOTE}
+
+
+def weekly_view(db_path: Optional[Path] = None,
+                end_day: Optional[str] = None) -> Dict[str, Any]:
+    """Last-7-days aggregate per platform; empty metrics = 'belum ada'."""
+    from datetime import date, timedelta
+    path = ensure_social_tables(db_path)
+    end = date.fromisoformat(end_day) if end_day else date.today()
+    start = end - timedelta(days=6)
+    import calendar as _cal
+    start_ts = _cal.timegm((start.year, start.month, start.day, 0, 0, 0))
+    end_ts = _cal.timegm((end.year, end.month, end.day, 0, 0, 0)) + 86400
+    with closing(connect_db(path)) as conn:
+        posts = [dict(r) for r in conn.execute(
+            "SELECT * FROM posts_log WHERE COALESCE(published_at, created_at)"
+            " >= ? AND COALESCE(published_at, created_at) < ?",
+            (start_ts, end_ts)).fetchall()]
+        growth = [dict(r) for r in conn.execute(
+            "SELECT * FROM daily_growth WHERE day >= ? AND day <= ?"
+            " ORDER BY day ASC", (start.isoformat(), end.isoformat())).fetchall()]
+    rows = []
+    for plat in ALL_PLATFORMS:
+        plat_posts = [p for p in posts if p["platform"] == plat]
+        views = [int(p["impressions"]) for p in plat_posts
+                 if p.get("impressions") is not None]
+        plat_growth = [g for g in growth if g["platform"] == plat]
+        rows.append({
+            "platform": plat,
+            "posts": len(plat_posts),
+            "views": sum(views) if views else "belum ada",
+            "followers_delta": (sum(int(g["net_delta"]) for g in plat_growth)
+                                if plat_growth else "belum ada"),
+            "followers_latest": (plat_growth[-1]["followers"]
+                                 if plat_growth else "belum ada"),
+        })
+    return {"view": "weekly", "from": start.isoformat(), "to": end.isoformat(),
+            "platforms": rows, "a5": A5_NOTE,
+            "note": "Agregat 7 hari dari log sendiri; kosong = belum ada, bukan 0."}
+
+
 def dispatch(cmd: str, args: Any, db_path: Optional[Path] = None) -> Any:
     metrics = json.loads(args.metrics) if getattr(args, "metrics", "") else {}
     if metrics and not isinstance(metrics, dict):
@@ -461,6 +579,20 @@ def dispatch(cmd: str, args: Any, db_path: Optional[Path] = None) -> Any:
                          fmt=getattr(args, "format", "") or "",
                          priority=_int(getattr(args, "priority", 50), 50),
                          db_path=db_path)
+    if view == "weekly" or op == "weekly":
+        return weekly_view(db_path=db_path,
+                           end_day=getattr(args, "day", "") or None)
+    if view == "review30" or op == "review30":
+        payload: Dict[str, Any] = dict(metrics)
+        raw_text = (getattr(args, "text", "") or "").strip()
+        input_path = getattr(args, "input", "") or ""
+        if not payload and raw_text.startswith("{"):
+            payload = json.loads(raw_text)
+        elif not payload and input_path and Path(input_path).is_file():
+            payload = json.loads(Path(input_path).read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("metrics review30 harus JSON object")
+        return evaluate_kill_criteria(payload)
     if view == "daily_growth" or op == "growth-list":
         return growth_list(day=getattr(args, "day", "") or None, db_path=db_path)
     if view == "peer_benchmarks" or op == "peer-list":
@@ -496,6 +628,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         p.add_argument("--replies", type=int, default=0)
         p.add_argument("--rest-day", action="store_true")
         p.add_argument("--out")
+        p.add_argument("--input", default="")
     args = ap.parse_args(argv)
     db = Path(args.db) if args.db else None
     try:

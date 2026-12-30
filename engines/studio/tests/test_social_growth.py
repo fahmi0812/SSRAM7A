@@ -169,6 +169,79 @@ class TestSocialGrowth(unittest.TestCase):
         self.assertGreaterEqual(csv_payload["rows"], 1)
         self.assertIn("followers", csv_payload["csv"])
 
+    def test_missing_metrics_are_belum_ada_not_zero(self) -> None:
+        growth.posts_add("seleverse", hook="ep1 tanpa angka", db_path=self.db)
+        listed = growth.posts_list(db_path=self.db)
+        self.assertEqual(listed["items"][0]["impressions"], "belum ada")
+        growth.posts_add("seleverse", hook="ep2 nol beneran",
+                         metrics={"impressions": 0}, db_path=self.db)
+        listed = growth.posts_list(db_path=self.db)
+        zeros = [r for r in listed["items"] if r["hook"] == "ep2 nol beneran"]
+        self.assertEqual(zeros[0]["impressions"], 0)
+
+    def test_weekly_view_aggregates(self) -> None:
+        import calendar
+        ts = calendar.timegm((2026, 12, 29, 12, 0, 0))
+        growth.posts_add("seleverse", hook="ep1",
+                         metrics={"impressions": 100}, published_at=ts,
+                         db_path=self.db)
+        growth.posts_add("seleverse", hook="ep2", published_at=ts,
+                         db_path=self.db)
+        growth.growth_add("seleverse", followers=120, net_delta=20,
+                          day="2026-12-29", db_path=self.db)
+        view = growth.weekly_view(db_path=self.db, end_day="2026-12-30")
+        sele = [r for r in view["platforms"] if r["platform"] == "seleverse"][0]
+        self.assertEqual(sele["posts"], 2)
+        self.assertEqual(sele["views"], 100)
+        self.assertEqual(sele["followers_delta"], 20)
+        tiktok = [r for r in view["platforms"] if r["platform"] == "tiktok"][0]
+        self.assertEqual(tiktok["views"], "belum ada")
+        self.assertEqual(tiktok["followers_delta"], "belum ada")
+
+    def test_kill_criteria_verdicts(self) -> None:
+        missing = growth.evaluate_kill_criteria({})
+        self.assertEqual(missing["verdict"], "pivot")
+        self.assertTrue(missing["thresholds_are_defaults"])
+        stop = growth.evaluate_kill_criteria(
+            {"posts_30d": 25, "views": 10, "followers_delta": 1,
+             "comments": 0, "earnings_idr": 0})
+        # posts pass, 4 fail -> not stop rule (needs 0 pass): pivot
+        self.assertEqual(stop["verdict"], "pivot")
+        hard_stop = growth.evaluate_kill_criteria(
+            {"posts_30d": 3, "views": 10, "followers_delta": 1,
+             "comments": 0, "earnings_idr": 0})
+        self.assertEqual(hard_stop["verdict"], "stop")
+        cont = growth.evaluate_kill_criteria(
+            {"posts_30d": 30, "views": 5000, "comments": 40})
+        self.assertEqual(cont["verdict"], "continue")
+        custom = growth.evaluate_kill_criteria(
+            {"views": 50, "thresholds": {"min_total_views": 10}})
+        views_crit = [c for c in custom["criteria"]
+                      if c["criterion"] == "min_total_views"][0]
+        self.assertEqual(views_crit["status"], "pass")
+        self.assertFalse(custom["thresholds_are_defaults"])
+
+    def test_cli_track_weekly_and_review30(self) -> None:
+        env = os.environ.copy()
+        env["MUSE7_DATA_DIR"] = self.tmp.name
+        env["MUSE7_HOME"] = str(REPO_ROOT)
+        weekly = subprocess.run(
+            [sys.executable, "cli/muse7_ctl.py", "sosmed", "track",
+             "--view", "weekly", "--db", str(self.db), "--json"],
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=30, env=env)
+        self.assertEqual(weekly.returncode, 0, weekly.stderr)
+        self.assertEqual(json.loads(weekly.stdout)["view"], "weekly")
+        metrics_file = Path(self.tmp.name) / "metrics.json"
+        metrics_file.write_text(json.dumps(
+            {"posts_30d": 30, "views": 5000, "comments": 40}))
+        review = subprocess.run(
+            [sys.executable, "cli/muse7_ctl.py", "sosmed", "track",
+             "--view", "review30", "--input", str(metrics_file),
+             "--db", str(self.db), "--json"],
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=30, env=env)
+        self.assertEqual(review.returncode, 0, review.stderr)
+        self.assertEqual(json.loads(review.stdout)["verdict"], "continue")
+
 
 if __name__ == "__main__":
     unittest.main()
