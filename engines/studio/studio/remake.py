@@ -1072,6 +1072,7 @@ def plan_remake(
         source_visual_spec=spec,
         remake_fidelity=fidelity,
     )
+    plan = record_originality(plan)
     if persist and data_dir is not None:
         _write_remake_state(Path(data_dir), {"plan": plan, "updated_at": now_iso()})
     return plan
@@ -1407,12 +1408,53 @@ def evaluate_ugc_reviewtest(
 ORIGINALITY_DIMENSIONS = ("character", "script", "setting", "audio")
 
 
+def _originality_text(*parts: Any) -> str:
+    for part in parts:
+        if isinstance(part, (list, tuple)):
+            text = " ".join(str(x).strip() for x in part if str(x).strip())
+        else:
+            text = str(part or "").strip()
+        if text:
+            return text
+    return ""
+
+
+def record_originality(plan: Dict[str, Any]) -> Dict[str, Any]:
+    """Fill source_originality and remake_originality on a concept_1to1 plan."""
+    if str(plan.get("remake_fidelity") or "") != FIDELITY_CONCEPT_1TO1:
+        return plan
+    src = plan.get("source") if isinstance(plan.get("source"), dict) else {}
+    spec = plan.get("source_visual_spec") if isinstance(plan.get("source_visual_spec"), dict) else {}
+    v2 = plan.get("original_v2") if isinstance(plan.get("original_v2"), dict) else {}
+    stage = plan.get("stage_c") if isinstance(plan.get("stage_c"), dict) else {}
+    if not isinstance(plan.get("source_originality"), dict):
+        plan["source_originality"] = {
+            "character": _originality_text(src.get("character"), src.get("title"), src.get("query"), "source subject"),
+            "script": _originality_text(src.get("script"), src.get("title"), src.get("query"), "source script"),
+            "setting": _originality_text(
+                spec.get("background_type"),
+                spec.get("visual_style"),
+                src.get("setting"),
+                "source setting",
+            ),
+            "audio": _originality_text(spec.get("audio_vibe"), src.get("audio"), "source audio"),
+        }
+    if not isinstance(plan.get("remake_originality"), dict):
+        plan["remake_originality"] = {
+            "character": _originality_text(plan.get("character_preset"), v2.get("title"), "locked remake character"),
+            "script": _originality_text(v2.get("hook"), v2.get("script_lines"), v2.get("premise"), "remake script"),
+            "setting": _originality_text(v2.get("premise"), v2.get("opening_directive"), "remake setting"),
+            "audio": _originality_text(stage.get("opening_directive"), v2.get("sfx_palette"), "remake audio"),
+        }
+    return plan
+
+
 def evaluate_originality(plan: Dict[str, Any], *, strict: bool = False) -> Dict[str, Any]:
     """Record concept_1to1 changes vs the source. Warn below 2 changes; fail when strict."""
     fidelity = str(plan.get("remake_fidelity") or "")
     source = plan.get("source_originality") if isinstance(plan.get("source_originality"), dict) else {}
     remake = plan.get("remake_originality") if isinstance(plan.get("remake_originality"), dict) else {}
-    if fidelity != "concept_1to1" or (not source and not remake):
+    if fidelity != "concept_1to1":
         return {
             "ok": True,
             "status": "skipped",
@@ -1420,6 +1462,18 @@ def evaluate_originality(plan: Dict[str, Any], *, strict: bool = False) -> Dict[
             "changed_count": 0,
             "dimensions": {},
             "warning": None,
+        }
+    if not source and not remake:
+        return {
+            "ok": True,
+            "status": "not_recorded",
+            "changed": [],
+            "changed_count": 0,
+            "dimensions": {},
+            "warning": (
+                "concept_1to1 originality was not recorded; "
+                "source_originality and remake_originality are missing"
+            ),
         }
     dimensions: Dict[str, Any] = {}
     changed: List[str] = []
