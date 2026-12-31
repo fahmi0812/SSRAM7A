@@ -91,7 +91,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-trend/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 316
+      "bytes": 403
     },
     {
       "id": "ssram-check",
@@ -551,7 +551,7 @@
       "muse_eligible": false,
       "path": "packs/trend/skills/trend-today/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 207
+      "bytes": 350
     },
     {
       "id": "trend-bedah",

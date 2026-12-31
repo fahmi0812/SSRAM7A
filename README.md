@@ -202,6 +202,8 @@ Canonical formulas live in `registry/formulas.json` (F01–F12 + K01–K05). Hea
 
 ```bash
 ssram trend today --niche tech --limit 10 --json
+# JSON includes observed_on, age_days, stale, stale_after_days.
+# source=live means the fetch succeeded; check stale before treating rows as today's board.
 ssram trend bedah "Rahasia edit video viral dalam 3 detik"
 ssram trend ide --niche tech --formula F04 --mode kartun --handoff --json
 ssram make kartun --from-trend <handoff_id>
