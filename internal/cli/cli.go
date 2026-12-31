@@ -603,6 +603,9 @@ func cmdTrend(args []string, stdout, stderr io.Writer) int {
 			return encodeJSON(stdout, payload)
 		}
 		fmt.Fprintf(stdout, "TrendRadar tren hari ini (%s) — %d item\n", source, len(items))
+		if root, _ := payload["pipeline_dir"].(string); root != "" {
+			fmt.Fprintf(stdout, "pipeline_dir %s\n", root)
+		}
 		printTrendFreshness(stdout, fresh)
 		for i, it := range items {
 			fmt.Fprintf(stdout, "%d. [%s/%s] %s\n", i+1, it.Platform, it.Niche, it.Title)
@@ -984,6 +987,8 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		payload["pipeline"] = pipeRes
+		payload["pipeline_dir"] = pipeRoot
+		fmt.Fprintf(stderr, "pipeline_dir %s\n", pipeRoot)
 	}
 	if *asJSON {
 		_ = encodeJSON(stdout, payload)

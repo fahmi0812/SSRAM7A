@@ -52,7 +52,7 @@ When the pipeline is on:
 
 - `ssram trend today` writes one pick per item to `trends/YYYY-MM-DD/<pick_id>.json` (`schema`: `ssram.pipeline.trend.v1`).
 - `ssram render --pick <pick_id>` writes work files under `persona/<pick_id>/`. It copies a ready package to `queue/<pick_id>/` (`package.json` with `schema` `ssram.pipeline.package.v1`, `render.mp4`, `sha256`, `receipt_id`) only when `video_qa_ok` and `anti_rewind_ok` are both true. A failed gate writes nothing to `queue/` and removes a stale package from a previous pass.
-- If the project has a `publish_pack.md`, the queue package copies the QA-14 AI disclosure line, the platform AI-label checklist line, and `ai_label_required`.
+- Every queued package carries the bilingual QA-14 AI disclosure line, the platform AI-label checklist, and `ai_label_required`. If `publish_pack.md` has those lines, the package copies them; otherwise it writes the standard ID+EN lines.
 - Writes are atomic (temp file + rename) and idempotent on rerun.
 - This CLI does not write `approved/` or `posted/`. Those stay with the user and Publisher.
 

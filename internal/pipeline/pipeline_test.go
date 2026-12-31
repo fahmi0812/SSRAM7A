@@ -19,9 +19,13 @@ func TestDirOptIn(t *testing.T) {
 	if Dir(true) != DefaultDir {
 		t.Fatalf("flag without env want %s got %s", DefaultDir, Dir(true))
 	}
-	t.Setenv("SSRAM_PIPELINE_DIR", "/tmp/pipe")
-	if Dir(false) != "/tmp/pipe" {
+	dir := t.TempDir()
+	t.Setenv("SSRAM_PIPELINE_DIR", dir)
+	if Dir(false) != dir {
 		t.Fatal("env must enable pipeline")
+	}
+	if Dir(true) == DefaultDir {
+		t.Fatal("tests must not resolve the real default pipeline dir")
 	}
 }
 
@@ -181,5 +185,55 @@ func TestPackageCopiesAILabelFromPublishPack(t *testing.T) {
 	}
 	if !strings.Contains(pkg.AILabelChecklist, "AI label checklist") {
 		t.Fatalf("checklist=%q", pkg.AILabelChecklist)
+	}
+}
+
+func TestQueuedPackageAlwaysCarriesAILabels(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("SSRAM_PIPELINE_DIR", root)
+	mp4 := filepath.Join(t.TempDir(), "render.mp4")
+	if err := os.WriteFile(mp4, []byte("mp4"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	payload := map[string]any{
+		"ok": true, "video_qa_ok": true, "anti_rewind_ok": true,
+		"sha256": "abc", "receipt": map[string]any{"receipt_id": "rr_ai_default"},
+	}
+	if _, err := WriteRender(root, RenderWork{PickID: "no-pack", OutputMP4: mp4, Payload: payload}); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(root, "queue", "no-pack", "package.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pkg Package
+	if err := json.Unmarshal(raw, &pkg); err != nil {
+		t.Fatal(err)
+	}
+	if pkg.AIDisclosureLine != DefaultAILine || pkg.AILabelChecklist != DefaultAILabel || !pkg.AILabelRequired {
+		t.Fatalf("missing default AI labels: %+v", pkg)
+	}
+
+	project := t.TempDir()
+	if err := os.WriteFile(filepath.Join(project, "publish_pack.md"), []byte("# Publish Pack\n\n- caption only\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, "render.mp4"), []byte("mp4"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WriteRender(root, RenderWork{
+		PickID: "blank-pack", Project: project, OutputMP4: filepath.Join(project, "render.mp4"), Payload: payload,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	raw, err = os.ReadFile(filepath.Join(root, "queue", "blank-pack", "package.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &pkg); err != nil {
+		t.Fatal(err)
+	}
+	if pkg.AIDisclosureLine != DefaultAILine || !pkg.AILabelRequired {
+		t.Fatalf("pack without AI line still needs labels: %+v", pkg)
 	}
 }
