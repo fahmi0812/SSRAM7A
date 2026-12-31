@@ -877,6 +877,7 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	audioMode := fs.String("audio-mode", "", "reference_audio|sync_for_platform|original_3layer")
 	sourceURL := fs.String("source-url", "", "original viral source URL for sound_link.txt")
 	audioTitle := fs.String("audio-title", "", "viral audio title for sound_link.txt")
+	audioRights := fs.String("audio-rights", "", "own|licensed|reuse_accept_risk")
 	engine := fs.String("engine", "", "ai-video|html-motion|motion-2d|photo-motion")
 	provider := fs.String("provider", "", "elevenlabs|google-omni|google-veo|google-flow-free|google-browser")
 	browserApp := fs.String("browser-app", "", "google-flow|google-vids")
@@ -930,7 +931,7 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 		WordTimings:           *wordTimings, TightenVoice: *tightenVoice,
 		ProceduralBGM: *proceduralBGM, BGMBPM: *bgmBPM,
 		ReferenceAudio: *referenceAudio, AudioMode: *audioMode,
-		SourceURL: *sourceURL, AudioTitle: *audioTitle,
+		SourceURL: *sourceURL, AudioTitle: *audioTitle, AudioRights: *audioRights,
 		Engine: *engine, Style: *style, Provider: resolvedProvider,
 		BrowserApp: browserOpt.App, BrowserTarget: browserOpt.Target, BrowserFinish: browserOpt.Finish,
 		Combo: *combo, Look: *look,
