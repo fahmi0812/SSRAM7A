@@ -1,6 +1,6 @@
 # Muse multi-session wiring — portable 3-session studio
 
-This document is the portable architecture for spinning up the same 3-session Muse studio on a fresh machine after cloning the SSRAM7A repo. It shares the exact disk contract in [`docs/grokbot-wiring-blueprint.md`](grokbot-wiring-blueprint.md), so a project folder can move between Grok Bot and Muse without rewriting `BIBLE.md`, `STATE.json`, briefs, episodes, or exports.
+This document is the portable architecture for spinning up the same 3-session Muse studio on a fresh machine after cloning the SSRAM7A repo. Muse project folders still use `BIBLE.md`, `STATE.json`, `briefs/`, `episodes/`, and `exports/`. Grok Bot content work uses the separate pipeline in [`docs/grokbot-wiring-blueprint.md`](grokbot-wiring-blueprint.md): `/workspace/ai-influencer/{trends,persona,queue,approved,posted}`.
 
 The three sessions stay isolated. Daily production never shares a context window with repo upgrades or trend scraping.
 
@@ -60,7 +60,7 @@ ssram setup ./my-studio --name my-studio --json
 
 Secrets stay in the environment. They never go into `BIBLE.md`, `STATE.json`, briefs, or session prompts.
 
-This is the same contract as the Grok Bot 3-bot studio: Bot 0 maps to Session 0, Bot 1 maps to Studio, Bot 2 maps to Scout.
+This Muse contract is independent of the current Grok Bot roster (Trend Scout, Persona Studio, Publisher, Stack Engineer, SIAB Engineer, dr eggbot).
 
 ---
 
@@ -157,6 +157,6 @@ Session 0 does not render video, write daily briefs, or keep production state on
 3. Spawn or reuse Studio and Scout from the JSON `sessions` plan.
 4. Write the resulting session IDs into `<project_dir>/STATE.json`.
 5. Scout writes `briefs/`. User picks. Studio receives the path.
-6. The same folder can later be opened by the Grok Bot 3-bot studio; the disk contract does not change.
+6. Grok Bot content handoff uses `/workspace/ai-influencer/`, not this Muse project folder.
 
 Playbooks for the actual craft: [`docs/playbooks/`](playbooks/). Grok Bot counterpart: [`docs/grokbot-wiring-blueprint.md`](grokbot-wiring-blueprint.md).

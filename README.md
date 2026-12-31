@@ -26,12 +26,12 @@ Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`moder
 
 ## Production knowledge base
 
-A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Google Vids Omni production setup, the portable 3-bot Grok Bot wiring, and reusable studio project templates.
+A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Google Vids Omni production setup, the current Grok Bot wiring, and reusable studio project templates.
 
 - Playbooks: [`docs/playbooks/`](docs/playbooks/)
 - Golden Omni setup: [`docs/playbooks/07-golden-omni-production-setup.md`](docs/playbooks/07-golden-omni-production-setup.md) — Google Vids + Google Flow (`Omni 1.2 Flash`) auto-fallback and Global 2026 zero-outro retention rules
 - Reels post-launch diagnostics: [`docs/playbooks/08-reels-post-launch-diagnostics.md`](docs/playbooks/08-reels-post-launch-diagnostics.md) — 1h/3h/24h/48h decision tree, edit-only hook rescue, public `@lenarivieras` benchmark, and agent Insights handoff template
-- 3-bot wiring: [`docs/grokbot-wiring-blueprint.md`](docs/grokbot-wiring-blueprint.md)
+- Grok Bot wiring: [`docs/grokbot-wiring-blueprint.md`](docs/grokbot-wiring-blueprint.md) — Trend Scout, Persona Studio, Publisher, Stack Engineer, SIAB Engineer, dr eggbot; pipeline `/workspace/ai-influencer/{trends,persona,queue,approved,posted}`
 - Grok Bot auto-update recipe: [`docs/grokbot-auto-update.md`](docs/grokbot-auto-update.md) — daily `--ff-only` pull + resync routine and copy-paste live-playbooks skill template
 - Muse 3-session wiring: [`docs/muse-multi-session-wiring.md`](docs/muse-multi-session-wiring.md)
 - Studio starters: [`templates/studio/`](templates/studio/) (`BIBLE.template.md`, `STATE.template.json`)

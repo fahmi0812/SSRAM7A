@@ -2,7 +2,7 @@
 
 Generic studio lock for one project. Copy this file to `<project>/BIBLE.md` and fill the placeholders. Keep secrets and personal data out of git.
 
-Playbooks: `docs/playbooks/`. Bot roles: `docs/grokbot-wiring-blueprint.md`. Muse sessions: `docs/muse-multi-session-wiring.md`. Ledger: `STATE.json` (from `templates/studio/STATE.template.json`).
+Playbooks: `docs/playbooks/`. Muse sessions: `docs/muse-multi-session-wiring.md`. Grok Bot content pipeline: `/workspace/ai-influencer/` as described in `docs/grokbot-wiring-blueprint.md`. Ledger: `STATE.json` (from `templates/studio/STATE.template.json`).
 
 ---
 
@@ -24,7 +24,7 @@ Playbooks: `docs/playbooks/`. Bot roles: `docs/grokbot-wiring-blueprint.md`. Mus
 Rules:
 
 - One project, one brand lock. Do not reuse another project's cast, wardrobe, or market notes.
-- Bot 1 reads this file for the active project only.
+- Muse Studio reads this file for the active project only.
 - Change a lock here first, then update `STATE.json`. Do not keep the live lock only in chat.
 
 ---
@@ -89,9 +89,9 @@ Record remaining quota in `STATE.json` after every completed shot or render. Nev
 | Path | Owner |
 | :--- | :--- |
 | `BIBLE.md` | project lock |
-| `STATE.json` | Bot 1 shot + quota ledger |
-| `briefs/` | Bot 2 daily briefs |
-| `episodes/` | Bot 1 production |
+| `STATE.json` | Muse Studio shot + quota ledger |
+| `briefs/` | Muse Scout daily briefs |
+| `episodes/` | Muse Studio production |
 | `exports/` | finished deliverables |
 
 Handoff from scout to studio is the brief file path. Production never starts from a pasted trend dump.
