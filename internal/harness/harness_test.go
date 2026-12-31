@@ -8,6 +8,17 @@ import (
 	"testing"
 )
 
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "ssram-harness-test-")
+	if err != nil {
+		panic(err)
+	}
+	_ = os.Setenv("SSRAM_DATA_DIR", dir)
+	code := m.Run()
+	_ = os.RemoveAll(dir)
+	os.Exit(code)
+}
+
 func root(t *testing.T) string {
 	t.Helper()
 	_, file, _, _ := runtime.Caller(0)
