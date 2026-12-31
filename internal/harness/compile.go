@@ -254,6 +254,8 @@ Unified commands: start, make, trend, check, ship, update, render, decompile, fe
 Setup: ssram setup <project_dir> scaffolds BIBLE.md/STATE.json and reports Studio+Scout spawn/reuse.
 Preset: ssram preset list|show|suggest. Render look: ssram render --combo|--look. PRESET-01 validates optional preset IDs against registry/presets.json.
 Playbooks: docs/playbooks/ (8 portable production playbooks).
+Grok Bots: Trend Scout, Persona Studio, Publisher, Stack Engineer, SIAB Engineer, dr eggbot. Wiring: docs/grokbot-wiring-blueprint.md.
+Content pipeline: /workspace/ai-influencer/{trends,persona,queue,approved,posted}.
 
 Microdrama: ssram drama lint <episode.json> before burning Google Vids/Omni quota. Gates: %s. OPTICS-01 single-lens vanishing point, OPTICS-02 golden ratio / rule of thirds, OPTICS-03 single key-light + catchlight, OPTICS-04 slow-in/slow-out + max 1 camera axis, MICRODRAMA-01 9:16 format_mode standalone 22-45s vs serialized 60-90s hook + studiozxz clean_en_only, MICRODRAMA-02 max 2 chars/Omni shot + >=70%% solo close-up/medium + max 6 Omni refs, MICRODRAMA-03 Instagram AI Info ai_disclosure_required, LOC-01 4-check location lock, ASSET-01 >2-shot prop lock + character-sheet hygiene, PROMPT-01 Line-1 Size+Angle+Lens + emotional subtext + anti-slop, DRAMA-04 4-part arc + music dead-stop, PRESET-01 optional preset IDs. Google Vids split: Buat gambar is text-only (no model picker, no ref upload); Klip video AI -> Bahan (Omni) accepts up to 6 refs, 9:16, 10s.
 
@@ -295,6 +297,9 @@ func grokbotConfig(pack string) string {
   "drama": true,
   "presets": "registry/presets.json",
   "playbooks": "docs/playbooks",
+  "wiring": "docs/grokbot-wiring-blueprint.md",
+  "bots": ["Trend Scout", "Persona Studio", "Publisher", "Stack Engineer", "SIAB Engineer", "dr eggbot"],
+  "content_pipeline": "/workspace/ai-influencer/{trends,persona,queue,approved,posted}",
   "microdrama_gates": %s,
   "google_vids_split": {
     "buat_gambar": "text-only, no model picker, no reference-image upload",

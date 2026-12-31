@@ -7,6 +7,8 @@ Two lightweight layers keep every Grok Bot on your machine current automatically
 1. **Daily pull + resync routine** — pulls upstream commits, rebuilds `ssram` only when Go sources changed, re-syncs the Grok Bot harness, and verifies with `ssram check`.
 2. **Live playbooks skill** — tells your bots to route and read the synced harness and playbooks at run time instead of relying on stale memory or hardcoded profile text.
 
+Current bots: Trend Scout, Persona Studio, Publisher, Stack Engineer, SIAB Engineer, and dr eggbot. Shared content pipeline: `/workspace/ai-influencer/{trends,persona,queue,approved,posted}`. Wiring: [`docs/grokbot-wiring-blueprint.md`](grokbot-wiring-blueprint.md).
+
 ---
 
 ## 1. One-time setup
@@ -94,6 +96,8 @@ Always read live synced SSRAM7A files from disk instead of relying on older memo
 
 - Synced Grok Bot harness (default from `ssram install --target grokbot --pack full`): `$HOME/.ssram/harness/grokbot`
 - Cloned repository playbooks: `<your-dir>/SSRAM7A/docs/playbooks/`
+- Current bot wiring: `<your-dir>/SSRAM7A/docs/grokbot-wiring-blueprint.md`
+- Shared content pipeline: `/workspace/ai-influencer/{trends,persona,queue,approved,posted}`
 
 ## Workflow
 
@@ -105,10 +109,11 @@ Always read live synced SSRAM7A files from disk instead of relying on older memo
 2. Read the routed skill's `SKILL.md` from the installed harness:
    `$HOME/.ssram/harness/grokbot/skills/<skill-id>/SKILL.md`
    Then read any playbook it references under `<your-dir>/SSRAM7A/docs/playbooks/`.
-3. **Mandatory post-upload diagnostics rule:** For any question about post-upload Instagram Reels/TikTok Insights, skip rate, watch-time retention, hook rescue, or re-upload timing, ALWAYS open:
+3. Read `<your-dir>/SSRAM7A/docs/grokbot-wiring-blueprint.md` for the current bot roles and the `/workspace/ai-influencer/` folder contract.
+4. **Mandatory post-upload diagnostics rule:** For any question about post-upload Instagram Reels/TikTok Insights, skip rate, watch-time retention, hook rescue, or re-upload timing, ALWAYS open:
    - `<your-dir>/SSRAM7A/docs/playbooks/08-reels-post-launch-diagnostics.md`
    - `$HOME/.ssram/harness/grokbot/skills/reels-postmortem/SKILL.md`
-4. **Precedence:** If a live playbook or synced skill conflicts with older memory, chat summaries, or profile notes, follow the live playbook.
+5. **Precedence:** If a live playbook or synced skill conflicts with older memory, chat summaries, or profile notes, follow the live playbook.
 
 ## Fallback if the harness is missing
 

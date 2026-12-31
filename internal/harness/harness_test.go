@@ -65,6 +65,9 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 			if !strings.Contains(body, "ssram route") || !strings.Contains(body, "html-motion") || !strings.Contains(body, "Kredit API") {
 				t.Fatalf("grokbot AGENTS.md missing engines/route: %s", raw)
 			}
+			if !strings.Contains(body, "Trend Scout") || !strings.Contains(body, "/workspace/ai-influencer/") {
+				t.Fatalf("grokbot AGENTS.md missing current bot wiring: %s", raw)
+			}
 			if _, err := os.Stat(filepath.Join(dir, "skills", "elevenlabs-creative-ssram", "SKILL.md")); err != nil {
 				t.Fatal("grokbot missing elevenlabs-creative-ssram")
 			}
@@ -94,6 +97,9 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 			}
 			if !strings.Contains(string(cfg), "microdrama_gates") || !strings.Contains(string(cfg), "MICRODRAMA-03") {
 				t.Fatalf("grokbot.json missing microdrama_gates: %s", cfg)
+			}
+			if !strings.Contains(string(cfg), "Trend Scout") || !strings.Contains(string(cfg), "/workspace/ai-influencer/") {
+				t.Fatalf("grokbot.json missing current bot wiring: %s", cfg)
 			}
 			for _, gate := range []string{"LOC-01", "ASSET-01", "PROMPT-01", "DRAMA-04"} {
 				if !strings.Contains(string(cfg), gate) {
