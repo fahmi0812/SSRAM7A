@@ -39,6 +39,7 @@ from studio.remake import (
 )
 from studio.trend import parse_formulas_bytes, sync_formulas, STAGE_C_CLIP_NOTES
 from studio.video_qa import evaluate_video_qa
+from tools.social_ops import ALL_PLATFORMS
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = REPO_ROOT / "tests" / "fixtures" / "formulas.json"
@@ -276,7 +277,7 @@ class TestFourModeOnboarding(unittest.TestCase):
             self.assertTrue(hub["skip_character_visual"])
             self.assertTrue(hub["skip_s00"])
             self.assertIn("draft", hub["a5"].lower())
-            self.assertEqual(len(hub["platforms"]), 7)
+            self.assertEqual(hub["platforms"], list(ALL_PLATFORMS))
             self.assertEqual(hub["ugc_reviewtest"]["status"], "skipped")
             self.assertEqual(hub["ugc_reviewtest"]["reason"], "not_applicable")
             self.assertFalse(hub["ugc_reviewtest"]["blocks"])
@@ -750,7 +751,7 @@ class TestRemakeCli(unittest.TestCase):
             self.assertEqual(hub.returncode, 0, msg=hub.stderr)
             hub_data = json.loads(hub.stdout)
             self.assertEqual(hub_data["trigger"], "/clip")
-            self.assertEqual(len(hub_data["platforms"]), 7)
+            self.assertEqual(hub_data["platforms"], list(ALL_PLATFORMS))
             self.assertEqual(hub_data["ugc_reviewtest"]["reason"], "not_applicable")
             self.assertTrue(hub_data["preserve_raw_delivery"])
             self.assertGreaterEqual(hub_data["egm_brainstorm"]["angle_count"], 2)
