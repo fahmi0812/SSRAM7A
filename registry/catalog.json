@@ -180,6 +180,36 @@
       "bytes": 565
     },
     {
+      "id": "portrait-pose-spec",
+      "pack": "creator",
+      "title": "Portrait Pose Spec",
+      "description": "Write still and outfit poses with picture-side, landmarks, and a 3-diff compare.",
+      "tags": [
+        "pose",
+        "still",
+        "outfit",
+        "portrait"
+      ],
+      "aliases": [
+        "pose",
+        "creator"
+      ],
+      "harnesses": [
+        "muse",
+        "antigravity",
+        "claude",
+        "cursor",
+        "codex",
+        "opencode",
+        "gemini",
+        "grokbot"
+      ],
+      "muse_eligible": false,
+      "path": "packs/creator/skills/portrait-pose-spec/SKILL.md",
+      "source_plugin": "ssram7a-phase1",
+      "bytes": 5209
+    },
+    {
       "id": "ugc-review",
       "pack": "creator",
       "title": "UGC Review Demo",
