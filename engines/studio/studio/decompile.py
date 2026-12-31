@@ -479,6 +479,109 @@ def build_storyboard(
     return payload
 
 
+def _aspect_label(width: int, height: int) -> str:
+    w, h = max(1, int(width)), max(1, int(height))
+    a, b = w, h
+    while b:
+        a, b = b, a % b
+    return f"{w // a}:{h // a}"
+
+
+def _first_frame_flags(path: Path) -> Dict[str, Any]:
+    cmd = [
+        _ffmpeg(),
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-i",
+        str(path),
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=64:64,format=gray",
+        "-f",
+        "rawvideo",
+        "-",
+    ]
+    res = _run(cmd, timeout=15)
+    raw = res.stdout or b""
+    if res.returncode != 0 or len(raw) < 64 * 64:
+        return {"black": False, "blurred": False, "brightness": None, "sharpness": None}
+    pixels = list(raw[: 64 * 64])
+    brightness = sum(pixels) / float(len(pixels))
+    # Laplacian-style sharpness on the 64x64 gray frame.
+    acc = 0.0
+    n = 0
+    for y in range(1, 63):
+        row = y * 64
+        for x in range(1, 63):
+            i = row + x
+            lap = (
+                -4 * pixels[i]
+                + pixels[i - 1]
+                + pixels[i + 1]
+                + pixels[i - 64]
+                + pixels[i + 64]
+            )
+            acc += float(lap * lap)
+            n += 1
+    sharpness = acc / float(max(n, 1))
+    variance = sum((p - brightness) ** 2 for p in pixels) / float(len(pixels))
+    return {
+        "black": brightness < 12.0,
+        # A flat color card has near-zero sharpness; only flag blur when the frame has detail.
+        "blurred": variance >= 20.0 and sharpness < 40.0,
+        "brightness": round(brightness, 3),
+        "sharpness": round(sharpness, 3),
+        "variance": round(variance, 3),
+    }
+
+
+def write_contact_sheet(video: Path, dest: Path, duration: float) -> Dict[str, Any]:
+    frames = max(1, int(math.ceil(max(duration, 0.5) * 2.0)))
+    cols = min(4, frames)
+    rows = int(math.ceil(frames / float(cols)))
+    stamps = [round(i / 2.0, 3) for i in range(frames)]
+    font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    draw = ""
+    if Path(font).is_file():
+        draw = (
+            f",drawtext=fontfile={font}:text='%{{pts\\:hms}}':x=4:y=4:"
+            "fontsize=14:fontcolor=white:box=1:boxcolor=black@0.55"
+        )
+    cmd = [
+        _ffmpeg(),
+        "-nostdin",
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-i",
+        str(video),
+        "-vf",
+        f"fps=2,scale=160:-2{draw},tile={cols}x{rows}",
+        "-frames:v",
+        "1",
+        "-q:v",
+        "4",
+        str(dest),
+    ]
+    res = _run(cmd, timeout=40)
+    if res.returncode != 0 or not dest.is_file():
+        raise RuntimeError(f"contact sheet failed: {(res.stderr or b'').decode('utf-8', 'replace')}")
+    index = dest.with_suffix(".json")
+    index.write_text(
+        json.dumps({"fps": 2, "timestamps_sec": stamps, "sheet": dest.name}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return {"path": str(dest), "index": str(index), "timestamps_sec": stamps, "fps": 2}
+
+
 def render_video_md(
     video: Path,
     meta: Dict[str, Any],
@@ -491,9 +594,13 @@ def render_video_md(
     lines = [
         f"# VIDEO decompile — {video.name}",
         "",
-        f"- Duration: {float(meta['duration']):.3f}s",
+        f"- Duration: {float(meta['duration']):.6f}s",
         f"- Resolution: {meta['width']}x{meta['height']}",
+        f"- Aspect: {meta.get('aspect') or _aspect_label(int(meta['width']), int(meta['height']))}",
         f"- FPS: {meta['fps']}",
+        f"- First frame black: {'true' if (meta.get('first_frame') or {}).get('black') else 'false'}",
+        f"- First frame blurred: {'true' if (meta.get('first_frame') or {}).get('blurred') else 'false'}",
+        f"- Contact sheet: {meta.get('contact_sheet') or ''}",
         f"- Audio: {'yes' if meta.get('has_audio') else 'no'}",
         f"- has_audio: {'true' if meta.get('has_audio') else 'false'}",
         f"- reference_audio_path: {meta.get('reference_audio_path') or ''}",
@@ -574,7 +681,16 @@ def decompile_video(
         extract_reference_wav(video, wav_path)
         reference_audio_path = str(wav_path)
     meta["reference_audio_path"] = reference_audio_path
+    meta["aspect"] = _aspect_label(int(meta["width"]), int(meta["height"]))
+    meta["first_frame"] = _first_frame_flags(video)
+    sheet = write_contact_sheet(video, out_dir / "contact_sheet.jpg", duration)
+    meta["contact_sheet"] = sheet["path"]
     board = build_storyboard(meta, shots, brain=brain, mode=mode)
+    board["duration"] = meta["duration"]
+    board["fps"] = meta["fps"]
+    board["aspect"] = meta["aspect"]
+    board["first_frame"] = meta["first_frame"]
+    board["contact_sheet"] = sheet
     md = render_video_md(video, meta, shots, rhythm, beats, brain=brain)
     video_md = out_dir / "VIDEO.md"
     storyboard = out_dir / "storyboard.json"
@@ -591,6 +707,9 @@ def decompile_video(
         "width": meta["width"],
         "height": meta["height"],
         "fps": meta["fps"],
+        "aspect": meta.get("aspect"),
+        "first_frame": meta.get("first_frame"),
+        "contact_sheet": sheet,
         "has_audio": bool(meta.get("has_audio")),
         "reference_audio_path": reference_audio_path,
         "shots": shots,

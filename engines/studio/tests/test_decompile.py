@@ -142,6 +142,72 @@ class DecompileTests(unittest.TestCase):
         self.assertEqual(new_bytes, 0, f"/tmp wrote {new_bytes} B: {new_files}")
         self.assertFalse(str(payload.get("tmpdir") or "").startswith("/tmp"))
 
+    def test_decompile_evidence_sheet_and_first_frame_flags(self) -> None:
+        video = _make_reference_mp4(self.work / "evidence.mp4")
+        out = self.work / "evidence-out"
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "studio" / "decompile.py"),
+                str(video),
+                "--out",
+                str(out),
+                "--mode",
+                "remake",
+                "--json",
+            ],
+            capture_output=True,
+            text=True,
+            env=os.environ.copy(),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertTrue(payload["ok"], payload)
+        self.assertLess(float(payload.get("peak_rss_mib") or 0), 120.0)
+        self.assertAlmostEqual(float(payload["duration"]), 3.6, places=2)
+        self.assertEqual(payload.get("aspect"), "9:16")
+        self.assertTrue((out / "contact_sheet.jpg").is_file())
+        index = json.loads((out / "contact_sheet.json").read_text(encoding="utf-8"))
+        self.assertEqual(index.get("fps"), 2)
+        self.assertGreaterEqual(len(index.get("timestamps_sec") or []), 6)
+        self.assertEqual(index["timestamps_sec"][1], 0.5)
+        first = payload.get("first_frame") or {}
+        self.assertIn("black", first)
+        self.assertIn("blurred", first)
+        self.assertFalse(first.get("black"))
+        md = (out / "VIDEO.md").read_text(encoding="utf-8")
+        self.assertIn("Aspect: 9:16", md)
+        self.assertIn("First frame black:", md)
+        self.assertIn("Contact sheet:", md)
+
+        black = self.work / "black.mp4"
+        ffmpeg = shutil.which("ffmpeg")
+        subprocess.run(
+            [
+                ffmpeg, "-nostdin", "-y", "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "color=c=black:s=360x640:d=1:r=24",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(black),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        black_proc = subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "studio" / "decompile.py"),
+                str(black),
+                "--out",
+                str(self.work / "black-out"),
+                "--json",
+            ],
+            capture_output=True,
+            text=True,
+            env=os.environ.copy(),
+        )
+        self.assertEqual(black_proc.returncode, 0, black_proc.stdout + black_proc.stderr)
+        black_payload = json.loads(black_proc.stdout)
+        self.assertTrue((black_payload.get("first_frame") or {}).get("black"), black_payload)
+
 
 if __name__ == "__main__":
     unittest.main()
