@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from core.config import Muse7Config
 from core.resource_governor import ResourceGovernor
 from core.resource_reaper import ResourceReaper
 from core.taint_guard import TaintGuard
@@ -450,11 +451,13 @@ def _resolve_tmp_dir(data_dir: Optional[Path] = None, tmp_dir: Optional[Path] = 
 
 
 def _make_coordinator(data_dir: Path) -> WaveCoordinator:
+    limits = Muse7Config().get_resource_limits()
     return WaveCoordinator(
         data_dir=data_dir,
-        governor=ResourceGovernor(),
+        governor=ResourceGovernor(limits=limits),
         reaper=ResourceReaper(data_dir),
         taint_guard=TaintGuard(),
+        rss_budget_mib=float(limits.get("rss_budget_mib", 235)),
     )
 
 
