@@ -23,6 +23,7 @@ import (
 	"github.com/fahmi0812/SSRAM7A/internal/microdrama"
 	"github.com/fahmi0812/SSRAM7A/internal/motion"
 	"github.com/fahmi0812/SSRAM7A/internal/paths"
+	"github.com/fahmi0812/SSRAM7A/internal/pipeline"
 	"github.com/fahmi0812/SSRAM7A/internal/presets"
 	"github.com/fahmi0812/SSRAM7A/internal/pstack"
 	"github.com/fahmi0812/SSRAM7A/internal/render"
@@ -135,7 +136,7 @@ func printHelp(w io.Writer) {
 Commands:
   start   /mulai     Step 0 + 2-level menu
   make    /buat      ugc|komik|kartun|remake|clip|sosmed
-  trend   /riset     today|bedah|ide|serve
+  trend   /riset     today|bedah|ide|serve [--pipeline]
   check   /cek       doctor + Muse budgets + pstack + studio
   ship    /kirim     export / deliver / backup
   update  /update    pull, rebuild, re-sync harnesses
@@ -145,7 +146,7 @@ Commands:
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
   comic   <validate|prompts|placeholders|build|convert|check> --project <dir> [--style color|bw_line|manga_tone] [--json]
-  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--combo <id>] [--look <id>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--json]
+  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--combo <id>] [--look <id>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--pipeline] [--pick <id>] [--json]
   decompile <video> [--out <dir>] [--mode remake]
   fetch-ref <url|local_video> [--out <dir>]
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
@@ -572,6 +573,7 @@ func cmdTrend(args []string, stdout, stderr io.Writer) int {
 		niche := fs.String("niche", "", "niche filter")
 		limit := fs.Int("limit", 10, "max items")
 		asJSON := fs.Bool("json", false, "JSON output")
+		pipelineOn := fs.Bool("pipeline", false, "write picks under SSRAM_PIPELINE_DIR")
 		if err := fs.Parse(rest); err != nil {
 			return 2
 		}
@@ -586,6 +588,15 @@ func cmdTrend(args []string, stdout, stderr io.Writer) int {
 			"mode": "6A", "source": source, "niche": *niche, "items": items,
 			"observed_on": fresh.ObservedOn, "age_days": fresh.AgeDays,
 			"stale": fresh.Stale, "stale_after_days": fresh.StaleAfterDays,
+		}
+		if root := pipeline.Dir(*pipelineOn); root != "" {
+			written, werr := pipeline.WriteTrendPicks(root, items, time.Now().UTC())
+			if werr != nil {
+				fmt.Fprintln(stderr, werr)
+				return 1
+			}
+			payload["pipeline_dir"] = root
+			payload["pipeline_picks"] = written
 		}
 		_ = store.RecordRun("trend", "6A", fmt.Sprintf("%v", payload["source"]))
 		if *asJSON {
@@ -887,12 +898,30 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	combo := fs.String("combo", "", "preset combo id; applies the combo look ffmpeg_vf")
 	look := fs.String("look", "", "look preset id; overrides --combo default look")
 	asJSON := fs.Bool("json", false, "JSON output")
+	pipelineOn := fs.Bool("pipeline", false, "write persona/ and queue/ under SSRAM_PIPELINE_DIR")
+	pickID := fs.String("pick", "", "pipeline pick id")
+	character := fs.String("character", "", "pipeline character id")
+	caption := fs.String("caption", "", "pipeline package caption")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *mode == "" || *project == "" {
-		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--combo <id>] [--look <id>] [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--allow-placeholder-audio] [--json]")
+		fmt.Fprintln(stderr, "usage: ssram render --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--combo <id>] [--look <id>] [--run <run_id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <style>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--pipeline] [--pick <id>] [--json]")
 		return 2
+	}
+	pipeRoot := pipeline.Dir(*pipelineOn)
+	if pipeRoot != "" {
+		if pipeline.SanitizeID(*pickID) == "" {
+			fmt.Fprintln(stderr, "pipeline render requires --pick <pick_id>")
+			return 2
+		}
+		if err := pipeline.EnsureLayout(pipeRoot); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		if strings.TrimSpace(*output) == "" {
+			*output = filepath.Join(pipeRoot, "persona", pipeline.SanitizeID(*pickID), "render.mp4")
+		}
 	}
 	resolvedProvider := ""
 	var browserOpt aivideo.BrowserOptions
@@ -939,6 +968,22 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
+	}
+	if pipeRoot != "" {
+		pipeRes, perr := pipeline.WriteRender(pipeRoot, pipeline.RenderWork{
+			PickID:    *pickID,
+			Character: *character,
+			Mode:      *mode,
+			Project:   *project,
+			OutputMP4: *output,
+			Caption:   *caption,
+			Payload:   payload,
+		})
+		if perr != nil {
+			fmt.Fprintln(stderr, perr)
+			return 1
+		}
+		payload["pipeline"] = pipeRes
 	}
 	if *asJSON {
 		_ = encodeJSON(stdout, payload)

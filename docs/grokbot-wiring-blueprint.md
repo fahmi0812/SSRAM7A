@@ -46,7 +46,32 @@ Secrets stay in the environment. They never go into pipeline files, `BIBLE.md`, 
 
 Muse project folders (`BIBLE.md`, `STATE.json`, `briefs/`, `episodes/`, `exports/`) remain valid for Muse sessions. They are not the Grok Bot content pipeline.
 
-`ssram trend` and `ssram render` still write to `$SSRAM_DATA_DIR` and the caller `--project` / `--output` paths. They do not yet read or write `/workspace/ai-influencer/`.
+`ssram trend` and `ssram render` keep writing to `$SSRAM_DATA_DIR` and the caller `--project` / `--output` paths unless the pipeline is opted in. Set `SSRAM_PIPELINE_DIR` (Grok Bot default: `/workspace/ai-influencer`) or pass `--pipeline`. Unset flag and unset env leave today’s paths unchanged.
+
+When the pipeline is on:
+
+- `ssram trend today` writes one pick per item to `trends/YYYY-MM-DD/<pick_id>.json` (`schema`: `ssram.pipeline.trend.v1`).
+- `ssram render --pick <pick_id>` writes work files under `persona/<pick_id>/`. It copies a ready package to `queue/<pick_id>/` (`package.json` with `schema` `ssram.pipeline.package.v1`, `render.mp4`, `sha256`, `receipt_id`) only when `video_qa_ok` and `anti_rewind_ok` are both true. A failed gate writes nothing to `queue/` and removes a stale package from a previous pass.
+- If the project has a `publish_pack.md`, the queue package copies the QA-14 AI disclosure line, the platform AI-label checklist line, and `ai_label_required`.
+- Writes are atomic (temp file + rename) and idempotent on rerun.
+- This CLI does not write `approved/` or `posted/`. Those stay with the user and Publisher.
+
+`approved/<pick_id>/package.json` uses the same package shape with `"status": "approved"`. Publisher reads only that folder.
+
+`posted/<package_id>.json`:
+
+```json
+{
+  "schema": "ssram.pipeline.posted.v1",
+  "package_id": "pk_seed-tech-1",
+  "platform": "instagram",
+  "posted_at": "2026-12-31T12:00:00Z",
+  "post_url": "https://...",
+  "sha256": "..."
+}
+```
+
+Failed posts stay in `approved/` with an error sidecar beside the item.
 
 ---
 

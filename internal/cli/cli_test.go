@@ -18,6 +18,7 @@ func testEnv(t *testing.T) string {
 	t.Setenv("SSRAM_DATA_DIR", dir)
 	t.Setenv("SSRAM_ROOT", findRoot(t))
 	t.Setenv("SSRAM_TREND_OFFLINE", "1")
+	t.Setenv("SSRAM_PIPELINE_DIR", "")
 	return dir
 }
 
