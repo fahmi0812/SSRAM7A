@@ -142,6 +142,8 @@ Swipe-aways peak around `~1.2s` *(third-party feed dataset analysis)*, and survi
 #### C. Ending Cliffhanger, Loop & Runtime Guidance
 
 - **Final 2–4s cliffhanger**: end on **one unclosed question** — cut at the exact millisecond before the reveal, signature, or confrontation answer so viewers comment, follow, or watch the next episode.
+- **Serialized A/B choice (guidance, not a gate):** for a serialized episode, the unclosed question can be an A/B choice about what happens next. Pay the chosen branch off early in the following episode.
+- **Hit opening (guidance, not a gate):** after a breakout episode, reuse that opening for the next episodes before inventing a new cold open.
 - **Seamless loop (optional, high leverage)**: when editing standalone Reels, match the final `0.5s` audio rise or cut cleanly into Frame 1 so a 1–2s replay lifts **watch time %** (Meta Creator Boost highlights **>50% watch time** as a key discovery signal and **15–30s** as a reliable sweet spot).
 - **Runtime by `format_mode`**:
   - **`standalone`**: **`22–45s`** (sweet spot **`~22–35s`**) for Explore/non-follower discovery.
@@ -153,6 +155,8 @@ Swipe-aways peak around `~1.2s` *(third-party feed dataset analysis)*, and survi
 - Compare **skip rate** (defined by Meta as `skipped initial views (<3s) ÷ initial views`, replays excluded) and **average watch time** at the same age (**`24h`**), then share only the winning variant to followers.
 - **Pre-unlock fallback (`< 200` followers)**: test one hook variable per consecutive episode and compare `1h / 3h / 24h` skip rate against baseline (ref §3: `46.4%` skip / `6s` avg on `27.4s`).
 - **Cross-post reference (YouTube Shorts)** *(third-party benchmark, not official YouTube guarantee)*: target **`>= 70% Viewed` (`<= 30% Swiped Away`)**; `50–69%` is average; `< 30%` stalls.
+- **YouTube Shorts verdict window (guidance, not a gate):** do not judge a Short before **72h**. A Short can sit near zero for the first day and still pick up later. Instagram Reels checkpoints above stay on the 1h / 3h / 24h / 48h schedule.
+- **AI review (guidance, not a gate):** use an AI pass only to find confusing lines. Do not let an AI score pick the winning cut. A model preferred a weaker follow-up over the video that later took the views.
 
 #### E. Hook QA Gate (Pass/Fail Before Export)
 
