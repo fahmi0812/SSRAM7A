@@ -171,7 +171,7 @@ ssram install --target antigravity --pack 3d --dir ~/.gemini/config/plugins/ssra
 Pinned in `registry/mcp_manifest.json`:
 
 - `codebase-memory-mcp` `v0.13.0`
-- `rust-blender-mcp` `v0.5.7`
+- `rust-blender-mcp` `v0.7.0`
 
 Optional, opt-in (never installed by `ssram mcp install all`, `commit_binaries: false`):
 
