@@ -45,7 +45,17 @@
 
 ---
 
-## 4. Client Acquisition & AI Ad Agency Playbook (Pressure-Tested by 5 Experts)
+## 4. Outfit Showcase on a Locked Character
+Use this for stills and short outfit videos. One video sells one item.
+
+- Keep the locked face and the 3-panel character sheet from playbook 02. Swap only the outfit reference. Do not regenerate the actor to change clothes.
+- Pick 3 to 5 poses written with the portrait pose spec: picture-left/picture-right, height by chin, shoulder, or waist, head tilt in degrees, and which part of the hand touches what. Mix standing, sitting, or leaning so the garment is readable. Write `not visible` for any limb the crop hides.
+- Show one item per video. Put the affiliate disclosure and the bilingual AI label in the caption and on the platform AI-label toggle before upload.
+- Motion ideas may come from a reference clip's timing or gesture. Never reuse that clip's footage, and never reuse its face.
+
+---
+
+## 5. Client Acquisition & AI Ad Agency Playbook (Pressure-Tested by 5 Experts)
 1. **The 3-Free-Product-Photos Lead Magnet:** Marketplace listings with video convert **~3x better**, yet most sellers still only have static photos because video shoots cost hundreds/thousands. Offer **3 free high-quality AI product photos** as a zero-friction foot-in-the-door, then upsell **hyper-motion 3D product videos** and **UGC/Drama ad packages**.
 2. **Cold Outreach 3-Fix Formula (Why Most AI Agencies Get Deleted):**
    - **Fix 1 — Start with THEIR business, never yours:** Put their **Company Name + City** right in the subject line (*"A roofer deletes everything that smells like spam, but nobody deletes their own company name"*).
