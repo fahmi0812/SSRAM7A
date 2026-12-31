@@ -34,6 +34,8 @@ Every viral AI short drama (20M views in 24h; 60M+ series views; IG series growi
    - **Rivalry:** Two people want the exact same prize (contract, job, partner, crown) and only one can win.
 3. **The Escalation + Relatable Twist (20–50s):** Start from a feeling every viewer recognizes (*"I don't belong here, I just embarrassed myself, I'm about to get fired"*), then **invert the expected punishment into an unexpected turn/status reversal**.
 4. **The Cliffhanger (Final 3–5s):** **Never show the final answer.** Cut at the exact millisecond before the reveal, decision, or transformation (*"Well then, let's begin, Muse."* / *"Sunday dinner, 6:00. Don't be late."*). That unresolved tension drives comments, follows, and Episode 2 bingeing.
+   - **Serialized A/B ending (guidance, not a gate):** end a serialized episode on a choice the viewer can answer as A or B, where each answer changes what happens next. Pay that choice off early in the next episode, near the start, rather than saving it for the cliffhanger.
+   - **Reuse a hit opening (guidance, not a gate):** when an episode breaks out, keep the same opening rule or the same subject for the next few episodes. Changing the opening and the length at once makes the drop hard to diagnose.
 
 > **Standalone Pilot Variant (40–60s Payoff-First):** For a brand-new account's very first pilot (where viewers don't yet trust Episode 2 exists), deliver a crisp micro-payoff *plus* an open hook for Season 1 so DM-shares spike immediately.
 
