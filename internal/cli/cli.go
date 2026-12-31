@@ -139,7 +139,7 @@ Commands:
   trend   /riset     today|bedah|ide|serve [--pipeline]
   check   /cek       doctor + Muse budgets + pstack + studio
   ship    /kirim     export / deliver / backup
-  update  /update    pull, rebuild, re-sync harnesses
+  update  /update    pull, rebuild, re-sync installed harnesses
   install --target|--harness <muse|antigravity|claude|cursor|codex|opencode|gemini|grokbot|all> --pack <creator|dev|3d|trend|full>
   route   "<query>" [--pack <pack>] [--harness <name>] [--top <k>] [--json]
   pstack  <status|start|advance|verify|block>
@@ -1162,6 +1162,17 @@ func bytesTrim(b []byte) []byte {
 	return []byte(s)
 }
 
+func copyFile(src, dst string) error {
+	in, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(dst, in, 0o755)
+}
+
 func cmdUpdate(args []string, stdout, stderr io.Writer) int {
 	root := paths.Root()
 	if os.Getenv("SSRAM_UPDATE_SKIP_GIT") == "" {
@@ -1183,6 +1194,27 @@ func cmdUpdate(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	fmt.Fprintf(stdout, "rebuilt %s\n", bin)
+	if local := harness.LocalBin(); local != "" {
+		if _, err := os.Stat(local); err == nil {
+			if err := copyFile(bin, local); err != nil {
+				fmt.Fprintln(stderr, err)
+				return 1
+			}
+			fmt.Fprintf(stdout, "updated %s\n", local)
+		}
+	}
+	synced, err := harness.ResyncInstalled(root, stdout)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if len(synced) == 0 {
+		fmt.Fprintln(stdout, "no installed harnesses to re-sync")
+	} else {
+		for _, rec := range synced {
+			fmt.Fprintf(stdout, "re-synced %s pack=%s dir=%s\n", rec.Target, rec.Pack, rec.Dir)
+		}
+	}
 	store, err := openLedger()
 	if err != nil {
 		fmt.Fprintln(stderr, err)

@@ -15,10 +15,34 @@ import (
 func testEnv(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
+	home := t.TempDir()
+	origHome, _ := os.UserHomeDir()
+	if userBase := os.Getenv("PYTHONUSERBASE"); userBase != "" {
+		t.Setenv("PYTHONUSERBASE", userBase)
+	} else if origHome != "" {
+		t.Setenv("PYTHONUSERBASE", filepath.Join(origHome, ".local"))
+	}
+	if cache := os.Getenv("GOCACHE"); cache != "" {
+		t.Setenv("GOCACHE", cache)
+	} else if orig, err := os.UserHomeDir(); err == nil {
+		t.Setenv("GOCACHE", filepath.Join(orig, ".cache", "go-build"))
+	}
+	if mod := os.Getenv("GOMODCACHE"); mod != "" {
+		t.Setenv("GOMODCACHE", mod)
+	} else if orig, err := os.UserHomeDir(); err == nil {
+		t.Setenv("GOMODCACHE", filepath.Join(orig, "go", "pkg", "mod"))
+	}
+	if gp := os.Getenv("GOPATH"); gp != "" {
+		t.Setenv("GOPATH", gp)
+	} else if orig, err := os.UserHomeDir(); err == nil {
+		t.Setenv("GOPATH", filepath.Join(orig, "go"))
+	}
 	t.Setenv("SSRAM_DATA_DIR", dir)
 	t.Setenv("SSRAM_ROOT", findRoot(t))
 	t.Setenv("SSRAM_TREND_OFFLINE", "1")
 	t.Setenv("SSRAM_PIPELINE_DIR", "")
+	t.Setenv("HOME", home)
+	t.Setenv("SSRAM_UPDATE_SKIP_GIT", "1")
 	return dir
 }
 

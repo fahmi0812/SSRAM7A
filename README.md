@@ -20,7 +20,7 @@ Update later with the same tree:
 ssram update
 ```
 
-`ssram update` runs `git pull --ff-only`, rebuilds `$SSRAM_DATA_DIR/bin/ssram` (default `~/.ssram/bin/ssram`), and refreshes the trend brain. It does not reinstall harnesses. After an update, put `$SSRAM_DATA_DIR/bin` on `PATH`, or rebuild into `$HOME/.local/bin/ssram`. Re-sync a harness with `ssram install --target <harness> --pack <pack>`.
+`ssram update` runs `git pull --ff-only`, rebuilds `$SSRAM_DATA_DIR/bin/ssram` (default `~/.ssram/bin/ssram`), and refreshes the trend brain. If `$HOME/.local/bin/ssram` already exists, that README install path is updated too. It then re-syncs every harness that is already installed, using the recorded target, pack, and directory. If no harness is installed, update leaves harness dirs untouched. A first-time harness still uses `ssram install --target <harness> --pack <pack>`.
 
 Running Grok Bots? See [`docs/grokbot-auto-update.md`](docs/grokbot-auto-update.md) for a copy-paste daily auto-update routine and live-playbooks skill so updates flow into every bot without editing profiles.
 
@@ -72,7 +72,7 @@ A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Go
 | `ssram trend` | `/riset` | TrendRadar `6A`/`6B`/`6C` |
 | `ssram check` | `/cek` | Doctor, budgets, catalog, formulas, motion-2d |
 | `ssram ship` | `/kirim` | Export / deliver / backup |
-| `ssram update` | `/update` | Pull, rebuild `$SSRAM_DATA_DIR/bin/ssram`, refresh brain |
+| `ssram update` | `/update` | Pull, rebuild, re-sync installed harnesses, refresh brain |
 | `ssram render` | | Official engine render + SQLite `render_receipt` |
 | `ssram decompile` | | Shot-by-shot reference decompile + anti-generic remake blueprint |
 | `ssram fetch-ref` | | Download or ingest a viral reference and extract `reference_audio.wav` |

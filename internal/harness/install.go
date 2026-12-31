@@ -127,16 +127,24 @@ func Install(opt Options) error {
 	}
 	logf("install target=%s pack=%s dir=%s dry_run=%v\n", opt.Target, opt.Pack, opt.Dir, opt.DryRun)
 
+	var errInstall error
 	switch opt.Target {
 	case "muse":
-		return installMuse(opt, skills, logf)
+		errInstall = installMuse(opt, skills, logf)
 	case "antigravity":
-		return installAntigravity(opt, skills, logf)
+		errInstall = installAntigravity(opt, skills, logf)
 	case "grokbot":
-		return installGrokbot(opt, skills, logf)
+		errInstall = installGrokbot(opt, skills, logf)
 	default:
-		return installUniversal(opt, skills, logf)
+		errInstall = installUniversal(opt, skills, logf)
 	}
+	if errInstall != nil {
+		return errInstall
+	}
+	if opt.DryRun {
+		return nil
+	}
+	return RecordInstall(opt.Target, opt.Pack, opt.Dir)
 }
 
 func installGrokbot(opt Options, skills []router.Skill, logf func(string, ...any)) error {
