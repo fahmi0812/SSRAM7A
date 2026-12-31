@@ -1404,6 +1404,56 @@ def evaluate_ugc_reviewtest(
     }
 
 
+ORIGINALITY_DIMENSIONS = ("character", "script", "setting", "audio")
+
+
+def evaluate_originality(plan: Dict[str, Any], *, strict: bool = False) -> Dict[str, Any]:
+    """Record concept_1to1 changes vs the source. Warn below 2 changes; fail when strict."""
+    fidelity = str(plan.get("remake_fidelity") or "")
+    source = plan.get("source_originality") if isinstance(plan.get("source_originality"), dict) else {}
+    remake = plan.get("remake_originality") if isinstance(plan.get("remake_originality"), dict) else {}
+    if fidelity != "concept_1to1" or (not source and not remake):
+        return {
+            "ok": True,
+            "status": "skipped",
+            "changed": [],
+            "changed_count": 0,
+            "dimensions": {},
+            "warning": None,
+        }
+    dimensions: Dict[str, Any] = {}
+    changed: List[str] = []
+    for name in ORIGINALITY_DIMENSIONS:
+        before = str(source.get(name) or "").strip()
+        after = str(remake.get(name) or "").strip()
+        did_change = bool(before or after) and before != after
+        dimensions[name] = {"source": before, "remake": after, "changed": did_change}
+        if did_change:
+            changed.append(name)
+    warning = None
+    status = "PASS"
+    ok = True
+    if len(changed) < 2:
+        warning = (
+            f"concept_1to1 changed {len(changed)} of character/script/setting/audio; "
+            "change at least 2 before treating the remake as original"
+        )
+        if strict:
+            status = "FAIL"
+            ok = False
+        else:
+            status = "WARN"
+    return {
+        "ok": ok,
+        "status": status,
+        "changed": changed,
+        "changed_count": len(changed),
+        "dimensions": dimensions,
+        "warning": warning,
+        "strict": bool(strict),
+    }
+
+
 def run_gates(
     plan: Dict[str, Any],
     *,
@@ -1462,8 +1512,14 @@ def run_gates(
     ugc_ok = bool(ugc.get("passed")) or (
         ugc.get("status") == "skipped" and ugc.get("reason") == "not_applicable"
     )
+    originality = evaluate_originality(plan, strict=bool(plan.get("originality_strict")))
     passed = bool(
-        verified and brainstorm.get("passed") and egm.get("passed") and ugc_ok and vqa.get("ok")
+        verified
+        and brainstorm.get("passed")
+        and egm.get("passed")
+        and ugc_ok
+        and vqa.get("ok")
+        and originality.get("ok")
     )
     stamp = "PASS" if passed else ("WARN" if (allow_unverified_source and not verified) else "FAIL")
     if not verified:
@@ -1482,6 +1538,7 @@ def run_gates(
         "egm_review": egm,
         "ugc_reviewtest": ugc,
         "video_qa": vqa,
+        "originality": originality,
         "formula_id": plan.get("formula_id"),
         "updated_at": now_iso(),
     }
