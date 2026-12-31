@@ -44,6 +44,7 @@ Keep serialized characters consistent across episodes and costume swaps without 
 - **4–6 Hex Color Swatch Lock (`color_swatches`):** Lock **4 to 6 exact `#RRGGBB` hex swatches** per character in the cast manifest / series bible (skin undertone, hair, primary garment, secondary garment, accent/footwear) so skin tone and wardrobe colors never drift across episodes or lighting shifts.
 - **Modular Base vs. Wardrobe/Hair Split:** Keep the identity anchor (`character_base` 3-panel sheet) separate from neutral-background `outfit_ref` and `hair_ref` assets. For costume or hairstyle changes in Google Flow / Google Vids, swap only the wardrobe/hair `Bahan` slot instead of regenerating the actor — staying strictly within `<= 6` `omni_ref_images` per shot.
 - **Incidental Handheld Prop Hygiene:** Strip incidental handheld items (phone/smartphone, lanyard, ID badge, coffee cup/mug, tote bag/handbag) from character base sheets and wardrobe assets unless the reference is explicitly a selfie pose. Stray handheld objects baked into a base sheet cause video models to hallucinate or melt phantom props in non-prop shots.
+- **Still and outfit poses:** Write stance, crop, and hand contact with [`packs/creator/skills/portrait-pose-spec/SKILL.md`](../../packs/creator/skills/portrait-pose-spec/SKILL.md). Use picture-left/picture-right, body landmarks, and head tilt in degrees. If a limb is outside the crop, write `not visible`.
 
 ---
 
