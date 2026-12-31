@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const dashboardHTML = `<!doctype html>
@@ -77,7 +78,12 @@ func (e *Engine) Handler() http.Handler {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "items": items})
+		fresh := BoardFreshness(items, time.Now())
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok": true, "items": items,
+			"observed_on": fresh.ObservedOn, "age_days": fresh.AgeDays,
+			"stale": fresh.Stale, "stale_after_days": fresh.StaleAfterDays,
+		})
 	})
 	mux.HandleFunc("/api/bedah", func(w http.ResponseWriter, r *http.Request) {
 		input := r.URL.Query().Get("input")
@@ -133,7 +139,13 @@ func (e *Engine) Handler() http.Handler {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "ideas": ideas, "handoffs": hands})
+		board, _, _ := e.Today(niche, 5)
+		fresh := BoardFreshness(board, time.Now())
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok": true, "ideas": ideas, "handoffs": hands,
+			"observed_on": fresh.ObservedOn, "age_days": fresh.AgeDays,
+			"stale": fresh.Stale, "stale_after_days": fresh.StaleAfterDays,
+		})
 	})
 	mux.HandleFunc("/api/handoffs", func(w http.ResponseWriter, r *http.Request) {
 		id := r.URL.Query().Get("id")

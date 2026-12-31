@@ -580,15 +580,19 @@ func cmdTrend(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}
+		fresh := trend.BoardFreshness(items, time.Now())
 		payload := map[string]any{
 			"ok": true, "status": "READY", "engine": "TrendRadar", "runtime": "go",
 			"mode": "6A", "source": source, "niche": *niche, "items": items,
+			"observed_on": fresh.ObservedOn, "age_days": fresh.AgeDays,
+			"stale": fresh.Stale, "stale_after_days": fresh.StaleAfterDays,
 		}
 		_ = store.RecordRun("trend", "6A", fmt.Sprintf("%v", payload["source"]))
 		if *asJSON {
 			return encodeJSON(stdout, payload)
 		}
 		fmt.Fprintf(stdout, "TrendRadar tren hari ini (%s) — %d item\n", source, len(items))
+		printTrendFreshness(stdout, fresh)
 		for i, it := range items {
 			fmt.Fprintf(stdout, "%d. [%s/%s] %s\n", i+1, it.Platform, it.Niche, it.Title)
 		}
@@ -636,14 +640,19 @@ func cmdTrend(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}
+		board, _, _ := eng.Today(*niche, 5)
+		fresh := trend.BoardFreshness(board, time.Now())
 		payload := map[string]any{
 			"ok": true, "engine": "TrendRadar", "mode": "6C",
 			"ideas": ideas, "handoffs": hands,
+			"observed_on": fresh.ObservedOn, "age_days": fresh.AgeDays,
+			"stale": fresh.Stale, "stale_after_days": fresh.StaleAfterDays,
 		}
 		_ = store.RecordRun("trend", "6C", *niche)
 		if *asJSON {
 			return encodeJSON(stdout, payload)
 		}
+		printTrendFreshness(stdout, fresh)
 		for i, idea := range ideas {
 			fmt.Fprintf(stdout, "%d. %s [%s %s] %s\n", i+1, idea.FormulaID, idea.Mode, idea.MenuCode, idea.Title)
 			if *handoff && i < len(hands) {
@@ -669,6 +678,18 @@ func cmdTrend(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	return 0
+}
+
+func printTrendFreshness(w io.Writer, fresh trend.Freshness) {
+	date := fresh.ObservedOn
+	if date == "" {
+		date = "unknown"
+	}
+	if fresh.Stale {
+		fmt.Fprintf(w, "observed_on %s · stale (older than %d day)\n", date, fresh.StaleAfterDays)
+		return
+	}
+	fmt.Fprintf(w, "observed_on %s\n", date)
 }
 
 func encodeJSON(w io.Writer, v any) int {
