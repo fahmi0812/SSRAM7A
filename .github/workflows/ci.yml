@@ -26,17 +26,48 @@ jobs:
       - name: go test
         run: go test ./...
 
-  python-social:
-    name: Python social tests
+  python-studio:
+    name: Python studio tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Social agent/ops/growth tests
-        run: >-
-          python -m unittest
-          engines.studio.tests.test_social_agent
-          engines.studio.tests.test_social_ops
-          engines.studio.tests.test_social_growth
+          cache: pip
+          cache-dependency-path: engines/studio/requirements.txt
+      - name: Install ffmpeg and studio Python deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install -r engines/studio/requirements.txt Pillow numpy
+      - name: engines/studio unittest suite
+        run: python -m unittest discover -s engines/studio/tests -q
+
+  python-workers:
+    name: Python worker tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            workers/motion-2d/requirements.txt
+            workers/comic/requirements.txt
+      - name: Install ffmpeg and worker Python deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install -r workers/motion-2d/requirements.txt -r workers/comic/requirements.txt
+      - name: motion-2d
+        run: python -m unittest discover -s workers/motion-2d/tests -q
+      - name: comic
+        run: python -m unittest discover -s workers/comic/tests -q
+      - name: html-motion
+        run: python -m unittest discover -s workers/html-motion/tests -q
+      - name: google-video
+        run: python -m unittest discover -s workers/google-video/tests -q
+      - name: video-shotcraft sfx source
+        run: python -m unittest packs.creator.skills.video-shotcraft.assets.scripts.test_sfx_source -q
