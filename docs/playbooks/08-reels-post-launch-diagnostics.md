@@ -102,7 +102,7 @@ When already-rendered, unposted episodes likely share the same slow-opening prob
   - **Frame 1 IS the hook** (and default cover if no custom cover is set): **no black frames, no logos, no empty rooms**.
   - Open on a **human face close-up + active motion + visible conflict clue** (*outer hook* = disruptive action; *heart hook* = readable face showing what they stand to lose).
   - **Start mid-conflict, explain later** *(K-drama / microdrama ad pattern)*: drop into a sharp, **non-graphic, platform-safe** conflict beat (no real injury or graphic violence) — e.g., a boss kicking the chair of an employee asleep after overtime, a card declined at a reader, or a folder slammed onto a dinner table. Regenerating 1 opening shot costs credits — **always ask approval before spending credits**.
-- **Asset hygiene & AI disclosure**: keep the original master untouched, export a **text-free version** alongside the hooked export, log versions in `STATE.json`, and enable Instagram's **AI label** before upload for photorealistic AI compliance. *(Unverified claim: some teams report omitting the AI label cuts non-follower reach — treat as unverified, not established fact.)*
+- **Asset hygiene & AI disclosure**: keep the original master untouched, export a **text-free version** alongside the hooked export, log versions in `STATE.json`, and enable the platform **AI label** before upload for every AI-generated video, including stylized work. Put the Indonesian and English AI disclosure line in the publish pack. Do not strip C2PA or other provenance metadata from the master. *(Unverified claim: some teams report omitting the AI label cuts non-follower reach — treat as unverified, not established fact.)*
 
 ---
 
