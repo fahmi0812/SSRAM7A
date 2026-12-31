@@ -20,6 +20,8 @@ const (
 	PostedSchema   = "ssram.pipeline.posted.v1"
 	DefaultDir     = "/workspace/ai-influencer"
 	DefaultChar    = "fahmi-ai-character"
+	DefaultAILine  = "Pengungkapan AI (QA-14): Konten ini dibuat dengan AI. AI disclosure (QA-14): This content is AI-generated."
+	DefaultAILabel = "Checklist label AI: Aktifkan label AI di platform sebelum unggah. AI label checklist: Toggle the platform AI label before upload."
 )
 
 var (
@@ -373,6 +375,7 @@ func WriteRender(root string, work RenderWork) (map[string]any, error) {
 		Status:       "queued",
 	}
 	applyPublishPack(&pkg, work.PublishPacks, work.Project, persona)
+	ensureAILabels(&pkg)
 	if err := writeJSON(filepath.Join(queueDir, "package.json"), pkg); err != nil {
 		_ = os.RemoveAll(queueDir)
 		return nil, err
@@ -412,6 +415,19 @@ func applyPublishPack(pkg *Package, extra []string, project, persona string) {
 			return
 		}
 	}
+}
+
+func ensureAILabels(pkg *Package) {
+	if strings.TrimSpace(pkg.AIDisclosureLine) == "" {
+		pkg.AIDisclosureLine = DefaultAILine
+	}
+	if strings.TrimSpace(pkg.AILabelChecklist) == "" {
+		pkg.AILabelChecklist = DefaultAILabel
+	}
+	if strings.TrimSpace(pkg.AIDisclosure) == "" {
+		pkg.AIDisclosure = "stylized_exempt"
+	}
+	pkg.AILabelRequired = true
 }
 
 func firstLineContaining(text string, needles []string) string {

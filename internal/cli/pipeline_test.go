@@ -105,6 +105,12 @@ func TestRenderPipelineQueuesOnPassAndSkipsQueueOnQAFail(t *testing.T) {
 	if pkg["ai_label_required"] != true {
 		t.Fatalf("AI label flags missing: %v", pkg)
 	}
+	if !strings.Contains(out, "pipeline_dir") && !strings.Contains(errb, "pipeline_dir") {
+		t.Fatalf("pipeline root missing from CLI output: %s %s", out, errb)
+	}
+	if !strings.HasPrefix(pipe, dir) {
+		t.Fatalf("test pipeline dir escaped temp: %s", pipe)
+	}
 	if _, err := os.Stat(filepath.Join(pipe, "queue", "seed-tech-1", "render.mp4")); err != nil {
 		t.Fatal(err)
 	}
