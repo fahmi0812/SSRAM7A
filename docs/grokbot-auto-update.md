@@ -7,7 +7,7 @@ Two lightweight layers keep every Grok Bot on your machine current automatically
 1. **Daily pull + resync routine** — pulls upstream commits, rebuilds `ssram` only when Go sources changed, re-syncs the Grok Bot harness, and verifies with `ssram check`.
 2. **Live playbooks skill** — tells your bots to route and read the synced harness and playbooks at run time instead of relying on stale memory or hardcoded profile text.
 
-Current bots: Trend Scout, Persona Studio, Publisher, Stack Engineer, SIAB Engineer, and dr eggbot. Shared content pipeline: `/workspace/ai-influencer/{trends,persona,queue,approved,posted}`. Wiring: [`docs/grokbot-wiring-blueprint.md`](grokbot-wiring-blueprint.md).
+Current bots: Trend Scout, Persona Studio, Publisher, Stack Engineer, SIAB Engineer, and dr eggbot. Shared content pipeline: `/workspace/ai-influencer/{trends,persona,queue,approved,posted}`. Opt in with `SSRAM_PIPELINE_DIR=/workspace/ai-influencer` or `--pipeline`. Wiring: [`docs/grokbot-wiring-blueprint.md`](grokbot-wiring-blueprint.md).
 
 ---
 
