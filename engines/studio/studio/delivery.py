@@ -90,15 +90,21 @@ def compile_publish_pack(episode: Dict[str, Any]) -> str:
     gates_stamp = _remake_gates_stamp(episode)
     gates_line = f"- Gates: `{gates_stamp}`" if gates_stamp else None
 
+    ai_line_id = (
+        "Pengungkapan AI (QA-14): Konten ini dibuat dengan AI. "
+        "AI disclosure (QA-14): This content is AI-generated."
+    )
+    label_line_id = (
+        "Checklist label AI: Aktifkan label AI di platform sebelum unggah. "
+        "AI label checklist: Toggle the platform AI label before upload."
+    )
     if lang == "id":
         if disclosure == "realistic_synthetic":
             disc_line = (
                 "Pengungkapan Media Sintetis (QA-14): Visual pada video ini dibuat dengan AI sintetis untuk keperluan ilustrasi."
             )
         else:
-            disc_line = (
-                "Pengungkapan Media (QA-14): Video ini memakai visual grafis bergaya (stylized_exempt) dengan fakta terukur."
-            )
+            disc_line = ai_line_id
 
         body = "\n".join(
             [
@@ -109,6 +115,8 @@ def compile_publish_pack(episode: Dict[str, Any]) -> str:
                 f"- Mode Audio (`audio_mode`): `{audio_mode}`",
                 f"- Status Pengungkapan (`ai_disclosure`): `{disclosure}`",
                 f"- {disc_line}",
+                f"- {ai_line_id}",
+                f"- {label_line_id}",
                 "- Gerbang Manusia (`A5`): Wajib konfirmasi pengguna sebelum unggah ke akun eksternal.",
                 *([gates_line] if gates_line else []),
                 "",
@@ -143,14 +151,20 @@ def compile_publish_pack(episode: Dict[str, Any]) -> str:
             ]
         )
     else:
+        ai_line_en = (
+            "AI disclosure (QA-14): This content is AI-generated. "
+            "Pengungkapan AI (QA-14): Konten ini dibuat dengan AI."
+        )
+        label_line_en = (
+            "AI label checklist: Toggle the platform AI label before upload. "
+            "Checklist label AI: Aktifkan label AI di platform sebelum unggah."
+        )
         if disclosure == "realistic_synthetic":
             disc_line = (
                 "Synthetic Media Disclosure (QA-14): Visual elements in this video are AI-generated synthetic media for illustration."
             )
         else:
-            disc_line = (
-                "Media Disclosure (QA-14): This video uses stylized graphics (stylized_exempt) paired with verified factual copy."
-            )
+            disc_line = ai_line_en
 
         body = "\n".join(
             [
@@ -161,6 +175,8 @@ def compile_publish_pack(episode: Dict[str, Any]) -> str:
                 f"- Audio Mode (`audio_mode`): `{audio_mode}`",
                 f"- Disclosure Tier (`ai_disclosure`): `{disclosure}`",
                 f"- {disc_line}",
+                f"- {ai_line_en}",
+                f"- {label_line_en}",
                 "- Human Gate (`A5`): Explicit human confirmation is required before external posting.",
                 *([gates_line] if gates_line else []),
                 "",

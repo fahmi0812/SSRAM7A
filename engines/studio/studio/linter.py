@@ -1467,17 +1467,23 @@ def lint_publish_pack(
             )
         )
 
-    if ai_disclosure == "realistic_synthetic" and not _PUBLISH_DISCLOSURE_RE.search(text or ""):
+    if ai_disclosure in ("realistic_synthetic", "stylized_exempt") and not _PUBLISH_DISCLOSURE_RE.search(text or ""):
         findings.append(
             _finding(
                 "QA-14",
                 "publish_pack",
-                "publish_pack.md missing synthetic/AI disclosure notice required by realistic_synthetic",
-                "Include an explicit AI-generated / synthetic media disclosure line.",
+                "publish_pack.md missing AI disclosure notice required for AI content, including stylized_exempt",
+                "Include an explicit AI-generated disclosure line and the platform AI-label checklist.",
             )
         )
 
-    _check_language_parity(text, language, "publish_pack", findings)
+    # Disclosure and the platform-label checklist are intentionally bilingual.
+    parity_text = "\n".join(
+        line
+        for line in str(text or "").splitlines()
+        if "QA-14" not in line and "AI label checklist" not in line and "Checklist label AI" not in line
+    )
+    _check_language_parity(parity_text, language, "publish_pack", findings)
 
     # GROWTH-04: Caption fold & hashtag hygiene advisory (WARN)
     raw_pp = str(text or "")
