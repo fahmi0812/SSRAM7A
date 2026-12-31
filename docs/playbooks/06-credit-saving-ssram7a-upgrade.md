@@ -1,5 +1,5 @@
 # Playbook 06 — 5x Credit-Saving Economics, Academy Field Guide & SSRAM7A v2 Upgrade Blueprint
-> **Synthesized from:** Higgsfield Master KB (`01..09` YouTube + 104-Slide Workshop) + **11 New Higgsfield Academy & Workshop PDFs** (`10-academy-assets-prompts-camera-ads.txt`, `11-workshop-field-guide-and-scripts.txt`, `12-state-of-ai-video-report.txt`) + direct audit of `/workspace/SSRAM7A`.
+> **Synthesized from:** Higgsfield Master KB and academy/workshop notes (those source transcripts are not stored in this repository) + direct audit of this repository. Current roster: [`docs/grokbot-wiring-blueprint.md`](../grokbot-wiring-blueprint.md). Content production: Persona Studio. Repo and infra upgrades: Stack Engineer.
 
 ---
 
@@ -39,13 +39,13 @@ Higgsfield's production teams rely on **6 structural habits** to cut credit burn
 Survey of **4,214 working creators across 125 countries** + **800M+ AI media generations (Jan–Jun 2026)**:
 - **Commercial dominance:** **~70–85%** of platform activity is commercial/advertising work; **590 Fortune 500** / 170,000+ corporate accounts use Higgsfield.
 - **Clients want AI & pay MORE, not less:** **42.5%** of in-house brand teams & **39.3%** of agencies say clients actively expect AI; **32%** of client-facing creators are **charging more** since adopting AI seriously (only 15% lowered rates), with emerging markets seeing the biggest leverage jump (e.g., Nigeria **61.3%** charging more).
-- **Agentic production is the blue ocean:** Only **4%** of active paying creators use end-to-end agentic production regularly (**59%** curious, **15%** didn't know it existed) — meaning `SSRAM7A` + `@SSRAM Studio` puts us in the top 4% globally.
+- **Agentic production is the blue ocean:** Only **4%** of active paying creators use end-to-end agentic production regularly (**59%** curious, **15%** didn't know it existed) — meaning this repository plus Persona Studio for content and Stack Engineer for repo/infra puts us in the top 4% globally.
 - **Human craft + authenticity win:** **71.9%** say the best work combines human creative direction with AI execution; **72.7%** of influencers are positive on AI because audiences connect with perspective & story, not raw production cost.
 
 ---
 
 ## 3. Concrete `SSRAM7A` v2 Upgrade Blueprint (Summary)
-Full copy-paste-ready engineering specification is in **`/workspace/higgsfield-kb/ssram7a-v2-upgrade-spec.md`**:
+The separate upgrade spec that used to sit outside this repository is not in the clone, so this section is the in-repo blueprint. The lint gates below are implemented in [`internal/microdrama/lint.go`](../../internal/microdrama/lint.go). Repo and infra changes from this blueprint go to Stack Engineer. Finished content still goes through Persona Studio.
 - **Expand `ssram drama lint` from 7 -> 11 deterministic gates:**
   - Keep existing `OPTICS-01..04` + `MICRODRAMA-01..03`.
   - Add **`LOC-01`** (4-check Location Lock: motivated light, anchor object, 3/4 angle, 180° reverse ref).
@@ -53,4 +53,4 @@ Full copy-paste-ready engineering specification is in **`/workspace/higgsfield-k
   - Add **`PROMPT-01`** (Line-1 `Size + Angle + Lens` clause, ban facial-muscle micromanagement in favor of emotional subtext, ban 6 image slop tells).
   - Add **`DRAMA-04`** (4-part viral drama arc: Hook Peak -> Context Trope -> Escalation/Twist -> Cliffhanger + K-drama `music_dead_stop_shot` cue).
 - **Backward compatible:** Legacy `episode.json` files without v2 optional fields emit non-breaking `warn` messages (unless `strict_v2: true` or explicit anti-pattern detected); `ValidEpisode1()` passes all **11/11 gates** with 0 warnings.
-- **Upgrade `packs/creator/skills/microdrama-studio/`:** Upgrade `SKILL.md` + add two concise reference files (`references/camera-and-prompt-vault.md` and `references/ugc-ads-and-second-brain.md`).
+- **Skill files in this repository:** [`packs/creator/skills/microdrama-studio/SKILL.md`](../../packs/creator/skills/microdrama-studio/SKILL.md), [`packs/creator/skills/microdrama-studio/references/camera-and-prompt-vault.md`](../../packs/creator/skills/microdrama-studio/references/camera-and-prompt-vault.md), and [`packs/creator/skills/microdrama-studio/references/ugc-ads-and-second-brain.md`](../../packs/creator/skills/microdrama-studio/references/ugc-ads-and-second-brain.md).
