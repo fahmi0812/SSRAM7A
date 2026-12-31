@@ -1725,7 +1725,7 @@ def build_ugc_setup_entry(config: Muse7Config, home_dir: Optional[Path] = None) 
 
 
 def build_clipper_sosmed_hub(config: Muse7Config, home_dir: Optional[Path] = None) -> Dict[str, Any]:
-    """Return /clip + /sosmed first-class hub: EDL clipper wired to 7-platform drafts."""
+    """Return /clip + /sosmed first-class hub: EDL clipper wired to ALL_PLATFORMS drafts."""
     from studio.trend import STAGE_C_CLIP_NOTES
     from tools.social_ops import A5_NOTE, ALL_PLATFORMS
 
