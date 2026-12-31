@@ -17,7 +17,9 @@ Always try `ssram fetch-ref <url>` first for IG/TikTok/YT links. If the URL is b
 
 Then offer the 3 Remake audio options and honor the user's pick. Do not unilaterally refuse trending/viral reference audio.
 
-1. `reference_audio` — Pakai Sound Viral Referensi (`ssram render --audio-mode reference_audio --reference-audio <wav>`)
+When the reference audio came from a third-party URL, the default is `sync_for_platform`: muted upload plus `sound_link.txt` so the sound can be picked in-app. Embedding that URL audio requires `--audio-rights own`, `--audio-rights licensed`, or `--audio-rights reuse_accept_risk`. `reuse_accept_risk` embeds the source audio and prints one warning: Content ID / copyright mute or claim risk, and adding the sound in-app at upload is safer.
+
+1. `reference_audio` — Pakai Sound Viral Referensi (`ssram render --audio-mode reference_audio --reference-audio <wav> --audio-rights own|licensed|reuse_accept_risk`)
 2. `sync_for_platform` — Sinkron Beat + Use Audio IG/TikTok (`--audio-mode sync_for_platform --reference-audio <wav>`; emits preview + upload master + `sound_link.txt`)
 3. `original_3layer` — Audio Baru 3-Layer Original (existing multi-track / procedural BGM)
 

@@ -25,6 +25,7 @@ type RenderAudio struct {
 	AudioMode             string
 	SourceURL             string
 	AudioTitle            string
+	AudioRights           string
 	Engine                string
 	Style                 string
 }
@@ -77,6 +78,9 @@ func RenderProject(mode, project, output string, audio RenderAudio) (map[string]
 	}
 	if audio.AudioTitle != "" {
 		args = append(args, "--audio-title", audio.AudioTitle)
+	}
+	if audio.AudioRights != "" {
+		args = append(args, "--audio-rights", audio.AudioRights)
 	}
 	cmd := exec.Command("python3", args...)
 	cmd.Dir = Home()

@@ -42,6 +42,7 @@ type Options struct {
 	AudioMode             string
 	SourceURL             string
 	AudioTitle            string
+	AudioRights           string
 	Engine                string
 	Style                 string
 	Provider              string
@@ -163,6 +164,7 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 				AudioMode:             opt.AudioMode,
 				SourceURL:             opt.SourceURL,
 				AudioTitle:            opt.AudioTitle,
+				AudioRights:           opt.AudioRights,
 				Engine:                engine,
 				Style:                 opt.Style,
 			})

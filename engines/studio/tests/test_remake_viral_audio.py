@@ -416,6 +416,59 @@ class RemakeViralAudioTests(unittest.TestCase):
         )
         self.assertFalse(missing_ref["ok"], missing_ref)
 
+    def test_third_party_url_audio_rights(self) -> None:
+        ref = _write_wav(self.work / "url-viral.wav", 196.0, 3.6, volume=0.40, pulse=False)
+        url = "https://example.test/viral-sound"
+
+        bare_proj = _project(self.work / "url-bare")
+        bare_out = self.work / "url-bare-out" / "render.mp4"
+        bare_out.parent.mkdir(parents=True, exist_ok=True)
+        bare = render_storyboard(
+            bare_proj,
+            bare_out,
+            reference_audio=str(ref),
+            audio_mode="reference_audio",
+            source_url=url,
+        )
+        self.assertTrue(bare.get("ok"), bare)
+        self.assertEqual(bare.get("audio_mode"), "sync_for_platform")
+        self.assertTrue((bare_out.parent / "sound_link.txt").is_file(), bare)
+        self.assertTrue(bare.get("upload_muted"), bare)
+        self.assertFalse(bare.get("warnings"))
+
+        for rights in ("own", "licensed"):
+            proj = _project(self.work / f"url-{rights}")
+            out = self.work / f"url-{rights}.mp4"
+            res = render_storyboard(
+                proj,
+                out,
+                reference_audio=str(ref),
+                audio_mode="reference_audio",
+                source_url=url,
+                audio_rights=rights,
+            )
+            self.assertTrue(res.get("ok"), res)
+            self.assertEqual(res.get("audio_mode"), "reference_audio")
+            self.assertFalse(res.get("warnings"), res)
+            self.assertGreater(measure_lufs(out), -20.0)
+
+        risk_proj = _project(self.work / "url-risk")
+        risk_out = self.work / "url-risk.mp4"
+        risk = render_storyboard(
+            risk_proj,
+            risk_out,
+            reference_audio=str(ref),
+            source_url=url,
+            audio_rights="reuse_accept_risk",
+        )
+        self.assertTrue(risk.get("ok"), risk)
+        self.assertEqual(risk.get("audio_mode"), "reference_audio")
+        warnings = risk.get("warnings") or []
+        self.assertEqual(len(warnings), 1, risk)
+        self.assertIn("Content ID", warnings[0])
+        self.assertIn("in-app", warnings[0])
+        self.assertGreater(measure_lufs(risk_out), -20.0)
+
 
 if __name__ == "__main__":
     unittest.main()

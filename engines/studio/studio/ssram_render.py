@@ -41,6 +41,11 @@ DELIVERY_HEIGHT = 1920
 DELIVERY_FPS = 30
 DELIVERY_RATE = 48000
 REMAKE_AUDIO_MODES = ("reference_audio", "sync_for_platform", "original_3layer")
+AUDIO_RIGHTS = ("own", "licensed", "reuse_accept_risk")
+REUSE_ACCEPT_RISK_WARNING = (
+    "Reference audio from a third-party URL was embedded with audio_rights=reuse_accept_risk. "
+    "Risk of Content ID / copyright mute or claim. Adding the sound in-app at upload is safer."
+)
 DUCK_GAIN = 10.0 ** (-8.0 / 20.0)  # -8 dB while dialogue/SFX is active
 NO_REFERENCE_AUDIO_ERROR = (
     "reference audio required (pass --reference-audio <wav> extracted by ssram fetch-ref; "
@@ -381,6 +386,41 @@ def _normalize_sfx(
 def _escape_subtitles(path: Path) -> str:
     text = str(path).replace("\\", "/").replace(":", r"\:").replace("'", r"\'")
     return text
+
+
+def _normalize_audio_rights(raw: Optional[str]) -> str:
+    rights = str(raw or "").strip().lower().replace("-", "_")
+    if rights and rights not in AUDIO_RIGHTS:
+        raise ValueError(
+            f"unknown --audio-rights {raw!r} (use own|licensed|reuse_accept_risk)"
+        )
+    return rights
+
+
+def _third_party_url(*candidates: Optional[str]) -> str:
+    for raw in candidates:
+        text = str(raw or "").strip()
+        if text.startswith("http://") or text.startswith("https://"):
+            return text
+    return ""
+
+
+def _apply_url_audio_rights(
+    remake_mode: str,
+    *,
+    source_url: str,
+    audio_rights: str,
+) -> tuple[str, Optional[str]]:
+    """Default third-party URL audio to a muted upload. Embedding needs an explicit rights flag."""
+    if not source_url:
+        return remake_mode, None
+    if audio_rights in {"own", "licensed"}:
+        return remake_mode or "reference_audio", None
+    if audio_rights == "reuse_accept_risk":
+        return "reference_audio", REUSE_ACCEPT_RISK_WARNING
+    if remake_mode in {"", "reference_audio", "sync_for_platform"}:
+        return "sync_for_platform", None
+    return remake_mode, None
 
 
 def _normalize_audio_mode(raw: Optional[str]) -> str:
@@ -824,13 +864,19 @@ def render_storyboard(
     audio_mode: Optional[str] = None,
     source_url: Optional[str] = None,
     audio_title: Optional[str] = None,
+    audio_rights: Optional[str] = None,
 ) -> Dict[str, Any]:
     work_dir = _ensure_tmpdir()
     board = load_storyboard(project)
     try:
         remake_mode = _normalize_audio_mode(audio_mode)
+        rights = _normalize_audio_rights(audio_rights)
     except ValueError as exc:
         return _fail([str(exc)])
+    url_for_rights = _third_party_url(source_url, str(board.get("source_url") or ""))
+    remake_mode, rights_warning = _apply_url_audio_rights(
+        remake_mode, source_url=url_for_rights, audio_rights=rights
+    )
     words: List[Dict[str, Any]] = []
     if word_timings:
         wt = Path(word_timings)
@@ -905,6 +951,14 @@ def render_storyboard(
         reference_path = _resolve_reference_audio(Path(project), reference_audio, board)
     except (OSError, ValueError, FileNotFoundError) as exc:
         return _fail([str(exc)], anti_rewind_ok=bool(gate.get("ok")), gates=gate)
+
+    meta_url = ""
+    if reference_path is not None:
+        meta_url = str(_load_ref_meta(reference_path).get("source_url") or "")
+    url_for_rights = _third_party_url(url_for_rights, meta_url)
+    remake_mode, rights_warning = _apply_url_audio_rights(
+        remake_mode, source_url=url_for_rights, audio_rights=rights
+    )
 
     if remake_mode in {"reference_audio", "sync_for_platform"}:
         if reference_path is None:
@@ -1202,6 +1256,11 @@ def render_storyboard(
         payload["duck_reference"] = bool(plan.get("duck_reference"))
         payload["beat_count"] = int(plan.get("beat_count") or 0)
         payload["beat_grid"] = plan.get("beat_grid") or []
+    if rights:
+        payload["audio_rights"] = rights
+    if rights_warning:
+        payload["warnings"] = [rights_warning]
+        print(rights_warning, file=sys.stderr)
     payload.update(extra_payload)
     return payload
 
@@ -1292,6 +1351,7 @@ def render_project(
     audio_mode: Optional[str] = None,
     source_url: Optional[str] = None,
     audio_title: Optional[str] = None,
+    audio_rights: Optional[str] = None,
 ) -> Dict[str, Any]:
     mode = str(mode or "").strip().lower()
     project = Path(project)
@@ -1317,6 +1377,7 @@ def render_project(
             audio_mode=audio_mode,
             source_url=source_url,
             audio_title=audio_title,
+            audio_rights=audio_rights,
         )
     except (OSError, ValueError, FileNotFoundError, RuntimeError) as exc:
         return {
@@ -1350,6 +1411,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--audio-mode", default="")
     parser.add_argument("--source-url", default="")
     parser.add_argument("--audio-title", default="")
+    parser.add_argument("--audio-rights", default="")
     args = parser.parse_args(argv)
     if args.qa_only:
         payload = qa_rendered(Path(args.output))
@@ -1371,6 +1433,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             audio_mode=args.audio_mode or None,
             source_url=args.source_url or None,
             audio_title=args.audio_title or None,
+            audio_rights=args.audio_rights or None,
         )
     payload["mode"] = args.mode
     print(json.dumps(payload, indent=2 if args.json else None))
