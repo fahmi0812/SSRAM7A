@@ -16,6 +16,12 @@ func testEnv(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	home := t.TempDir()
+	origHome, _ := os.UserHomeDir()
+	if userBase := os.Getenv("PYTHONUSERBASE"); userBase != "" {
+		t.Setenv("PYTHONUSERBASE", userBase)
+	} else if origHome != "" {
+		t.Setenv("PYTHONUSERBASE", filepath.Join(origHome, ".local"))
+	}
 	if cache := os.Getenv("GOCACHE"); cache != "" {
 		t.Setenv("GOCACHE", cache)
 	} else if orig, err := os.UserHomeDir(); err == nil {
