@@ -20,9 +20,36 @@ Update later with the same tree:
 ssram update
 ```
 
+`ssram update` runs `git pull --ff-only`, rebuilds `$SSRAM_DATA_DIR/bin/ssram` (default `~/.ssram/bin/ssram`), and refreshes the trend brain. It does not reinstall harnesses. After an update, put `$SSRAM_DATA_DIR/bin` on `PATH`, or rebuild into `$HOME/.local/bin/ssram`. Re-sync a harness with `ssram install --target <harness> --pack <pack>`.
+
 Running Grok Bots? See [`docs/grokbot-auto-update.md`](docs/grokbot-auto-update.md) for a copy-paste daily auto-update routine and live-playbooks skill so updates flow into every bot without editing profiles.
 
 Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`modernc.org/sqlite`, no CGO). MCP servers download later with `ssram mcp install`. Motion renders need `python3`, Pillow, and FFmpeg.
+
+## Tests
+
+Install the same packages CI uses, then run the same suites. From the repo root:
+
+```bash
+sudo apt-get install -y ffmpeg   # or otherwise put ffmpeg and ffprobe on PATH
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r engines/studio/requirements.txt -r workers/motion-2d/requirements.txt -r workers/comic/requirements.txt
+
+CGO_ENABLED=0 go build ./cmd/ssram
+go vet ./...
+go test ./...
+
+python -m unittest discover -s engines/studio/tests -q
+python -m unittest discover -s workers/motion-2d/tests -q
+python -m unittest discover -s workers/comic/tests -q
+python -m unittest discover -s workers/html-motion/tests -q
+python -m unittest discover -s workers/google-video/tests -q
+python -m unittest packs.creator.skills.video-shotcraft.assets.scripts.test_sfx_source -q
+ssram check
+```
+
+`engines/studio/requirements.txt` pins OpenTimelineIO. `workers/comic/requirements.txt` pins Pillow, numpy, and img2pdf. `workers/motion-2d/requirements.txt` pins Pillow and numpy. Those files and commands match [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Production knowledge base
 
@@ -45,7 +72,7 @@ A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Go
 | `ssram trend` | `/riset` | TrendRadar `6A`/`6B`/`6C` |
 | `ssram check` | `/cek` | Doctor, budgets, catalog, formulas, motion-2d |
 | `ssram ship` | `/kirim` | Export / deliver / backup |
-| `ssram update` | `/update` | Pull, rebuild, re-sync harnesses |
+| `ssram update` | `/update` | Pull, rebuild `$SSRAM_DATA_DIR/bin/ssram`, refresh brain |
 | `ssram render` | | Official engine render + SQLite `render_receipt` |
 | `ssram decompile` | | Shot-by-shot reference decompile + anti-generic remake blueprint |
 | `ssram fetch-ref` | | Download or ingest a viral reference and extract `reference_audio.wav` |
@@ -232,11 +259,7 @@ Synced `google-browser` funnel (no Menu `7`): Step 0 -> Sub-Menu `1A–5C` -> `E
 
 `engines/studio/` is the wrapped [Muse7-Agensi](https://github.com/fahmi0812/Muse7-Agensi) `main` tree.
 
-```bash
-python3 -m pip install pillow
-python3 -m unittest discover -s engines/studio/tests -q
-python3 -m unittest discover -s workers/motion-2d/tests -q
-```
+Run the studio and worker suites from the [Tests](#tests) section. Those commands install the CI requirement files and cover `engines/studio`, `workers/motion-2d`, and the other worker suites.
 
 ## Completed phases
 
