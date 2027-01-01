@@ -350,13 +350,18 @@ func mcpManifest(root string) (string, error) {
 
 // UpcomputerManifest is the portable manifest written to upcomputer.json.
 type UpcomputerManifest struct {
-	SchemaVersion int      `json:"schema_version"`
-	Harness       string   `json:"harness"`
-	Pack          string   `json:"pack"`
-	PromptSHA256  string   `json:"prompt_sha256"`
-	Workers       []string `json:"workers"`
-	Markers       []string `json:"markers"`
-	SkillCount    int      `json:"skill_count"`
+	SchemaVersion             int      `json:"schema_version"`
+	Harness                   string   `json:"harness"`
+	Pack                      string   `json:"pack"`
+	PromptSHA256              string   `json:"prompt_sha256"`
+	Workers                   []string `json:"workers"`
+	Markers                   []string `json:"markers"`
+	SkillCount                int      `json:"skill_count"`
+	GeminiSkillsConfigPath    string   `json:"gemini_skills_config_path,omitempty"`
+	ManagedSkillPaths         []string `json:"managed_skill_paths,omitempty"`
+	ManagedSymlinkDirs        []string `json:"managed_symlink_dirs,omitempty"`
+	ManagedSymlinkNames       []string `json:"managed_symlink_names,omitempty"`
+	ManagedSymlinkTargetRoots []string `json:"managed_symlink_target_roots,omitempty"`
 }
 
 func upcomputerIncludesCreator(pack string) bool {
@@ -407,18 +412,69 @@ Apply or re-sync Up.computer workers and shared instructions using setup-prompt.
 `, pack, pack)
 }
 
-func upcomputerConfig(pack, promptSHA string, skillCount int) string {
+func upcomputerConfig(pack, promptSHA string, skillCount int, geminiSkillsPath string, managedPaths, symlinkDirs, symlinkNames, symlinkTargetRoots []string) string {
 	m := UpcomputerManifest{
-		SchemaVersion: 1,
-		Harness:       "upcomputer",
-		Pack:          pack,
-		PromptSHA256:  promptSHA,
-		Workers:       upcomputerWorkers(pack),
-		Markers:       upcomputerMarkers(pack),
-		SkillCount:    skillCount,
+		SchemaVersion:             1,
+		Harness:                   "upcomputer",
+		Pack:                      pack,
+		PromptSHA256:              promptSHA,
+		Workers:                   upcomputerWorkers(pack),
+		Markers:                   upcomputerMarkers(pack),
+		SkillCount:                skillCount,
+		GeminiSkillsConfigPath:    geminiSkillsPath,
+		ManagedSkillPaths:         managedPaths,
+		ManagedSymlinkDirs:        symlinkDirs,
+		ManagedSymlinkNames:       symlinkNames,
+		ManagedSymlinkTargetRoots: symlinkTargetRoots,
 	}
 	raw, _ := json.MarshalIndent(m, "", "  ")
 	return string(raw) + "\n"
+}
+
+func upcomputerSSRAMSkill(pack string) string {
+	return fmt.Sprintf(`---
+name: ssram
+description: "SSRAM7A creator studio entrypoint for Up.computer (Step 0, modes 1A-6C, on-demand ssram route, and ssram-* workers)."
+---
+
+# SSRAM7A Creator Studio (Up.computer)
+
+Use this skill when the user invokes $ssram or requests SSRAM7A creator workflows (UGC, Komik, Kartun 3A-3D, Remake, Clip, Trend 6A-6C).
+
+1. Route skills on demand before reading SKILL.md files:
+   `+"`"+`ssram route "<task>" --pack %s --harness upcomputer --top 5`+"`"+`
+2. Follow Step 0 (Picture / No-Picture) and Menu 1A-6C. Keep at most 1 active `+"`"+`To Do`+"`"+` task per project (put downstream stages in `+"`"+`Queued`+"`"+`).
+3. Delegate to the global `+"`"+`ssram-*`+"`"+` workers:
+   - `+"`"+`ssram-planner`+"`"+` (`+"`"+`To Do`+"`"+` + `+"`"+`ssram-plan`+"`"+`)
+   - `+"`"+`ssram-builder`+"`"+` (`+"`"+`To Do`+"`"+` + `+"`"+`ssram-build`+"`"+`)
+   - `+"`"+`ssram-critic`+"`"+` (`+"`"+`In Review`+"`"+` + `+"`"+`ssram-critic`+"`"+`)
+   - `+"`"+`ssram-render`+"`"+` (`+"`"+`To Do`+"`"+` + `+"`"+`ssram-render`+"`"+`, ONLY after explicit "gas")
+4. Hard gates: always create `+"`"+`ssram-render`+"`"+`, paid, or publish tasks in `+"`"+`Idea`+"`"+` (never `+"`"+`To Do`+"`"+`); stop at `+"`"+`Needs You`+"`"+` before render ("gas") and before posting ("post"/"kirim"); declare cost class and AI label.
+`, pack)
+}
+
+func upcomputerLumitomeSkill() string {
+	return `---
+name: lumitome
+description: "Lumitome coding team entrypoint for Up.computer threads (delegates to global lumi-* workers; in Antigravity IDE use lumitome-low..ultra)."
+---
+
+# Lumitome Coding Team (Up.computer)
+
+> Scope note: For Up.computer threads; in Antigravity IDE use ` + "`lumitome-low`" + `..` + "`lumitome-ultra`" + `.
+
+Use this skill when the user invokes $lumitome to run structured multi-step coding, research, implementation, and review via the 4 global Up.computer ` + "`lumi-*`" + ` workers:
+
+1. ` + "`lumi-thinking`" + ` (` + "`To Do`" + ` + ` + "`lumi-plan`" + `): architecture, spec, acceptance criteria.
+2. ` + "`lumi-search`" + ` (` + "`To Do`" + ` + ` + "`lumi-search`" + `): read-only codebase/docs/web research with exact file+line citations.
+3. ` + "`lumi-builder`" + ` (` + "`To Do`" + ` + ` + "`lumi-build`" + `): implement code, run real tests/builds, attach ` + "`FACT`" + ` evidence, hand off to ` + "`In Review`" + ` + ` + "`lumi-review`" + `.
+4. ` + "`lumi-reviewer`" + ` (` + "`In Review`" + ` + ` + "`lumi-review`" + `): inspect ` + "`git diff`" + `, standards, spec, and ` + "`FACT`" + ` proof; fail -> ` + "`To Do`" + ` + ` + "`lumi-build`" + `, pass -> ` + "`To Verify`" + `.
+
+Rules:
+- Keep at most 1 active ` + "`To Do`" + ` coding task per project (put downstream tasks in ` + "`Queued`" + `).
+- Keep destructive, push, or deploy tasks in ` + "`Idea`" + ` until explicitly approved.
+- Change worker models directly in Up.computer's **Workers** UI (no preset switcher required).
+`
 }
 
 func upcomputerSetupPrompt(pack, promptSHA string) string {

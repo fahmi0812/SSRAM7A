@@ -161,7 +161,7 @@ ssram install --target upcomputer --pack full
 | `antigravity` | plugin + pack-filtered skills | `SKILL.md <= 24 KB`, pstack config, `ssram route` hook, multi-profile hardlink sync |
 | `claude` `cursor` `codex` `opencode` `gemini` | lean `AGENTS.md` + skills | Points at `ssram route` and pstack roles |
 | `grokbot` | full-box `AGENTS.md`, `grokbot.json`, `engines.json`, all pack skills | No Muse 1600 B / 235 MiB envelope. Unlocks `ai-video`, `html-motion`, `motion-2d`, `photo-motion`, ElevenLabs Creative MCP, brain + remake audio |
-| `upcomputer` | portable `setup-prompt.md`, `upcomputer.json` (`prompt_sha256`), `AGENTS.md`, `~/.ssram/root` | Zero hardcoded laptop paths, on-demand `ssram route --pack full --harness upcomputer`, Strict Opt-In Guard (`ssram-*` creator + `lumi-*` coding teams), drift-checked re-sync on `ssram update` |
+| `upcomputer` | portable `setup-prompt.md`, `upcomputer.json` (`prompt_sha256`), `AGENTS.md`, `skills/{ssram,lumitome}/`, `~/.ssram/root` | Zero hardcoded laptop paths, native `/` & `$` skills bridge in `~/.gemini/config/skills.json` (all pack skills + `$ssram` & `$lumitome`), Strict Opt-In Guard (`ssram-*` creator + `lumi-*` coding teams), drift-checked re-sync on `ssram update` |
 
 ### Antigravity multi-profile sync
 
@@ -192,7 +192,7 @@ CGO_ENABLED=0 go build -o "$HOME/.local/bin/ssram" ./cmd/ssram
 ssram install --target upcomputer --pack full
 ```
 
-When Up.computer is running and `up` is on `PATH`, `ssram install` automatically applies the workers and shared instructions via `up thread start` (if Up.computer is closed, paste `~/.ssram/harness/upcomputer/setup-prompt.md` into a chat manually; set `SSRAM_UPCOMPUTER_NO_APPLY=1` to skip auto-apply). `ssram install` saves `~/.ssram/root` so bare `ssram` works from any project without `SSRAM_ROOT=...`, and `ssram update` automatically re-syncs using the new binary whenever `prompt_sha256` changes. See [`docs/upcomputer.md`](docs/upcomputer.md).
+When Up.computer is running and `up` is on `PATH`, `ssram install` automatically applies the workers and shared instructions via `up thread start` (if Up.computer is closed, paste `~/.ssram/harness/upcomputer/setup-prompt.md` into a chat manually; set `SSRAM_UPCOMPUTER_NO_APPLY=1` to skip auto-apply). It also syncs all installed pack skills, `$ssram`/`$lumitome`, and any enabled sibling plugins (`~/.gemini/config/plugins/*/skills`) across **all** Up.computer providers: Antigravity via `~/.gemini/config/skills.json`, Grok Build (Cursor)/Codex/OpenCode/Pi via `~/.agents/skills/`, and Claude Code via `~/.claude/skills/` — making every skill callable via both **`/`** and **`$`** after **Ctrl+K → Restart agent session**. `ssram install` saves `~/.ssram/root` so bare `ssram` works from any project without `SSRAM_ROOT=...`, and `ssram update` automatically re-syncs using the new binary whenever `prompt_sha256` changes. See [`docs/upcomputer.md`](docs/upcomputer.md).
 
 ## MCP binaries (on demand)
 

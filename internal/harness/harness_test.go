@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -13,7 +14,15 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
+	emptyPlugins := filepath.Join(dir, "gemini-plugins")
+	_ = os.MkdirAll(emptyPlugins, 0o755)
 	_ = os.Setenv("SSRAM_DATA_DIR", dir)
+	_ = os.Setenv("SSRAM_GEMINI_SKILLS_JSON", filepath.Join(dir, "gemini-skills.json"))
+	_ = os.Setenv("SSRAM_GEMINI_PLUGINS_DIR", emptyPlugins)
+	_ = os.Setenv("SSRAM_UPCOMPUTER_SKILL_DIRS", strings.Join([]string{
+		filepath.Join(dir, "agents-skills"),
+		filepath.Join(dir, "claude-skills"),
+	}, string(os.PathListSeparator)))
 	code := m.Run()
 	_ = os.RemoveAll(dir)
 	os.Exit(code)
@@ -125,8 +134,29 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(dir, "setup-prompt.md")); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := os.Stat(filepath.Join(dir, "skills")); err == nil {
-				t.Fatalf("upcomputer should not duplicate skills/ directory on disk")
+			if _, err := os.Stat(filepath.Join(dir, "skills", "ssram", "SKILL.md")); err != nil {
+				t.Fatalf("upcomputer creator pack missing skills/ssram/SKILL.md: %v", err)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "skills", "lumitome")); err == nil {
+				t.Fatalf("upcomputer creator pack should not create skills/lumitome")
+			}
+			entries, err := os.ReadDir(filepath.Join(dir, "skills"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(entries) != 1 {
+				t.Fatalf("upcomputer creator pack should only create 1 entrypoint skill, got %d", len(entries))
+			}
+			var mf UpcomputerManifest
+			rawMf, err := os.ReadFile(filepath.Join(dir, "upcomputer.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(rawMf, &mf); err != nil {
+				t.Fatal(err)
+			}
+			if len(mf.ManagedSkillPaths) != 2 {
+				t.Fatalf("upcomputer creator pack want 2 managed skill paths (entrypoint + creator pack), got %+v", mf.ManagedSkillPaths)
 			}
 		} else {
 			if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); err != nil {
@@ -376,10 +406,24 @@ func TestInstallUpcomputerPacksPortabilityAndDrift(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		dir := filepath.Join(t.TempDir(), tc.pack)
+		caseTmp := t.TempDir()
+		dir := filepath.Join(caseTmp, tc.pack)
+		skillsJSON := filepath.Join(caseTmp, "skills.json")
 		var out strings.Builder
-		if err := Install(Options{Root: r, Target: "upcomputer", Pack: tc.pack, Dir: dir, Stdout: &out}); err != nil {
+		if err := Install(Options{Root: r, Target: "upcomputer", Pack: tc.pack, Dir: dir, GeminiSkillsConfigPath: skillsJSON, Stdout: &out}); err != nil {
 			t.Fatalf("pack=%s install failed: %v", tc.pack, err)
+		}
+		var mf UpcomputerManifest
+		rawMf, err := os.ReadFile(filepath.Join(dir, "upcomputer.json"))
+		if err != nil {
+			t.Fatalf("pack=%s missing upcomputer.json: %v", tc.pack, err)
+		}
+		if err := json.Unmarshal(rawMf, &mf); err != nil {
+			t.Fatalf("pack=%s invalid upcomputer.json: %v", tc.pack, err)
+		}
+		wantManaged := 1 + len(packList(tc.pack))
+		if len(mf.ManagedSkillPaths) != wantManaged {
+			t.Fatalf("pack=%s managed_skill_paths=%d (%+v), want %d", tc.pack, len(mf.ManagedSkillPaths), mf.ManagedSkillPaths, wantManaged)
 		}
 		promptRaw, err := os.ReadFile(filepath.Join(dir, "setup-prompt.md"))
 		if err != nil {
@@ -432,7 +476,7 @@ func TestInstallUpcomputerPacksPortabilityAndDrift(t *testing.T) {
 
 		// Re-install with identical pack must report changed=false (no drift spam)
 		out.Reset()
-		if err := Install(Options{Root: r, Target: "upcomputer", Pack: tc.pack, Dir: dir, Stdout: &out}); err != nil {
+		if err := Install(Options{Root: r, Target: "upcomputer", Pack: tc.pack, Dir: dir, GeminiSkillsConfigPath: skillsJSON, Stdout: &out}); err != nil {
 			t.Fatalf("pack=%s second install failed: %v", tc.pack, err)
 		}
 		if !strings.Contains(out.String(), "changed=false") {
@@ -451,5 +495,309 @@ func TestInstallUpcomputerPacksPortabilityAndDrift(t *testing.T) {
 	}
 	if !hasUp {
 		t.Fatalf("DetectInstalled did not find upcomputer: %+v", found)
+	}
+}
+
+func TestUpcomputerSkillsBridgeMergePruneAndFailClosed(t *testing.T) {
+	t.Setenv("SSRAM_UPCOMPUTER_NO_APPLY", "1")
+	r := root(t)
+	tmp := t.TempDir()
+	t.Setenv("SSRAM_DATA_DIR", filepath.Join(tmp, "data"))
+	skillsJSON := filepath.Join(tmp, "gemini", "config", "skills.json")
+
+	// Seed existing user skills.json with unknown top-level key, inherits, and user entry with exclude.
+	if err := os.MkdirAll(filepath.Dir(skillsJSON), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	seed := `{
+  "$schema": "https://example.invalid/skills.schema.json",
+  "inherits": [{"path": "/tmp/user-shared-skills.json"}],
+  "entries": [
+    {"path": "/tmp/my-custom-skills", "exclude": ["draft-skill"]}
+  ]
+}
+`
+	if err := os.WriteFile(skillsJSON, []byte(seed), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	dir := filepath.Join(tmp, "upcomputer-a")
+	// 1. Dry-run must not write skills/ or mutate skills.json.
+	if err := Install(Options{Root: r, Target: "upcomputer", Pack: "full", Dir: dir, GeminiSkillsConfigPath: skillsJSON, DryRun: true}); err != nil {
+		t.Fatalf("dry-run failed: %v", err)
+	}
+	if _, err := os.Stat(dir); err == nil {
+		t.Fatalf("dry-run should not create %s", dir)
+	}
+	afterDry, _ := os.ReadFile(skillsJSON)
+	if string(afterDry) != seed {
+		t.Fatalf("dry-run modified skills.json")
+	}
+
+	// 2. Full pack creates both ssram and lumitome entry skills and merges cleanly into skills.json
+	//    with <absDir>/skills first followed by all 4 pack skill directories (with exclude on dev only).
+	if err := Install(Options{Root: r, Target: "upcomputer", Pack: "full", Dir: dir, GeminiSkillsConfigPath: skillsJSON}); err != nil {
+		t.Fatalf("full install failed: %v", err)
+	}
+	for _, id := range []string{"ssram", "lumitome"} {
+		if _, err := os.Stat(filepath.Join(dir, "skills", id, "SKILL.md")); err != nil {
+			t.Fatalf("full pack missing %s/SKILL.md: %v", id, err)
+		}
+	}
+
+	readSkillsJSON := func() (map[string]json.RawMessage, []map[string]any) {
+		t.Helper()
+		raw, err := os.ReadFile(skillsJSON)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			t.Fatalf("invalid skills.json: %v\n%s", err, raw)
+		}
+		var entries []map[string]any
+		if err := json.Unmarshal(doc["entries"], &entries); err != nil {
+			t.Fatalf("invalid entries: %v", err)
+		}
+		return doc, entries
+	}
+
+	absRoot, err := canonicalDir(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	absDir, err := canonicalDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	doc, entries := readSkillsJSON()
+	if string(doc["$schema"]) != `"https://example.invalid/skills.schema.json"` {
+		t.Fatalf("lost unknown top-level $schema key: %s", doc["$schema"])
+	}
+	if !strings.Contains(string(doc["inherits"]), "/tmp/user-shared-skills.json") {
+		t.Fatalf("lost inherits key: %s", doc["inherits"])
+	}
+	// 1 user entry + 1 entrypoint skills dir + 4 pack dirs = 6 entries
+	if len(entries) != 6 {
+		t.Fatalf("want 6 entries (user + entrypoint + 4 packs), got %d: %+v", len(entries), entries)
+	}
+	if entries[0]["path"] != "/tmp/my-custom-skills" {
+		t.Fatalf("user entry altered: %+v", entries[0])
+	}
+	wantFullPaths := []string{
+		filepath.Join(absDir, "skills"),
+		filepath.Join(absRoot, "packs", "creator", "skills"),
+		filepath.Join(absRoot, "packs", "dev", "skills"),
+		filepath.Join(absRoot, "packs", "3d", "skills"),
+		filepath.Join(absRoot, "packs", "trend", "skills"),
+	}
+	for i, want := range wantFullPaths {
+		got := entries[i+1]
+		if got["path"] != want {
+			t.Fatalf("entry[%d] path=%v, want %s", i+1, got["path"], want)
+		}
+		_, hasExclude := got["exclude"]
+		if strings.HasSuffix(want, filepath.Join("packs", "dev", "skills")) {
+			if !hasExclude {
+				t.Fatalf("dev pack entry missing exclude list: %+v", got)
+			}
+			excl, _ := got["exclude"].([]any)
+			if len(excl) != len(upcomputerDevExcludedSkills) {
+				t.Fatalf("dev pack exclude len=%d, want %d: %+v", len(excl), len(upcomputerDevExcludedSkills), excl)
+			}
+		} else if hasExclude {
+			t.Fatalf("non-dev entry should omit exclude key: %+v", got)
+		}
+	}
+
+	// 3. Pack downgrade full -> creator removes lumitome and prunes dev/3d/trend from skills.json.
+	if err := Install(Options{Root: r, Target: "upcomputer", Pack: "creator", Dir: dir, GeminiSkillsConfigPath: skillsJSON}); err != nil {
+		t.Fatalf("creator install failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "skills", "ssram", "SKILL.md")); err != nil {
+		t.Fatalf("creator pack missing ssram: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "skills", "lumitome")); err == nil {
+		t.Fatalf("creator pack should remove stale lumitome dir")
+	}
+	_, entries = readSkillsJSON()
+	if len(entries) != 3 {
+		t.Fatalf("creator switch should have 3 entries (user + entrypoint + creator), got %d: %+v", len(entries), entries)
+	}
+
+	// 4. Pack switch creator -> dev removes ssram, creates lumitome, prunes creator, adds dev with exclude.
+	if err := Install(Options{Root: r, Target: "upcomputer", Pack: "dev", Dir: dir, GeminiSkillsConfigPath: skillsJSON}); err != nil {
+		t.Fatalf("dev install failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "skills", "lumitome", "SKILL.md")); err != nil {
+		t.Fatalf("dev pack missing lumitome: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "skills", "ssram")); err == nil {
+		t.Fatalf("dev pack should remove stale ssram dir")
+	}
+	_, entries = readSkillsJSON()
+	if len(entries) != 3 {
+		t.Fatalf("dev switch should have 3 entries (user + entrypoint + dev), got %d: %+v", len(entries), entries)
+	}
+	if _, hasExclude := entries[2]["exclude"]; !hasExclude {
+		t.Fatalf("dev pack entry missing exclude after switch: %+v", entries[2])
+	}
+
+	// 5. Repo move (rootA -> rootB) prunes old rootA pack paths cleanly, and relative opt.Root normalizes to abs path.
+	rootB := filepath.Join(tmp, "repo-moved")
+	if err := os.MkdirAll(filepath.Join(rootB, "registry"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	catRaw, err := os.ReadFile(filepath.Join(r, "registry", "catalog.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(rootB, "registry", "catalog.json"), catRaw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(rootB, "packs", "dev", "skills"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	relRootB, err := filepath.Rel(wd, rootB)
+	if err != nil {
+		relRootB = rootB
+	}
+	if err := Install(Options{Root: relRootB, Target: "upcomputer", Pack: "dev", Dir: dir, GeminiSkillsConfigPath: skillsJSON}); err != nil {
+		t.Fatalf("repo-move install failed: %v", err)
+	}
+	absRootB, err := canonicalDir(rootB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, entries = readSkillsJSON()
+	if len(entries) != 3 {
+		t.Fatalf("repo move should keep 3 entries (old root pruned), got %d: %+v", len(entries), entries)
+	}
+	wantMovedDev := filepath.Join(absRootB, "packs", "dev", "skills")
+	if entries[2]["path"] != wantMovedDev || !filepath.IsAbs(entries[2]["path"].(string)) {
+		t.Fatalf("repo move path=%v, want abs %s", entries[2]["path"], wantMovedDev)
+	}
+
+	// 6. Corrupt skills.json must fail-closed without overwriting.
+	corrupt := "{not valid json"
+	if err := os.WriteFile(skillsJSON, []byte(corrupt), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Install(Options{Root: r, Target: "upcomputer", Pack: "full", Dir: dir, GeminiSkillsConfigPath: skillsJSON}); err == nil {
+		t.Fatalf("expected error on corrupt skills.json, got nil")
+	}
+	afterCorrupt, _ := os.ReadFile(skillsJSON)
+	if string(afterCorrupt) != corrupt {
+		t.Fatalf("corrupt skills.json was overwritten!")
+	}
+}
+
+func TestUpcomputerMultiProviderSymlinksAndSiblingPlugins(t *testing.T) {
+	t.Setenv("SSRAM_UPCOMPUTER_NO_APPLY", "1")
+	r := root(t)
+	tmp := t.TempDir()
+	t.Setenv("SSRAM_DATA_DIR", filepath.Join(tmp, "data"))
+
+	geminiCfgDir := filepath.Join(tmp, "gemini", "config")
+	pluginsDir := filepath.Join(geminiCfgDir, "plugins")
+	skillsJSON := filepath.Join(geminiCfgDir, "skills.json")
+	agentsSkills := filepath.Join(tmp, "agents", "skills")
+	claudeSkills := filepath.Join(tmp, "claude", "skills")
+	dir := filepath.Join(tmp, "upcomputer")
+
+	// Seed config.json disabling "disabled-pref" and leaving "egm" enabled.
+	if err := os.MkdirAll(pluginsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfgJSON := `{"plugins":{"disabled-pref":{"enabled":false},"egm":{"enabled":true}}}`
+	if err := os.WriteFile(filepath.Join(geminiCfgDir, "config.json"), []byte(cfgJSON), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	writePlugin := func(name, manifestRel, manifestBody, skillID string) {
+		pDir := filepath.Join(pluginsDir, name)
+		mp := filepath.Join(pDir, manifestRel)
+		if err := os.MkdirAll(filepath.Dir(mp), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(mp, []byte(manifestBody), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		sDir := filepath.Join(pDir, "skills", skillID)
+		if err := os.MkdirAll(sDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(sDir, "SKILL.md"), []byte("---\nname: "+skillID+"\n---\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	writePlugin("egm", ".antigravity-plugin/plugin.json", `{"name":"egm"}`, "egm-review")
+	writePlugin("disabled-pref", "plugin.json", `{"name":"disabled-pref"}`, "should-not-link")
+	writePlugin("disabled-manifest", "plugin.json", `{"name":"disabled-manifest","disabled":true}`, "manifest-disabled-skill")
+	writePlugin("ssram7a", "plugin.json", `{"name":"ssram7a"}`, "ssram-dup")
+
+	// Seed a real user directory in agentsSkills/ssram to verify we NEVER overwrite real user dirs.
+	userRealDir := filepath.Join(agentsSkills, "ssram")
+	if err := os.MkdirAll(userRealDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(userRealDir, "USER_KEEP.txt"), []byte("keep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	opt := Options{
+		Root:                   r,
+		Target:                 "upcomputer",
+		Pack:                   "dev",
+		Dir:                    dir,
+		GeminiSkillsConfigPath: skillsJSON,
+		GeminiPluginsDir:       pluginsDir,
+		ProviderSkillDirs:      []string{agentsSkills, claudeSkills},
+	}
+	if err := Install(opt); err != nil {
+		t.Fatalf("install failed: %v", err)
+	}
+
+	// Verify egm-review is linked in both agentsSkills and claudeSkills, while disabled plugins and lumitome-normal are excluded.
+	for _, providerDir := range []string{agentsSkills, claudeSkills} {
+		for _, want := range []string{"lumitome", "egm-review", "loopdesign"} {
+			lp := filepath.Join(providerDir, want)
+			info, err := os.Lstat(lp)
+			if err != nil {
+				t.Fatalf("%s missing %s: %v", providerDir, want, err)
+			}
+			if info.Mode()&os.ModeSymlink == 0 {
+				t.Fatalf("%s/%s is not a symlink", providerDir, want)
+			}
+		}
+		for _, banned := range []string{"should-not-link", "manifest-disabled-skill", "ssram-dup", "lumitome-normal"} {
+			if _, err := os.Lstat(filepath.Join(providerDir, banned)); err == nil {
+				t.Fatalf("%s must not link %s", providerDir, banned)
+			}
+		}
+	}
+
+	// User's real directory in agentsSkills/ssram must be completely untouched.
+	if _, err := os.Stat(filepath.Join(userRealDir, "USER_KEEP.txt")); err != nil {
+		t.Fatalf("user real dir was clobbered: %v", err)
+	}
+
+	// Remove egm plugin (creating a dangling symlink) and re-install -> stale symlink must be pruned cleanly.
+	if err := os.RemoveAll(filepath.Join(pluginsDir, "egm")); err != nil {
+		t.Fatal(err)
+	}
+	if err := Install(opt); err != nil {
+		t.Fatalf("re-install after plugin removal failed: %v", err)
+	}
+	for _, providerDir := range []string{agentsSkills, claudeSkills} {
+		if _, err := os.Lstat(filepath.Join(providerDir, "egm-review")); !os.IsNotExist(err) {
+			t.Fatalf("dangling egm-review symlink in %s was not pruned", providerDir)
+		}
 	}
 }

@@ -28,6 +28,11 @@ Then `ssram install` automatically registers the repo and applies all workers + 
 ## What It Configures
 - **Creator team (`ssram-*`, Strict Opt-In)**: `ssram-planner`, `ssram-builder`, `ssram-critic`, `ssram-render` — only active on `/mulai`, `/buat`, `/riset`, `/cek`, `/kirim`, `ssram`, or modes `1A–6C`.
 - **Coding team (`lumi-*`, separate from `ssram-*`)**: `lumi-thinking`, `lumi-search`, `lumi-builder`, `lumi-reviewer` — normal coding stays directly in chat; delegate to `lumi-*` only when asked.
+- **Native `/` & `$` skills bridge (all Up.computer providers)**:
+  - **Antigravity**: Registers `~/.ssram/harness/upcomputer/skills` (`$ssram`, `$lumitome`), installed `packs/<pack>/skills` (excluding IDE-only `lumitome-low..ultra` from `packs/dev/skills`), and any enabled sibling Antigravity plugins (`~/.gemini/config/plugins/*/skills`, e.g. `egm`, `canva`) into `~/.gemini/config/skills.json`.
+  - **Grok Build (Cursor), Codex, OpenCode, Pi, ACP**: Syncs clean per-skill symlinks into `~/.agents/skills/`.
+  - **Claude Code**: Syncs clean per-skill symlinks into `~/.claude/skills/`.
+  - Never overwrites real user directories or unmanaged symlinks; automatically prunes stale symlinks on pack switch, repo move, or plugin removal. Run **Ctrl+K → Restart agent session** (or open a new thread) after install to refresh `/` and `$` menus.
 - **Model selection**: Change any worker's provider/model directly in Up.computer's **Workers** UI (no separate preset config tables).
 - **Self-resolving root**: `ssram install` and `ssram update` persist `~/.ssram/root`, so bare `ssram` works from any project directory without `SSRAM_ROOT=...`.
 
