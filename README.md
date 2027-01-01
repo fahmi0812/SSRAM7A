@@ -1,6 +1,6 @@
 # SSRAM7A
 
-Unified multi-harness creator, trend, and agentic studio. Phase 4 ships the 2D / 2.5D Animation Studio (`workers/motion-2d/`) and wires Menu `3A–3D` (`/buat kartun`) end-to-end.
+Unified multi-harness creator, trend, and agentic studio. The CLI covers TrendRadar, the 2D / 2.5D Animation Studio (`workers/motion-2d/`) and Menu `3A–3D` (`/buat kartun`), official renders, and the Muse7 studio engines.
 
 Targets: Muse, Antigravity, Claude Code, Cursor, Codex, OpenCode, Gemini CLI, Grok Bot.
 
@@ -63,7 +63,7 @@ A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Go
 - Muse 3-session wiring: [`docs/muse-multi-session-wiring.md`](docs/muse-multi-session-wiring.md)
 - Studio starters: [`templates/studio/`](templates/studio/) (`BIBLE.template.md`, `STATE.template.json`)
 
-## Six-command cheat sheet
+## Eleven-command cheat sheet
 
 | Command | Alias | Purpose |
 | :--- | :--- | :--- |
@@ -109,11 +109,11 @@ Creator renders must go through `ssram render`. `ssram pstack verify --output <m
 
 ## Domain Packs
 
-`registry/catalog.json` is the single skill index. **108** unique skills:
+`registry/catalog.json` is the single skill index. **109** unique skills:
 
 | Pack | Skills | Scope |
 | :--- | ---: | :--- |
-| `creator` | 31 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative + Google Video, synced Muse+Grok Bot browser Flow/Vids, `@studiozxz` microdrama |
+| `creator` | 32 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative + Google Video, synced Muse+Grok Bot browser Flow/Vids, `@studiozxz` microdrama |
 | `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
 | `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz, kartun 3A–3D |
 | `trend` | 5 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |

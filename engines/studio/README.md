@@ -5,7 +5,7 @@
 <h1 align="center">Muse7-Agency</h1>
 
 <p align="center">
-  Asisten kreator dan mesin produksi lokal untuk UGC, komik bersuara, remake viral, clipper, dan draft 7 platform sosial.
+  Asisten kreator dan mesin produksi lokal untuk UGC, komik bersuara, remake viral, clipper, dan draft sosial. `/sosmed` tanpa project memakai `DEFAULT_PLATFORMS` (7 platform). `ALL_PLATFORMS` menambah SeleVerse bila project menyimpannya di `targets`.
 </p>
 
 Berjalan di Linux dengan Python 3.12+, SQLite (`v3`), FFmpeg, dan Bash (CPU-only). Dilengkapi 26 skill di `custom-skills/` yang otomatis disalin ke `~/workspace/custom-skills/`, sementara hasil produksi masuk ke `~/workspace/your_files/`.
@@ -80,7 +80,7 @@ Ketik langsung perintah berikut di chat Muse AI:
 | **`/komik`** | `setup`, `new "Judul"`, `list` | Produksi komik/anime bersuara 9:16 lengkap dengan gaya 17 studio, karakter, storyboard 12 halaman, dan dubbing. |
 | **`/remake`** | `search`, `dissect`, `plan`, `produce` | Bedah video viral, kunci elemen inti (`preserve_core`), susun sudut V2, lalu produksi ulang. |
 | **`/clip`** | `/clip <sumber>` | Potong video panjang/podcast jadi Shorts dengan skor EDL, hook 0–3 detik, dan catatan Stage C. |
-| **`/sosmed`** | `distro`, `brief`, `radar`, `queue`, `desk`, `track`, `export` | Ubah 1 ide jadi draft native 7 platform (IG, TikTok, YouTube, X, Threads, LinkedIn, Facebook) + antrean & ekspor CSV. |
+| **`/sosmed`** | `distro`, `brief`, `radar`, `queue`, `desk`, `track`, `export` | Ubah 1 ide jadi draft native. Tanpa project, jalurnya `DEFAULT_PLATFORMS`: 7 platform (IG, TikTok, YouTube, X, Threads, LinkedIn, Facebook). Project dengan `targets` bisa menambah SeleVerse (`ALL_PLATFORMS`, 8). Antrean & ekspor CSV. |
 | **`/auditsosmed`** | `/auditsosmed [platform]` | Audit profil, konten, dan performa akun (kosongkan platform untuk audit semua sosmed). |
 
 > **Catatan:** Semua output sosial media bersifat **draft-only**. Tidak ada auto-post; manusia selalu meninjau dan mengirim sendiri.
