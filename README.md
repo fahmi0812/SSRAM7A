@@ -173,7 +173,17 @@ ssram install --target antigravity --pack 3d --dir ~/.gemini/config/plugins/ssra
 
 ### Up.computer portable setup
 
-Install on any machine that already has Up.computer:
+**Easiest — copy & paste this prompt directly into an Up.computer chat** (no terminal needed; always stays in sync because it runs the generated `setup-prompt.md`):
+
+```text
+Install SSRAM7A for Up.computer on this machine:
+1. Clone https://github.com/fahmi0812/SSRAM7A.git into ~/.ssram/repo (or run `git pull --ff-only` if it already exists).
+2. Build the CLI: `cd ~/.ssram/repo && CGO_ENABLED=0 go build -o "$HOME/.local/bin/ssram" ./cmd/ssram`.
+3. Generate the portable Up.computer bundle: `SSRAM_UPCOMPUTER_NO_APPLY=1 "$HOME/.local/bin/ssram" install --target upcomputer --pack full`.
+4. Read `~/.ssram/harness/upcomputer/setup-prompt.md` and execute all phases in this chat to create/sync the global workers and instructions, then report the verification tables.
+```
+
+Or install from terminal:
 
 ```bash
 git clone https://github.com/fahmi0812/SSRAM7A.git ~/.ssram/repo
