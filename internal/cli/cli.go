@@ -140,7 +140,7 @@ Commands:
   check   /cek       doctor + Muse budgets + pstack + studio
   ship    /kirim     export / deliver / backup
   update  /update    pull, rebuild, re-sync installed harnesses
-  install --target|--harness <muse|antigravity|claude|cursor|codex|opencode|gemini|grokbot|all> --pack <creator|dev|3d|trend|full>
+  install --target|--harness <muse|antigravity|claude|cursor|codex|opencode|gemini|grokbot|upcomputer|all> --pack <creator|dev|3d|trend|full>
   route   "<query>" [--pack <pack>] [--harness <name>] [--top <k>] [--json]
   pstack  <status|start|advance|verify|block>
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
@@ -1179,7 +1179,29 @@ func copyFile(src, dst string) error {
 }
 
 func cmdUpdate(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("update", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	resyncOnly := fs.Bool("resync-only", false, "internal: re-sync installed harnesses with rebuilt binary")
+	_ = fs.Parse(args)
+
 	root := paths.Root()
+	if *resyncOnly {
+		_ = paths.SaveRoot(root)
+		synced, err := harness.ResyncInstalled(root, stdout)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		if len(synced) == 0 {
+			fmt.Fprintln(stdout, "no installed harnesses to re-sync")
+		} else {
+			for _, rec := range synced {
+				fmt.Fprintf(stdout, "re-synced %s pack=%s dir=%s\n", rec.Target, rec.Pack, rec.Dir)
+			}
+		}
+		return 0
+	}
+
 	if os.Getenv("SSRAM_UPDATE_SKIP_GIT") == "" {
 		cmd := exec.Command("git", "pull", "--ff-only")
 		cmd.Dir = root
@@ -1208,16 +1230,29 @@ func cmdUpdate(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, "updated %s\n", local)
 		}
 	}
-	synced, err := harness.ResyncInstalled(root, stdout)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	if len(synced) == 0 {
-		fmt.Fprintln(stdout, "no installed harnesses to re-sync")
+	_ = paths.SaveRoot(root)
+	if os.Getenv("SSRAM_UPDATE_RESYNC") == "" {
+		resync := exec.Command(bin, "update", "--resync-only")
+		resync.Dir = root
+		resync.Env = append(os.Environ(), "SSRAM_UPDATE_RESYNC=1", "SSRAM_ROOT="+root)
+		resync.Stdout = stdout
+		resync.Stderr = stderr
+		if err := resync.Run(); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
 	} else {
-		for _, rec := range synced {
-			fmt.Fprintf(stdout, "re-synced %s pack=%s dir=%s\n", rec.Target, rec.Pack, rec.Dir)
+		synced, err := harness.ResyncInstalled(root, stdout)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		if len(synced) == 0 {
+			fmt.Fprintln(stdout, "no installed harnesses to re-sync")
+		} else {
+			for _, rec := range synced {
+				fmt.Fprintf(stdout, "re-synced %s pack=%s dir=%s\n", rec.Target, rec.Pack, rec.Dir)
+			}
 		}
 	}
 	store, err := openLedger()
@@ -1257,8 +1292,9 @@ func cmdInstall(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "install requires --target or --harness")
 		return 2
 	}
+	root := paths.Root()
 	err := harness.Install(harness.Options{
-		Root:        paths.Root(),
+		Root:        root,
 		Target:      resolvedTarget,
 		Pack:        *pack,
 		Dir:         resolvedDir,
@@ -1269,6 +1305,9 @@ func cmdInstall(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
+	}
+	if !*dry {
+		_ = paths.SaveRoot(root)
 	}
 	return 0
 }

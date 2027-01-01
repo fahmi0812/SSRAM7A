@@ -1,13 +1,17 @@
 package harness
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
+	"github.com/fahmi0812/SSRAM7A/internal/paths"
 	"github.com/fahmi0812/SSRAM7A/internal/pstack"
 	"github.com/fahmi0812/SSRAM7A/internal/router"
 )
@@ -42,6 +46,8 @@ func defaultDir(target string) string {
 		return filepath.Join(home, ".gemini", "ssram7a")
 	case "grokbot":
 		return filepath.Join(home, ".ssram", "harness", "grokbot")
+	case "upcomputer":
+		return filepath.Join(paths.DataDir(), "harness", "upcomputer")
 	}
 	return filepath.Join(home, ".ssram", "harness", target)
 }
@@ -135,6 +141,8 @@ func Install(opt Options) error {
 		errInstall = installAntigravity(opt, skills, logf)
 	case "grokbot":
 		errInstall = installGrokbot(opt, skills, logf)
+	case "upcomputer":
+		errInstall = installUpcomputer(opt, skills, logf)
 	default:
 		errInstall = installUniversal(opt, skills, logf)
 	}
@@ -277,5 +285,43 @@ func installUniversal(opt Options, skills []router.Skill, logf func(string, ...a
 		}
 	}
 	logf("%s skills installed: %d\n", opt.Target, len(skills))
+	return nil
+}
+
+func installUpcomputer(opt Options, skills []router.Skill, logf func(string, ...any)) error {
+	basePrompt := upcomputerSetupPrompt(opt.Pack, "000000000000")
+	sum := sha256.Sum256([]byte(basePrompt))
+	promptSHA := hex.EncodeToString(sum[:])[:12]
+	promptBody := upcomputerSetupPrompt(opt.Pack, promptSHA)
+
+	var prev UpcomputerManifest
+	prevLoaded := false
+	if raw, err := os.ReadFile(filepath.Join(opt.Dir, "upcomputer.json")); err == nil {
+		if json.Unmarshal(raw, &prev) == nil && prev.PromptSHA256 != "" {
+			prevLoaded = true
+		}
+	}
+
+	if err := writeFile(filepath.Join(opt.Dir, "AGENTS.md"), upcomputerRules(opt.Pack), opt.DryRun); err != nil {
+		return err
+	}
+	if err := writeFile(filepath.Join(opt.Dir, "upcomputer.json"), upcomputerConfig(opt.Pack, promptSHA, len(skills)), opt.DryRun); err != nil {
+		return err
+	}
+	promptPath := filepath.Join(opt.Dir, "setup-prompt.md")
+	if err := writeFile(promptPath, promptBody, opt.DryRun); err != nil {
+		return err
+	}
+
+	changed := !prevLoaded || prev.PromptSHA256 != promptSHA || prev.Pack != opt.Pack
+	logf("upcomputer manifest written (pack=%s workers=%d prompt_sha256=%s changed=%v)\n",
+		opt.Pack, len(upcomputerWorkers(opt.Pack)), promptSHA, changed)
+	if !opt.DryRun && changed {
+		logf("upcomputer sync prompt: %s\n", promptPath)
+		logf("paste setup-prompt.md into an Up.computer chat thread to apply/sync workers and instructions.\n")
+		if _, err := exec.LookPath("up"); err == nil {
+			logf("CLI option (if Up.computer server is running): up thread start %q - --title \"Sync SSRAM7A\" --wait < %q\n", opt.Root, promptPath)
+		}
+	}
 	return nil
 }

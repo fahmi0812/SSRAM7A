@@ -166,6 +166,8 @@ func looksInstalled(target, dir string) bool {
 		marker = "plugin.json"
 	case "muse":
 		marker = "IDENTITY.md"
+	case "upcomputer":
+		marker = "upcomputer.json"
 	}
 	_, err := os.Stat(filepath.Join(dir, marker))
 	return err == nil
@@ -175,7 +177,7 @@ func inferPack(target, dir string) string {
 	if rec, ok := readReceipt(dir); ok && ValidPack(rec.Pack) {
 		return rec.Pack
 	}
-	for _, name := range []string{"grokbot.json", "plugin.json"} {
+	for _, name := range []string{"grokbot.json", "plugin.json", "upcomputer.json"} {
 		raw, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
 			continue

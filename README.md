@@ -2,7 +2,7 @@
 
 Unified multi-harness creator, trend, and agentic studio. Phase 4 ships the 2D / 2.5D Animation Studio (`workers/motion-2d/`) and wires Menu `3A–3D` (`/buat kartun`) end-to-end.
 
-Targets: Muse, Antigravity, Claude Code, Cursor, Codex, OpenCode, Gemini CLI, Grok Bot.
+Targets: Muse, Antigravity, Claude Code, Cursor, Codex, OpenCode, Gemini CLI, Grok Bot, Up.computer.
 
 ## Install / update
 
@@ -23,6 +23,8 @@ ssram update
 `ssram update` runs `git pull --ff-only`, rebuilds `$SSRAM_DATA_DIR/bin/ssram` (default `~/.ssram/bin/ssram`), and refreshes the trend brain. If `$HOME/.local/bin/ssram` already exists, that README install path is updated too. It then re-syncs every harness that is already installed, using the recorded target, pack, and directory. If no harness is installed, update leaves harness dirs untouched. A first-time harness still uses `ssram install --target <harness> --pack <pack>`.
 
 Running Grok Bots? See [`docs/grokbot-auto-update.md`](docs/grokbot-auto-update.md) for a copy-paste daily auto-update routine and live-playbooks skill so updates flow into every bot without editing profiles.
+
+Using Up.computer? Run `ssram install --target upcomputer --pack full` and paste `~/.ssram/harness/upcomputer/setup-prompt.md` into an Up.computer chat — see [`docs/upcomputer.md`](docs/upcomputer.md).
 
 Zero prebuilt binaries are committed. Build locally with `CGO_ENABLED=0` (`modernc.org/sqlite`, no CGO). MCP servers download later with `ssram mcp install`. Motion renders need `python3`, Pillow, and FFmpeg.
 
@@ -61,6 +63,7 @@ A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Go
 - Grok Bot wiring: [`docs/grokbot-wiring-blueprint.md`](docs/grokbot-wiring-blueprint.md) — Trend Scout, Persona Studio, Publisher, Stack Engineer, SIAB Engineer, dr eggbot; pipeline `/workspace/ai-influencer/{trends,persona,queue,approved,posted}`
 - Grok Bot auto-update recipe: [`docs/grokbot-auto-update.md`](docs/grokbot-auto-update.md) — daily `--ff-only` pull + resync routine and copy-paste live-playbooks skill template
 - Muse 3-session wiring: [`docs/muse-multi-session-wiring.md`](docs/muse-multi-session-wiring.md)
+- Up.computer setup & sync: [`docs/upcomputer.md`](docs/upcomputer.md) — portable 4+4 workers (`ssram-*` + `lumi-*`), Strict Opt-In Guard, auto-resolved `~/.ssram/root`, drift-checked `ssram update`
 - Studio starters: [`templates/studio/`](templates/studio/) (`BIBLE.template.md`, `STATE.template.json`)
 
 ## Six-command cheat sheet
@@ -109,11 +112,11 @@ Creator renders must go through `ssram render`. `ssram pstack verify --output <m
 
 ## Domain Packs
 
-`registry/catalog.json` is the single skill index. **108** unique skills:
+`registry/catalog.json` is the single skill index. **109** unique skills:
 
 | Pack | Skills | Scope |
 | :--- | ---: | :--- |
-| `creator` | 31 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative + Google Video, synced Muse+Grok Bot browser Flow/Vids, `@studiozxz` microdrama |
+| `creator` | 32 | SSRAM commands, UGC/komik/clip/remake, video, writing, office, visualize, ply2d, grokbot html-motion + ElevenLabs Creative + Google Video, synced Muse+Grok Bot browser Flow/Vids, `@studiozxz` microdrama |
 | `dev` | 28 | Coding, TDD, review, security, architecture, Lumitome, UI loopdesign |
 | `3d` | 44 | Blender, CAD, Godot, shaders, rigging, 3D viz, kartun 3A–3D |
 | `trend` | 5 | TrendRadar modes `6A`/`6B`/`6C` and sosmed drafts |
@@ -146,9 +149,10 @@ Improve Presets (defaults): Kontrol `Auto`, Intensitas `Brutal`, Transisi `Panel
 ## Multi-harness install matrix
 
 ```bash
-ssram install --target <muse|antigravity|claude|cursor|codex|opencode|gemini|grokbot|all> \
+ssram install --target <muse|antigravity|claude|cursor|codex|opencode|gemini|grokbot|upcomputer|all> \
   --pack <creator|dev|3d|trend|full> [--dir <path>] [--profiles-dir <path>] [--dry-run]
 ssram install --harness grokbot --target <tempdir>
+ssram install --target upcomputer --pack full
 ```
 
 | Target | Layout | Guardrails |
@@ -157,6 +161,7 @@ ssram install --harness grokbot --target <tempdir>
 | `antigravity` | plugin + pack-filtered skills | `SKILL.md <= 24 KB`, pstack config, `ssram route` hook, multi-profile hardlink sync |
 | `claude` `cursor` `codex` `opencode` `gemini` | lean `AGENTS.md` + skills | Points at `ssram route` and pstack roles |
 | `grokbot` | full-box `AGENTS.md`, `grokbot.json`, `engines.json`, all pack skills | No Muse 1600 B / 235 MiB envelope. Unlocks `ai-video`, `html-motion`, `motion-2d`, `photo-motion`, ElevenLabs Creative MCP, brain + remake audio |
+| `upcomputer` | portable `setup-prompt.md`, `upcomputer.json` (`prompt_sha256`), `AGENTS.md`, `~/.ssram/root` | Zero hardcoded laptop paths, on-demand `ssram route --pack full --harness upcomputer`, Strict Opt-In Guard (`ssram-*` creator + `lumi-*` coding teams), drift-checked re-sync on `ssram update` |
 
 ### Antigravity multi-profile sync
 
@@ -165,6 +170,19 @@ ssram install --target antigravity --pack full
 ssram install --target antigravity --pack 3d --dir ~/.gemini/config/plugins/ssram7a \
   --profiles-dir ~/.antigravity-accounts/profiles
 ```
+
+### Up.computer portable setup
+
+Install on any machine that already has Up.computer:
+
+```bash
+git clone https://github.com/fahmi0812/SSRAM7A.git ~/.ssram/repo
+cd ~/.ssram/repo
+CGO_ENABLED=0 go build -o "$HOME/.local/bin/ssram" ./cmd/ssram
+ssram install --target upcomputer --pack full
+```
+
+Then paste `~/.ssram/harness/upcomputer/setup-prompt.md` into an Up.computer chat thread (or run `up thread start "$HOME/.ssram/repo" - --title "Sync SSRAM7A" --wait < "$HOME/.ssram/harness/upcomputer/setup-prompt.md"` when the `up` CLI and server are active). `ssram install` saves `~/.ssram/root` so bare `ssram` works from any project without `SSRAM_ROOT=...`, and `ssram update` automatically re-syncs using the new binary and only flags a re-sync when `prompt_sha256` changes. See [`docs/upcomputer.md`](docs/upcomputer.md).
 
 ## MCP binaries (on demand)
 

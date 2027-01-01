@@ -117,6 +117,16 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 					t.Fatalf("grokbot.json missing %s: %s", gate, cfg)
 				}
 			}
+		} else if target == "upcomputer" {
+			if _, err := os.Stat(filepath.Join(dir, "upcomputer.json")); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "setup-prompt.md")); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "skills")); err == nil {
+				t.Fatalf("upcomputer should not duplicate skills/ directory on disk")
+			}
 		} else {
 			if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); err != nil {
 				t.Fatal(err)
@@ -343,5 +353,100 @@ func TestDryRunDoesNotWrite(t *testing.T) {
 	}
 	if _, err := os.Stat(dir); err == nil {
 		t.Fatal("dry-run should not create dir")
+	}
+}
+
+func TestInstallUpcomputerPacksPortabilityAndDrift(t *testing.T) {
+	r := root(t)
+	t.Setenv("SSRAM_DATA_DIR", t.TempDir())
+
+	cases := []struct {
+		pack        string
+		wantCreator bool
+		wantDev     bool
+	}{
+		{"full", true, true},
+		{"creator", true, false},
+		{"3d", true, false},
+		{"trend", true, false},
+		{"dev", false, true},
+	}
+
+	for _, tc := range cases {
+		dir := filepath.Join(t.TempDir(), tc.pack)
+		var out strings.Builder
+		if err := Install(Options{Root: r, Target: "upcomputer", Pack: tc.pack, Dir: dir, Stdout: &out}); err != nil {
+			t.Fatalf("pack=%s install failed: %v", tc.pack, err)
+		}
+		promptRaw, err := os.ReadFile(filepath.Join(dir, "setup-prompt.md"))
+		if err != nil {
+			t.Fatalf("pack=%s missing setup-prompt.md: %v", tc.pack, err)
+		}
+		prompt := string(promptRaw)
+		if strings.Contains(prompt, r) || strings.Contains(prompt, "Downloads") || strings.Contains(prompt, "~/.local/bin/ssram") {
+			t.Fatalf("pack=%s setup-prompt.md leaked host-specific path", tc.pack)
+		}
+		if tc.wantCreator != strings.Contains(prompt, "ssram-planner") {
+			t.Fatalf("pack=%s wantCreator=%v mismatch", tc.pack, tc.wantCreator)
+		}
+		if tc.wantDev != strings.Contains(prompt, "lumi-thinking") {
+			t.Fatalf("pack=%s wantDev=%v mismatch", tc.pack, tc.wantDev)
+		}
+		for _, banned := range []string{
+			"lumi low",
+			"lumi normal",
+			"lumi medium",
+			"lumi high",
+			"lumi ultra",
+			"5-tier",
+			"preset table",
+			"gemini-4-neon",
+			"gemini-4-carbon",
+			"grok-4.7",
+		} {
+			if strings.Contains(prompt, banned) {
+				t.Fatalf("pack=%s setup-prompt.md must not contain %q", tc.pack, banned)
+			}
+		}
+		if tc.wantDev {
+			for _, want := range []string{
+				"lumi-thinking",
+				"lumi-search",
+				"lumi-builder",
+				"lumi-reviewer",
+				"REMOVE any existing `<!-- LUMITOME_UPCOMPUTER_BEGIN",
+			} {
+				if !strings.Contains(prompt, want) {
+					t.Fatalf("pack=%s setup-prompt.md missing expected dev directive %q", tc.pack, want)
+				}
+			}
+		} else if strings.Contains(prompt, "LUMITOME_UPCOMPUTER") {
+			t.Fatalf("pack=%s non-dev setup-prompt.md must not reference LUMITOME_UPCOMPUTER", tc.pack)
+		}
+		if !strings.Contains(out.String(), "changed=true") {
+			t.Fatalf("pack=%s first install should report changed=true: %s", tc.pack, out.String())
+		}
+
+		// Re-install with identical pack must report changed=false (no drift spam)
+		out.Reset()
+		if err := Install(Options{Root: r, Target: "upcomputer", Pack: tc.pack, Dir: dir, Stdout: &out}); err != nil {
+			t.Fatalf("pack=%s second install failed: %v", tc.pack, err)
+		}
+		if !strings.Contains(out.String(), "changed=false") {
+			t.Fatalf("pack=%s identical re-install should report changed=false: %s", tc.pack, out.String())
+		}
+	}
+
+	// Verify DetectInstalled and ResyncInstalled work cleanly for upcomputer
+	found := DetectInstalled()
+	hasUp := false
+	for _, rec := range found {
+		if rec.Target == "upcomputer" {
+			hasUp = true
+			break
+		}
+	}
+	if !hasUp {
+		t.Fatalf("DetectInstalled did not find upcomputer: %+v", found)
 	}
 }

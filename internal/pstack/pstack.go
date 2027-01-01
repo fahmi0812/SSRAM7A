@@ -43,7 +43,7 @@ func MultiModelRoles(harness string) []RoleRoute {
 		model = "inherit-parent"
 	case "gemini":
 		model = "gemini-4-neon"
-	case "grokbot":
+	case "grokbot", "upcomputer":
 		model = "inherit-parent"
 	}
 	return []RoleRoute{

@@ -1,9 +1,11 @@
 package paths
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 // DataDir returns the writable SSRAM data directory.
@@ -19,9 +21,76 @@ func DataDir() string {
 	return filepath.Join(home, ".ssram")
 }
 
+// RootFilePath returns the persisted SSRAM repo pointer path inside DataDir.
+func RootFilePath() string {
+	return filepath.Join(DataDir(), "root")
+}
+
+// SaveRoot persists the canonical SSRAM monorepo root to $SSRAM_DATA_DIR/root
+// so ssram commands work from any project directory without SSRAM_ROOT.
+func SaveRoot(root string) error {
+	trimmed := strings.TrimSpace(root)
+	if trimmed == "" {
+		return fmt.Errorf("empty ssram root")
+	}
+	abs, err := filepath.Abs(trimmed)
+	if err != nil {
+		return err
+	}
+	abs = filepath.Clean(abs)
+	if resolved, err := filepath.EvalSymlinks(abs); err == nil {
+		abs = resolved
+	}
+	if !looksLikeRoot(abs) {
+		return fmt.Errorf("not a valid SSRAM7A root: %s", abs)
+	}
+	dir := DataDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, "root-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	if _, err := tmp.WriteString(abs + "\n"); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := os.Chmod(tmpName, 0o644); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := os.Rename(tmpName, RootFilePath()); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	return nil
+}
+
+func readSavedRoot() string {
+	raw, err := os.ReadFile(RootFilePath())
+	if err != nil {
+		return ""
+	}
+	dir := strings.TrimSpace(string(raw))
+	if dir == "" {
+		return ""
+	}
+	if looksLikeRoot(dir) {
+		return dir
+	}
+	return ""
+}
+
 // Root finds the SSRAM monorepo root.
 func Root() string {
-	if v := os.Getenv("SSRAM_ROOT"); v != "" {
+	if v := strings.TrimSpace(os.Getenv("SSRAM_ROOT")); v != "" {
 		return v
 	}
 	if wd, err := os.Getwd(); err == nil {
@@ -30,9 +99,15 @@ func Root() string {
 		}
 	}
 	if exe, err := os.Executable(); err == nil {
+		if resolved, rerr := filepath.EvalSymlinks(exe); rerr == nil {
+			exe = resolved
+		}
 		if r := walkRoot(filepath.Dir(exe)); r != "" {
 			return r
 		}
+	}
+	if r := readSavedRoot(); r != "" {
+		return r
 	}
 	_, file, _, ok := runtime.Caller(0)
 	if ok {
