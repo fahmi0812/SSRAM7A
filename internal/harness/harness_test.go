@@ -26,6 +26,7 @@ func root(t *testing.T) string {
 }
 
 func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
+	t.Setenv("SSRAM_UPCOMPUTER_NO_APPLY", "1")
 	r := root(t)
 	base := t.TempDir()
 	for _, target := range Targets {
@@ -309,6 +310,7 @@ func TestGrokbotInstallDoesNotAffectMuseBudget(t *testing.T) {
 }
 
 func TestCompiledHarnessesIncludePresetAndDrama(t *testing.T) {
+	t.Setenv("SSRAM_UPCOMPUTER_NO_APPLY", "1")
 	r := root(t)
 	base := t.TempDir()
 	for _, target := range Targets {
@@ -357,6 +359,7 @@ func TestDryRunDoesNotWrite(t *testing.T) {
 }
 
 func TestInstallUpcomputerPacksPortabilityAndDrift(t *testing.T) {
+	t.Setenv("SSRAM_UPCOMPUTER_NO_APPLY", "1")
 	r := root(t)
 	t.Setenv("SSRAM_DATA_DIR", t.TempDir())
 

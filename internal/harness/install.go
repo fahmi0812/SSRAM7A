@@ -317,10 +317,28 @@ func installUpcomputer(opt Options, skills []router.Skill, logf func(string, ...
 	logf("upcomputer manifest written (pack=%s workers=%d prompt_sha256=%s changed=%v)\n",
 		opt.Pack, len(upcomputerWorkers(opt.Pack)), promptSHA, changed)
 	if !opt.DryRun && changed {
+		if os.Getenv("SSRAM_UPCOMPUTER_NO_APPLY") == "" {
+			if upBin, err := exec.LookPath("up"); err == nil {
+				logf("applying SSRAM7A workers & instructions to Up.computer via %s...\n", upBin)
+				addCmd := exec.Command(upBin, "project", "add", opt.Root)
+				_ = addCmd.Run()
+				syncCmd := exec.Command(upBin, "thread", "start", "--title", "Sync SSRAM7A", "--wait", opt.Root, "-")
+				syncCmd.Stdin = strings.NewReader(promptBody)
+				if opt.Stdout != nil {
+					syncCmd.Stdout = opt.Stdout
+					syncCmd.Stderr = opt.Stdout
+				}
+				if err := syncCmd.Run(); err == nil {
+					logf("upcomputer auto-sync complete (workers and instructions applied)\n")
+					return nil
+				}
+				logf("upcomputer auto-sync skipped (Up.computer server not reachable or needs input); fallback to manual paste below.\n")
+			}
+		}
 		logf("upcomputer sync prompt: %s\n", promptPath)
 		logf("paste setup-prompt.md into an Up.computer chat thread to apply/sync workers and instructions.\n")
 		if _, err := exec.LookPath("up"); err == nil {
-			logf("CLI option (if Up.computer server is running): up thread start %q - --title \"Sync SSRAM7A\" --wait < %q\n", opt.Root, promptPath)
+			logf("CLI retry (when Up.computer is running): up thread start --title \"Sync SSRAM7A\" --wait %q - < %q\n", opt.Root, promptPath)
 		}
 	}
 	return nil

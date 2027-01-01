@@ -182,7 +182,7 @@ CGO_ENABLED=0 go build -o "$HOME/.local/bin/ssram" ./cmd/ssram
 ssram install --target upcomputer --pack full
 ```
 
-Then paste `~/.ssram/harness/upcomputer/setup-prompt.md` into an Up.computer chat thread (or run `up thread start "$HOME/.ssram/repo" - --title "Sync SSRAM7A" --wait < "$HOME/.ssram/harness/upcomputer/setup-prompt.md"` when the `up` CLI and server are active). `ssram install` saves `~/.ssram/root` so bare `ssram` works from any project without `SSRAM_ROOT=...`, and `ssram update` automatically re-syncs using the new binary and only flags a re-sync when `prompt_sha256` changes. See [`docs/upcomputer.md`](docs/upcomputer.md).
+When Up.computer is running and `up` is on `PATH`, `ssram install` automatically applies the workers and shared instructions via `up thread start` (if Up.computer is closed, paste `~/.ssram/harness/upcomputer/setup-prompt.md` into a chat manually; set `SSRAM_UPCOMPUTER_NO_APPLY=1` to skip auto-apply). `ssram install` saves `~/.ssram/root` so bare `ssram` works from any project without `SSRAM_ROOT=...`, and `ssram update` automatically re-syncs using the new binary whenever `prompt_sha256` changes. See [`docs/upcomputer.md`](docs/upcomputer.md).
 
 ## MCP binaries (on demand)
 

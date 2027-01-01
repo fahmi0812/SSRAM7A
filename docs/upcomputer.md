@@ -11,7 +11,7 @@ CGO_ENABLED=0 go build -o "$HOME/.local/bin/ssram" ./cmd/ssram
 ssram install --target upcomputer --pack full
 ```
 
-Then paste `~/.ssram/harness/upcomputer/setup-prompt.md` into any Up.computer chat thread (recommended provider: **Antigravity**).
+Then `ssram install` automatically registers the repo and applies all workers + shared instructions via `up thread start` when Up.computer is running. If Up.computer is closed or `up` is not on `PATH`, paste `~/.ssram/harness/upcomputer/setup-prompt.md` into an Up.computer chat thread manually (set `SSRAM_UPCOMPUTER_NO_APPLY=1` to skip auto-apply).
 
 ## What It Configures
 - **Creator team (`ssram-*`, Strict Opt-In)**: `ssram-planner`, `ssram-builder`, `ssram-critic`, `ssram-render` — only active on `/mulai`, `/buat`, `/riset`, `/cek`, `/kirim`, `ssram`, or modes `1A–6C`.
