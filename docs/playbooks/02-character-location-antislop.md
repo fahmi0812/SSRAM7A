@@ -46,6 +46,17 @@ Keep serialized characters consistent across episodes and costume swaps without 
 - **Incidental Handheld Prop Hygiene:** Strip incidental handheld items (phone/smartphone, lanyard, ID badge, coffee cup/mug, tote bag/handbag) from character base sheets and wardrobe assets unless the reference is explicitly a selfie pose. Stray handheld objects baked into a base sheet cause video models to hallucinate or melt phantom props in non-prop shots.
 - **Still and outfit poses:** Write stance, crop, and hand contact with [`packs/creator/skills/portrait-pose-spec/SKILL.md`](../../packs/creator/skills/portrait-pose-spec/SKILL.md). Use picture-left/picture-right, body landmarks, and head tilt in degrees. If a limb is outside the crop, write `not visible`.
 
+### 2.5 Virtual IP Persona Bible, 5-View Turnaround & Authorized Recast Protocol
+Long-term creator channels retain viewers through an ongoing **Virtual IP persona**, not one-off random portraits (*"appearance stops the scroll; persona and life continuity keep followers"*):
+- **Hard Originality & Consent Red Line:** Always design an **original adult virtual character**. Never scrape, clone, or deepfake a real third-party influencer's face, voice, or footage without explicit written permission.
+- **5-View Turnaround (for Dance, Spin & Recast Work):** When a character will perform 360° turns or full-body motion-reference recast (beyond dialogue microdrama), expand the 3-panel sheet to a **5-view sheet** (`front`, `3/4 left`, `3/4 right`, `side profile`, `back`) plus a **4K close-up face anchor** on neutral gray.
+- **Virtual IP Identity Card:** Lock name, adult age, occupation, signature palette (`4–6 #RRGGBB` swatches), personality habits, recurring home/cafe/street locations, and a **weekly life-arc rotation** (e.g., after-work solo routine, OOTD showcase, weekend hobby/travel, serialized mini-story). Use `ssram preset show candid-dv-persona` or `ccd-night-motion` to avoid glossy ad-blindness.
+- **Authorized Test-Clip-First Recast Protocol:**
+  1. Start only from **self-filmed, 3D white-mannequin, or explicitly licensed** motion footage + your original virtual character sheet.
+  2. Run `ssram decompile` (contact sheet + first-frame flags) to log beats, framing, and camera rhythm; strip reference audio (`-an`) before video generation.
+  3. Generate **1 representative test clip** on the hardest beat (360° turn, profile angle, or peak expression) and audit Level-1 integrity before generating the full sequence.
+  4. Run selective shot-level repair only on failed beats, re-mux original/licensed audio in post, and attach mandatory platform AI disclosure.
+
 ---
 
 ## 3. The `> 2 Shot` Asset Rule & Single-Pass Edit Discipline
@@ -68,6 +79,16 @@ Never prompt *"a cinematic cool shot."* Before writing a prompt, decide **5 expl
 2. **Terrible Stick-Figure Sketch:** Draw a rough 10-second color-coded sketch (e.g., blue = keeper, yellow = coach, arrows = facing direction) and attach it as reference to fix placement instantly.
 3. **Self-Filmed Motion Reference:** Shoot a 5-second clip on your phone performing the exact walk/gesture/handheld shake, attach it with the character sheet & location, and instruct: *"Extract ONLY the movement rhythm and camera motion from this clip."*
 4. **Grey-Box Blender Previs (+ Phone-to-Blender Camera):** Block complex orbits or handheld moves with simple grey boxes in Blender (or stream phone gyro into Blender) and feed the grey-box render as motion input.
+
+### 4.4 Silent 3D White-Mannequin Motion Ref & Continuous-Turn Physics Contract
+Fast dance or full-body turnaround clips fail in three predictable ways: opening hard cuts, mid-turn face swaps, and dead/stiff fabric on 360° spins. Prevent all three before generating:
+1. **2-Image Anchor Pair (`Portrait + Standing Full-Body Anchor`):** Pair the high-res face portrait with a **full-body standing anchor still** of the same locked character standing inside the exact target location depth (e.g., dim corridor or street). Feeding both anchors locks face + outfit + room geometry so frame 1 never hard-cuts.
+2. **Silent Motion-Ref Rule:** Strip audio (`ffmpeg -i ref.mp4 -an -c:v copy ref-silent.mp4`) from any 3D white-mannequin or self-filmed motion reference clip before passing it to the video model. Re-mux the licensed/original music and foley (footsteps, cloth swish) in post.
+3. **Continuous-Turn & Inertia Prompting:** Never just write *"she spins 360°."* Explicitly mandate:
+   - **Continuous frame-by-frame rotation** (`front -> 3/4 side -> side -> 3/4 back -> back`), explicitly banning jump cuts, flash cuts, or instant direction flips.
+   - **Physical inertia + delayed settle:** centrifugal force lifting layered skirt hems and hair during high-speed spins, followed by natural delayed settle on the final freeze pose.
+   - **Motivated handheld follow-cam** (subtle push-in on beat, smooth follow on spin, gentle pull-back on settle). `ssram drama lint` (`PROMPT-01`) warns on unguarded `360°` spin prompts in `omni_video` shots.
+4. **High-Motion 2K/60fps Local Finishing:** If a fast spin renders soft or choppy at `720p/24fps`, finish locally via **Playbook 07 Section 4.1** (AI upscale + optical-flow interpolation + lossless audio re-mux) before final delivery.
 
 ---
 

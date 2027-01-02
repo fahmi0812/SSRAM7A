@@ -236,6 +236,15 @@ blender-director → character-artist → sculpting → retopology → hair-groo
   → uv-workflow → materials → rigging → animation → export-pipeline
 ```
 
+#### Character Turnaround, Local-Edit Lock & Dynamic-Fit QA
+- **6-View Turnaround Gate (Before Modeling):** Lock 3 full-body views (`front / side / back`) plus 3 HD head views (`front / 3/4 / side`) from the source illustration before sculpting or refining a Hunyuan3D/base mesh. Reuse original concept art; only synthesize missing angles and verify each view before starting geometry.
+- **Targeted Local-Edit Rule:** When the user asks for a surgical change (e.g., *"shorten bangs, enlarge eyes, recolor jacket black"*), explicitly record **protected zones** and modify **only** the requested meshes/materials/bones — never regenerate the whole character.
+- **4-Layer Deformation & Dynamic-Fit QA:** Before sign-off on any rigged/animated character, inspect multi-angle renders and deformed frames for:
+  1. Body self-collision, garment-to-body, garment-to-garment, and cloth self-intersection (reduced clipping with inverted joints or split seams still fails).
+  2. Face-rig follow-through: blink, micro-expressions, lip-sync visemes, and eyebrow/lash/hair/ear alignment across poses.
+  3. Grounded locomotion: verify ankle pivot, center of mass, finger-pad grip contact, and zero foot-skate on floor contact.
+  4. Separate deliverables: keep the editable high-res master `.blend` separate from optimized real-time/export (`FBX`/`GLB`/`VRM`) builds; report offline render FPS separately from real-time viewport FPS.
+
 ### Horror Scene
 ```
 blender-director → horror-style → environment-artist → set-dressing → lighting → asset-optimization → export-pipeline

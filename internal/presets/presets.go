@@ -199,20 +199,20 @@ func ValidateLibrary(lib *Library) error {
 	if lib.SchemaVersion != 1 {
 		return fmt.Errorf("schema_version must be 1")
 	}
-	if len(lib.Looks) != 12 {
-		return fmt.Errorf("presets.json must contain 12 looks, got %d", len(lib.Looks))
+	if len(lib.Looks) < 12 {
+		return fmt.Errorf("presets.json must contain at least 12 looks, got %d", len(lib.Looks))
 	}
-	if len(lib.Cameras) != 12 {
-		return fmt.Errorf("presets.json must contain 12 cameras, got %d", len(lib.Cameras))
+	if len(lib.Cameras) < 12 {
+		return fmt.Errorf("presets.json must contain at least 12 cameras, got %d", len(lib.Cameras))
 	}
-	if len(lib.Lighting) != 6 {
-		return fmt.Errorf("presets.json must contain 6 lighting presets, got %d", len(lib.Lighting))
+	if len(lib.Lighting) < 6 {
+		return fmt.Errorf("presets.json must contain at least 6 lighting presets, got %d", len(lib.Lighting))
 	}
-	if len(lib.Transitions) != 8 {
-		return fmt.Errorf("presets.json must contain 8 transitions, got %d", len(lib.Transitions))
+	if len(lib.Transitions) < 8 {
+		return fmt.Errorf("presets.json must contain at least 8 transitions, got %d", len(lib.Transitions))
 	}
-	if len(lib.Combos) != 12 {
-		return fmt.Errorf("presets.json must contain 12 combos, got %d", len(lib.Combos))
+	if len(lib.Combos) < 12 {
+		return fmt.Errorf("presets.json must contain at least 12 combos, got %d", len(lib.Combos))
 	}
 
 	seen := map[string]string{}

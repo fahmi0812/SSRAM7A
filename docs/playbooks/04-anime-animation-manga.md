@@ -39,3 +39,21 @@ For fast-paced action-comedy animation where pure text prompts fail on complex c
   - **Crucial Style-Rule Prompting:** Never just say *"stickmen in 3D world."* Write explicit visual laws: *"Characters stay flat 2D and always face the camera; everything else is real 3D; real 3D light, shadows, and depth-of-field blur hit the 2D characters."*
   - **Channel Launch Rule:** Judge a new animated Shorts channel by **10 videos, not 1**, and cross-post every finished video across **YouTube Shorts, TikTok, Instagram Reels, and Facebook**.
 - **Manga Production (Higgsfield Mangaka):** Turn a single story concept into a multi-panel manga sequence with speech bubbles, dramatic speedlines, and action pacing ready for voice-comic/motion-manga adaptation.
+
+---
+
+## 5. Open-Source Indie 3D & Film Companion Stack (License-Checked)
+When a 3D or hybrid animated film needs capabilities beyond standard AI video clips, pick verified open-source tools by pipeline stage. Keep copyleft tools (`GPL`/`AGPL`) as external CLI/Blender apps — never vendor copyleft code into MIT/commercial SSRAM7A packages.
+
+| Film Stage | Open-Source Tool | Verified License | Role in SSRAM7A Workflow |
+| :--- | :--- | :--- | :--- |
+| **3D Scene & Modeling** | `ahujasid/blender-mcp` (`rust-blender-mcp` pinned in `registry/mcp_manifest.json`) | GPL-3.0 / MIT (Rust MCP) | Agent-driven Blender scene blockout, grey-box previs, lighting, and renders. |
+| **Scene Interchange** | `PixarAnimationStudios/OpenUSD` | Modified Apache-2.0 (`NOASSERTION` on GH) | Multi-tool scene assembly and lookdev interchange. |
+| **Procedural Sets** | `princeton-vl/infinigen` | BSD-3-Clause | Procedural 3D environments and indoor/outdoor backgrounds. |
+| **Real-World Locations** | `domlysz/BlenderGIS` | GPL-3.0 | Real terrain/city blockout for aerials and location establishing shots. |
+| **Camera / Depth Est.** | `microsoft/MoGe` | MIT (verify repo LICENSE) | Monocular geometry/depth estimation for matching reference camera angles. |
+| **Handheld Camera** | `EatTheFuture/camera_shakify` | GPL (Blender add-on) | Authentic physical handheld camera shake inside Blender previs. |
+| **Base Humans** | `makehumancommunity/mpfb2` | AGPL-3.0 / CC0 assets | Parametric human mannequins/base meshes for grey-box or white-mannequin motion refs. |
+| **Markerless Mocap** | `freemocap/freemocap` | AGPL-3.0 | Multi-camera free motion capture driving Blender white-mannequin refs. |
+| **Video-to-Foley Audio** | `hkchengrex/MMAudio` | MIT | Synchronized foley/SFX synthesis directly from rendered picture (footsteps, cloth, impacts). |
+| **Code-Driven Edit** | `heygen-com/hyperframes` | Apache-2.0 | HTML/code-driven compositing and MP4 rendering (`workers/html-motion/` companion). |

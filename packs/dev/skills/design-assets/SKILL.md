@@ -104,20 +104,17 @@ styles.refero.design, scrolltide.co, footer.design, cta.gallery.
 
 | Kebutuhan | Sumber |
 |---|---|
-| Palet warna | Coolors |
+| Palet warna & skala programatik | Coolors, `chroma.js` (`gka/chroma.js`, BSD-3-Clause — cek LICENSE repo) |
 | Pasangan font | Typewolf, Google Fonts |
 | Ikon | Lucide, Phosphor |
 | Sistem desain | Material Design 3 |
 | Template / admin | TailAdmin |
-| Motion | Motion, GSAP, React Bits |
+| Motion & spring | Motion (`motiondivision/motion`, MIT), GSAP, React Bits |
+| Shader & liquid gradient | Paper Shaders (`paper-design/shaders`, Apache-2.0 — `@paper-design/shaders-react`) |
 
 Token yang dipakai harus ditulis ke `DESIGN.md` proyek (lihat [design-md](../design-md/SKILL.md)) supaya semua bagian halaman diikat token yang sama — bukan token baru per komponen.
 
-Catatan lisensi token (terverifikasi 2026-11-09): **React Bits = MIT +
-Commons Clause v1.0** (bukan OSI; komersial OK, dilarang menjual /
-mendistribusikan ulang komponen itu sendiri). **GSAP = lisensi standar
-"No Charge" Webflow/GreenSock, bukan MIT** (gratis penuh, komersial OK;
-larangan: membangun tool animasi no-code pesaing Webflow).
+Catatan lisensi token (terverifikasi 2026-11-09 & 2027-01-02): **Motion (`motiondivision/motion`) = MIT**; **Paper Shaders (`paper-design/shaders`) = Apache-2.0** (aman komersial, pin versi npm); **`chroma.js` (`gka/chroma.js`) = BSD-3-Clause** (verifikasi LICENSE saat pin versi). **React Bits = MIT + Commons Clause v1.0** (bukan OSI; komersial OK, dilarang menjual / mendistribusikan ulang komponen itu sendiri). **GSAP = lisensi standar "No Charge" Webflow/GreenSock, bukan MIT** (gratis penuh, komersial OK; larangan: membangun tool animasi no-code pesaing Webflow).
 
 ## Celah yang diketahui (health-check 2026-11-09 — belum ditambah sumber)
 

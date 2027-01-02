@@ -668,6 +668,9 @@ func lintPromptCraft(rep *Report, spec EpisodeSpec) {
 			if trap := bareFilmGrainBorderTrigger(blob); trap != "" {
 				warn(rep, "PROMPT-01", id, fmt.Sprintf("bare film-grain cue in Omni prompt (%s) can trigger a fake 50mm top film border in Google Flow/Vids", trap), `Add "full-bleed borderless frame, no film borders" to Omni prompts and apply film grain in FFmpeg post.`)
 			}
+			if trap := unguardedSpinTurnTrigger(blob); trap != "" {
+				warn(rep, "PROMPT-01", id, fmt.Sprintf("full spin/turnaround cue (%s) without continuous frame-by-frame turn guard risks jump-cut face swaps", trap), `Specify continuous frame-by-frame rotation (front -> 3/4 -> side -> back), explicitly ban jump cuts, and describe cloth/hair inertia settle.`)
+			}
 		}
 		line1 := firstLineOrSentence(sh.Prompt)
 		hasSize := hasShotSize(sh.ShotSize) || hasShotSize(line1)
@@ -883,12 +886,48 @@ var borderlessGuardTokens = []string{
 	"no film border",
 }
 
+var spinTurnTriggers = []string{
+	"360 turn",
+	"360-degree turn",
+	"360 degree turn",
+	"360° turn",
+	"360° spin",
+	"360 spin",
+	"spins 360",
+	"full spin",
+	"full turnaround",
+	"turn around 360",
+}
+
+var continuousTurnGuards = []string{
+	"continuous rotation",
+	"frame-by-frame",
+	"frame by frame",
+	"no jump cut",
+	"without jump cut",
+	"ban jump cut",
+	"one-take",
+	"single take",
+	"unbroken turn",
+}
+
 func bareFilmGrainBorderTrigger(text string) string {
 	trap := firstMatch(text, bareFilmGrainTriggers...)
 	if trap == "" {
 		return ""
 	}
 	if hasAny(text, borderlessGuardTokens...) {
+		return ""
+	}
+	return trap
+}
+
+func unguardedSpinTurnTrigger(text string) string {
+	trap := firstMatch(text, spinTurnTriggers...)
+	if trap == "" {
+		return ""
+	}
+	if hasAny(text, continuousTurnGuards...) {
 		return ""
 	}
 	return trap

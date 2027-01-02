@@ -53,6 +53,24 @@ Use this for stills and short outfit videos. One video sells one item.
 - Show one item per video. Put the affiliate disclosure and the bilingual AI label in the caption and on the platform AI-label toggle before upload.
 - Motion ideas may come from a reference clip's timing or gesture. Never reuse that clip's footage, and never reuse its face.
 
+### 4.1 Audio-First Long-Retention Story-Commerce (2–3 Min) & 7-Day Validation Loop
+For narrated folk-tale, family-drama, or moral-twist commerce formats (high-converting on WeChat Channels, Facebook Pro Reels, TikTok Showcase, and Shopee Affiliate):
+1. **Beat Architecture (`2–3 min` vertical `9:16`):**
+   - `0–3s` sharp suspense or emotional hook.
+   - **Conflict or twist every `~30s`** so completion rate stays high through the middle act.
+   - Grounded moral/poetic-justice payoff where **one hero SKU** appears naturally inside the character's daily life (daily essentials, low-ticket food/kitchen/home/wellness items with existing buyer reviews — never exaggerated medical claims, never a hard ad read).
+2. **Audio-First Storyboard Lock (Commercial-Safe Native SSRAM7A Pipeline):**
+   - Generate the voiceover FIRST, extract real word/sentence timings (`--word-timings`), and allocate every visual shot directly against the voice timeline so pacing never feels rushed or dead.
+   - Render via `ssram render` with slow camera push/pull and export the editable `render.otio` timeline (Kdenlive / DaVinci Resolve). Keep commercial pipelines clean: study patterns from non-commercial third-party skills (`CC BY-NC-SA 4.0` or unlicensed repos), never vendor or ship their code in commercial workflows.
+3. **3-Point Human QA Gate (Before Export):**
+   - **Story logic:** any plot hole or broken cause-and-effect?
+   - **Continuity:** any cross-shot character face or outfit drift?
+   - **Commerce fit:** does the product feel earned inside the scene rather than bolted on?
+4. **7-Day Sub-Theme Matrix & Evergreen Multi-Platform Compounding:**
+   - Publish **2–3 videos/day for 7 days** across 4–5 distinct story sub-themes, tracking **completion rate, comment rate, profile visits, showcase CTR, and orders**.
+   - Expand the winning sub-theme into a **30-episode series**, and reverse-design new stories around the highest-converting hero SKU.
+   - Cross-post evergreen winners across **FB Pro, Reels, TikTok Showcase, and Shorts** with mandatory bilingual AI disclosure + affiliate disclosure; evergreen stories keep compounding long-tail views and affiliate commissions even during lower-upload weeks.
+
 ---
 
 ## 5. Client Acquisition & AI Ad Agency Playbook (Pressure-Tested by 5 Experts)

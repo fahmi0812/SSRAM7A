@@ -109,6 +109,14 @@ Do not grade or burn subtitles until picture QA is clean.
 3. **Then** apply the look grade (`ssram render --combo|--look`), two-pass `loudnorm`, `yuv420p`, `+faststart`, synced `<=2`-line EN subtitles, `0–2.6s` hook title, and last-`2.2s` watermark.
 
 If a take fails Level-1 integrity (hands, face, borders, extra people), regenerate or trim. Do not hide a bad Omni frame under a heavier grade.
+
+### 4.1 High-Motion Take Finishing (Silent Motion-Ref Prep + 2K/60fps Upscale)
+Fast spins, hair whips, or dance takes generated at `720p/24fps` often soften or stutter on peak motion. Run this local finishing chain when native output is low-fps or driven by a 3D white-mannequin/phone motion reference:
+1. **Before generation — strip reference audio:** `ffmpeg -i motion_ref.mp4 -an -c:v copy motion_ref_silent.mp4` so reference sound never interferes with motion transfer.
+2. **Local 2x AI upscale + optical-flow interpolation (when local GPU models are installed):**
+   - Upscale `720x1280` -> `1440x2560` (vertical 2K) with `2xNomosUni` (or `ffmpeg` `zscale=1440:2560:filter=lanczos` + mild `unsharp` fallback).
+   - Interpolate `24fps` -> `60fps` with `RIFE v4.25` (keeps fast cloth/hair trajectories smooth; avoid heavy FFmpeg `minterpolate` on chaotic backgrounds where it warps straight lines).
+3. **Lossless audio re-mux:** mux the original/licensed music track plus cloth/footstep foley back onto the upscaled picture (`-map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart -shortest`) and run two-pass `-16 LUFS` loudnorm.
 ---
 
 ## 5. Google Flow (`flow.google.com`) Verified Browser Playbook & Auto-Fallback (Dec 2026)

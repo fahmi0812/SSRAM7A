@@ -143,6 +143,23 @@ ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:no
 ffprobe -v quiet -print_format json -show_format -show_streams input.mp4
 ```
 
+### AI Motion-Reference Prep & Lossless Audio Re-Mux
+
+```bash
+# 1. Strip audio from 3D white-mannequin / phone motion reference before video generation
+ffmpeg -i motion_ref.mp4 -an -c:v copy -movflags +faststart motion_ref_silent.mp4
+
+# 2. Re-mux finished/upscaled picture with original or licensed audio (no video re-encode)
+ffmpeg -i generated_2k60.mp4 -i original_audio.wav \
+  -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 \
+  -movflags +faststart -shortest final_muxed.mp4
+
+# 3. CPU fallback upscale (720x1280 -> 1440x2560 vertical 2K) when 2xNomosUni/RIFE GPU is absent
+ffmpeg -i generated_720p.mp4 \
+  -vf "scale=1440:2560:flags=lanczos,unsharp=5:5:0.4:5:5:0.0" \
+  -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a copy -movflags +faststart generated_2k.mp4
+```
+
 ## Remotion-Specific Patterns
 
 ### Video Speed Adjustment for Remotion

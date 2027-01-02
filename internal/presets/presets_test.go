@@ -14,13 +14,13 @@ func TestLibraryCountsUniqueIDsAndAvoidTells(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(lib.Looks) != 12 || len(lib.Cameras) != 12 || len(lib.Lighting) != 6 || len(lib.Transitions) != 8 || len(lib.Combos) != 12 {
-		t.Fatalf("want 12/12/6/8/12, got %d/%d/%d/%d/%d",
+	if len(lib.Looks) != 14 || len(lib.Cameras) != 12 || len(lib.Lighting) != 7 || len(lib.Transitions) != 8 || len(lib.Combos) != 14 {
+		t.Fatalf("want 14/12/7/8/14, got %d/%d/%d/%d/%d",
 			len(lib.Looks), len(lib.Cameras), len(lib.Lighting), len(lib.Transitions), len(lib.Combos))
 	}
 	total := len(lib.Looks) + len(lib.Cameras) + len(lib.Lighting) + len(lib.Transitions) + len(lib.Combos)
-	if total != 50 {
-		t.Fatalf("want 50 entries, got %d", total)
+	if total != 55 {
+		t.Fatalf("want 55 entries, got %d", total)
 	}
 
 	seen := map[string]string{}
@@ -77,6 +77,7 @@ func TestLibraryCountsUniqueIDsAndAvoidTells(t *testing.T) {
 		"a24-warm-cafe", "dreamy-candy-pop", "2000s-romcom-kodak", "korean-morning-linen",
 		"wong-kar-wai-rain", "neon-night-seoul", "nordic-overcast-slate", "late-night-sodium",
 		"clean-ugc-daylight", "luxury-editorial-mono-gold", "anime-cel-vivid", "vox-editorial-crisp",
+		"y2k-ccd-direct-flash", "dv-camcorder-candid",
 	}
 	for _, id := range wantLooks {
 		if seen[id] != LayerLooks {
@@ -186,15 +187,15 @@ func TestListAndGet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(all) != 50 {
-		t.Fatalf("list all want 50, got %d", len(all))
+	if len(all) != 55 {
+		t.Fatalf("list all want 55, got %d", len(all))
 	}
 	looks, err := List("looks", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(looks) != 12 {
-		t.Fatalf("list looks want 12, got %d", len(looks))
+	if len(looks) != 14 {
+		t.Fatalf("list looks want 14, got %d", len(looks))
 	}
 	combos, err := List("combos", "explainer")
 	if err != nil {
@@ -243,8 +244,8 @@ func TestLooksFFmpegSmoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(lib.Looks) != 12 {
-		t.Fatalf("want 12 looks, got %d", len(lib.Looks))
+	if len(lib.Looks) != 14 {
+		t.Fatalf("want 14 looks, got %d", len(lib.Looks))
 	}
 	for _, look := range lib.Looks {
 		look := look
@@ -273,7 +274,7 @@ func TestLoadFallsBackToEmbeddedCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(lib.Combos) != 12 {
+	if len(lib.Combos) != 14 {
 		t.Fatalf("embedded parse combos %d", len(lib.Combos))
 	}
 }
@@ -296,8 +297,8 @@ func TestNoLiteralFilmPrintBorderCues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(lib.Looks) != 12 {
-		t.Fatalf("want 12 looks, got %d", len(lib.Looks))
+	if len(lib.Looks) != 14 {
+		t.Fatalf("want 14 looks, got %d", len(lib.Looks))
 	}
 	triggers := []string{
 		"kodak gold 200 print",

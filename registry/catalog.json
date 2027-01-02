@@ -738,7 +738,7 @@
       "muse_eligible": false,
       "path": "packs/dev/skills/design-assets/SKILL.md",
       "source_plugin": "agikit-loopdesign",
-      "bytes": 11397
+      "bytes": 11871
     },
     {
       "id": "design-md",
@@ -2742,7 +2742,7 @@
       "muse_eligible": false,
       "path": "packs/3d/skills/blender-director/SKILL.md",
       "source_plugin": "lumi-motion-3d",
-      "bytes": 19685
+      "bytes": 21106
     },
     {
       "id": "blender-pro",
@@ -2815,7 +2815,7 @@
       "muse_eligible": false,
       "path": "packs/creator/skills/ffmpeg/SKILL.md",
       "source_plugin": "lumi-motion-3d",
-      "bytes": 13482
+      "bytes": 14261
     },
     {
       "id": "gsap-react",

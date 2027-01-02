@@ -322,7 +322,7 @@ Route before loading skills:
 
     ssram route "<task>" --pack %s --harness antigravity --top 5
 
-Preset: ssram preset list|show|suggest. 50 entries across 5 layers: looks, cameras, lighting, transitions, combos.
+Preset: ssram preset list|show|suggest. 55 entries across 5 layers: looks, cameras, lighting, transitions, combos.
 Render: ssram render --combo <id> --look <id>.
 Drama: ssram drama lint. 11 gates: %s. format_mode: standalone 22-45s vs serialized 60-90s. PRESET-01 validates optional preset IDs.
 Brain: ssram brain seed|move.

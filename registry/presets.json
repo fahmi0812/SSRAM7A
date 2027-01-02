@@ -196,6 +196,40 @@
         "beauty blur on talking heads",
         "stock newsroom blue wash"
       ]
+    },
+    {
+      "id": "y2k-ccd-direct-flash",
+      "name": "Y2K CCD Direct Flash",
+      "palette_family": "ccd-flash-green",
+      "energy_tag": "kinetic",
+      "mood": "early-2000s pocket CCD camera, direct front flash in a dim corridor, crisp night grain",
+      "use_cases": ["night corridor dance", "one-take outfit motion", "retro Y2K candid reel"],
+      "ffmpeg_vf": "eq=contrast=1.14:brightness=0.01:saturation=0.94:gamma=0.98,colorbalance=rs=-0.03:gs=0.05:bs=-0.02:rm=-0.02:gm=0.03:rh=0.04:gh=0.03:bh=0.02,curves=r='0/0 0.25/0.22 0.78/0.84 1/1':g='0/0.02 0.5/0.52 1/0.99':b='0/0 0.5/0.47 1/0.95',vignette=angle=PI/4.5,unsharp=5:5:0.55:5:5:0.0,noise=alls=7:allf=t+u",
+      "prompt_grade_cue": "2000s pocket CCD night flash grade, bright direct flash on subject, dim warm-green corridor falloff, fine digital noise, natural skin pores and crisp hair strands, full-bleed borderless frame, no film borders or sprocket holes",
+      "avoid_tells": [
+        "waxy plastic 3D mannequin skin",
+        "flat studio fill that erases night corridor falloff",
+        "heavy VHS scanline overlay",
+        "fake timestamp watermark baked into frame",
+        "fake film borders or sprocket holes"
+      ]
+    },
+    {
+      "id": "dv-camcorder-candid",
+      "name": "DV Camcorder Candid",
+      "palette_family": "dv-cool-pastel",
+      "energy_tag": "dreamy",
+      "mood": "unposed front-camera or old DV camcorder snap, low-luma cool tint, soft skin highlight glow",
+      "use_cases": ["virtual-IP daily life", "candid front-cam selfie", "dreamcore fashion reel"],
+      "ffmpeg_vf": "eq=contrast=0.94:brightness=0.025:saturation=0.84:gamma=1.06,colorbalance=rs=-0.04:gs=0.01:bs=0.06:rm=-0.02:bm=0.04:rh=0.02:bh=0.05,gblur=sigma=0.45,unsharp=3:3:0.25:3:3:0.0,noise=alls=6:allf=t+u,vignette=angle=PI/6:mode=forward",
+      "prompt_grade_cue": "vintage DV camcorder candid grade, gentle low-luma cool tint, softly lifted skin highlights, subtle organic grain and micro soft focus, unposed front-camera feel, full-bleed borderless frame, no film borders or sprocket holes",
+      "avoid_tells": [
+        "glossy commercial studio ad polish",
+        "AI beauty-filter porcelain smoothing",
+        "over-sharpened HDR micro-contrast",
+        "fake REC battery icon overlay",
+        "fake film borders or sprocket holes"
+      ]
     }
   ],
   "cameras": [
@@ -481,6 +515,19 @@
         "overhead kitchen fluorescents as the key",
         "beauty-dish glam on a UGC demo",
         "mixed warm lamp plus cool window as dual keys"
+      ]
+    },
+    {
+      "id": "ccd-direct-flash-night",
+      "name": "CCD Direct Flash Night",
+      "key_motivation": "compact on-camera direct flash as the sole key over dim corridor or street ambient",
+      "color_temp_k": 5400,
+      "prompt_lighting_cue": "direct front on-camera flash key from lens axis, short crisp shadow behind subject, dim cool-green background falloff, realistic specular roll-off on skin and fabric",
+      "avoid_tells": [
+        "flat omnidirectional corridor lighting",
+        "soft studio beauty box at night",
+        "blown-out chalky white face with zero pore texture",
+        "daylight window spill in a night hallway"
       ]
     }
   ],
@@ -874,6 +921,52 @@
         "notes": "low nocturnal bed; drop room tone into the key claim; no trailer braam"
       },
       "why_not_generic": "Sodium night grade and a lonely wide anchor give the essay a specific hour and place, not a dark overlay on stock footage."
+    },
+    {
+      "id": "ccd-night-motion",
+      "name": "CCD Night Motion",
+      "genre": "ugc",
+      "palette_family": "ccd-flash-green",
+      "energy_tag": "kinetic",
+      "aspect_ratio": "9:16",
+      "look_id": "y2k-ccd-direct-flash",
+      "lighting_id": "ccd-direct-flash-night",
+      "beat_cameras": {
+        "hook": "50mm-handheld-ugc-organic",
+        "setup": "35mm-foreground-bokeh",
+        "turn": "50mm-handheld-ugc-organic",
+        "climax": "50mm-mcu-three-quarter"
+      },
+      "transition_ids": ["setup-beat-hardcut-occlusion", "whip-reaction-snap", "loop-bridge-cut"],
+      "audio_profile": {
+        "target_lufs": -14,
+        "bgm_duck_db": -6,
+        "notes": "strip audio from motion-ref video before generation; re-mux original music plus footsteps and cloth foley in post"
+      },
+      "why_not_generic": "Direct pocket-CCD flash, corridor depth falloff, and handheld follow-cam beat glossy studio dance renders with plastic skin."
+    },
+    {
+      "id": "candid-dv-persona",
+      "name": "Candid DV Persona",
+      "genre": "ugc",
+      "palette_family": "dv-cool-pastel",
+      "energy_tag": "dreamy",
+      "aspect_ratio": "9:16",
+      "look_id": "dv-camcorder-candid",
+      "lighting_id": "clean-ringless-daylight",
+      "beat_cameras": {
+        "hook": "50mm-handheld-ugc-organic",
+        "setup": "50mm-mcu-three-quarter",
+        "turn": "35mm-foreground-bokeh",
+        "climax": "85mm-emotional-cu"
+      },
+      "transition_ids": ["j-cut-dialogue-lead", "l-cut-reaction-hold", "loop-bridge-cut"],
+      "audio_profile": {
+        "target_lufs": -15,
+        "bgm_duck_db": -10,
+        "notes": "intimate ambient room tone and natural voice; quiet lo-fi bed; no hype drops"
+      },
+      "why_not_generic": "Unposed DV low-luma cool pastel and ringless window light read like a real virtual-IP lifestyle diary instead of an AI studio ad."
     }
   ]
 }

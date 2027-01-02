@@ -701,3 +701,31 @@ func TestCastIncidentalPropWithSelfieContextPassesASSET01(t *testing.T) {
 		t.Fatalf("explicit selfie pose must not trigger incidental prop ASSET-01 warning: %+v", rep.Warnings)
 	}
 }
+
+func TestSpinWithoutContinuousTurnGuardWarnsPROMPT01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 1, func(sh *Shot) {
+		sh.Kind = KindOmniVideo
+		sh.Prompt += " She executes a fast 360° spin in the corridor."
+	})
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("unguarded spin check must stay warning-level: %s", findingText(rep))
+	}
+	if !hasWarning(rep, "PROMPT-01") {
+		t.Fatalf("unguarded 360 spin must emit PROMPT-01 warning: %+v", rep.Warnings)
+	}
+}
+
+func TestSpinWithContinuousTurnGuardPassesPROMPT01(t *testing.T) {
+	spec := MutateShot(ValidEpisode1(), 1, func(sh *Shot) {
+		sh.Kind = KindOmniVideo
+		sh.Prompt += " She executes a fast 360° spin with continuous rotation frame-by-frame, no jump cuts, skirt flaring outward and settling naturally."
+	})
+	rep := Lint(spec)
+	if !rep.OK {
+		t.Fatalf("guarded continuous spin must pass: %s", findingText(rep))
+	}
+	if hasWarning(rep, "PROMPT-01") {
+		t.Fatalf("guarded continuous spin must emit 0 PROMPT-01 warnings: %+v", rep.Warnings)
+	}
+}
