@@ -268,8 +268,51 @@ def _ease_out(t: float) -> float:
     return 1.0 - (1.0 - t) * (1.0 - t)
 
 
+def _pillow_frame(style: str, prompt: str, i: int, n: int, font, meta: dict, topic: str):
+    from PIL import Image, ImageDraw
+
+    t = i / float(max(1, n - 1))
+    e = _ease_out(t)
+    img = Image.new("RGB", (WIDTH, HEIGHT), meta["bg"])
+    draw = ImageDraw.Draw(img)
+    # Keep the opening frame well above blackdetect so video_qa stays honest.
+    draw.rectangle((24, 24, WIDTH - 24, HEIGHT - 24), outline=meta["fg"], width=8)
+    draw.rectangle((48, 280, WIDTH - 48, 760), fill=tuple(min(255, c + 28) for c in meta["bg"]))
+    # Unique forward geometry every frame so visual hashes never A-B-A-B.
+    x = int(48 + e * 420)
+    y = int(860 - e * 180)
+    if style == "kurzgesagt":
+        r = 40 + int(e * 70)
+        draw.ellipse((x, y, x + r * 2, y + r * 2), fill=meta["accent"])
+        draw.ellipse((120, 240, 280, 400), outline=meta["fg"], width=4)
+    elif style == "3b1b":
+        draw.line((80, 980, 80 + int(e * 520), 980), fill=meta["accent"], width=6)
+        draw.line((80, 980, 80, 980 - int(e * 420)), fill=meta["fg"], width=4)
+        vx = 80 + int(e * 360)
+        vy = 980 - int(e * 280)
+        draw.line((80, 980, vx, vy), fill=meta["accent"], width=8)
+    elif style == "launch":
+        draw.rectangle((64, 980 - int(e * 40), 64 + int(80 + e * 280), 1060), fill=meta["accent"])
+        draw.rectangle((64, 200, 64 + int(40 + e * 500), 214), fill=meta["accent"])
+    elif style == "fern":
+        draw.rectangle((64, 520, 64 + int(40 + e * 500), 526), fill=meta["accent"])
+        draw.rectangle((64, 700, 200 + int(e * 80), 704), fill=meta["fg"])
+    else:  # vox
+        draw.rectangle((48, 900, 48 + int(40 + e * 560), 928), fill=meta["accent"])
+        draw.rectangle((48, 960, 180 + int(e * 40), 1100), outline=meta["fg"], width=3)
+    draw.text((64, 96), meta["kicker"], fill=meta["accent"], font=font)
+    draw.text((64, 150), topic, fill=meta["fg"], font=font)
+    draw.text((64, 200), f"t={t:.2f} {style}", fill=meta["fg"], font=font)
+    # Linear travel for the whole duration so freeze-detect never sees a hold.
+    travel = int(t * (WIDTH - 280))
+    draw.rectangle((40 + travel, 760, 240 + travel, 980), fill=meta["accent"])
+    draw.rectangle((WIDTH - 36, HEIGHT - 36 - int(t * 240), WIDTH - 16, HEIGHT - 16), fill=meta["fg"])
+    draw.rectangle((32, 32 + i * 2, 48, 48 + i * 2), fill=meta["accent"])
+    return img
+
+
 def render_pillow_frames(style: str, frames_dir: Path, prompt: str = "") -> int:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import ImageFont
 
     reject_tmp_path(frames_dir)
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -278,44 +321,70 @@ def render_pillow_frames(style: str, frames_dir: Path, prompt: str = "") -> int:
     font = ImageFont.load_default()
     topic = (prompt.strip() or meta["title"])[:42]
     for i in range(n):
-        t = i / float(max(1, n - 1))
-        e = _ease_out(t)
-        img = Image.new("RGB", (WIDTH, HEIGHT), meta["bg"])
-        draw = ImageDraw.Draw(img)
-        # Keep the opening frame well above blackdetect so video_qa stays honest.
-        draw.rectangle((24, 24, WIDTH - 24, HEIGHT - 24), outline=meta["fg"], width=8)
-        draw.rectangle((48, 280, WIDTH - 48, 760), fill=tuple(min(255, c + 28) for c in meta["bg"]))
-        # Unique forward geometry every frame so visual hashes never A-B-A-B.
-        x = int(48 + e * 420)
-        y = int(860 - e * 180)
-        if style == "kurzgesagt":
-            r = 40 + int(e * 70)
-            draw.ellipse((x, y, x + r * 2, y + r * 2), fill=meta["accent"])
-            draw.ellipse((120, 240, 280, 400), outline=meta["fg"], width=4)
-        elif style == "3b1b":
-            draw.line((80, 980, 80 + int(e * 520), 980), fill=meta["accent"], width=6)
-            draw.line((80, 980, 80, 980 - int(e * 420)), fill=meta["fg"], width=4)
-            vx = 80 + int(e * 360)
-            vy = 980 - int(e * 280)
-            draw.line((80, 980, vx, vy), fill=meta["accent"], width=8)
-        elif style == "launch":
-            draw.rectangle((64, 980 - int(e * 40), 64 + int(80 + e * 280), 1060), fill=meta["accent"])
-            draw.rectangle((64, 200, 64 + int(40 + e * 500), 214), fill=meta["accent"])
-        elif style == "fern":
-            draw.rectangle((64, 520, 64 + int(40 + e * 500), 526), fill=meta["accent"])
-            draw.rectangle((64, 700, 200 + int(e * 80), 704), fill=meta["fg"])
-        else:  # vox
-            draw.rectangle((48, 900, 48 + int(40 + e * 560), 928), fill=meta["accent"])
-            draw.rectangle((48, 960, 180 + int(e * 40), 1100), outline=meta["fg"], width=3)
-        draw.text((64, 96), meta["kicker"], fill=meta["accent"], font=font)
-        draw.text((64, 150), topic, fill=meta["fg"], font=font)
-        draw.text((64, 200), f"t={t:.2f} {style}", fill=meta["fg"], font=font)
-        # Linear travel for the whole duration so freeze-detect never sees a hold.
-        travel = int(t * (WIDTH - 280))
-        draw.rectangle((40 + travel, 760, 240 + travel, 980), fill=meta["accent"])
-        draw.rectangle((WIDTH - 36, HEIGHT - 36 - int(t * 240), WIDTH - 16, HEIGHT - 16), fill=meta["fg"])
-        draw.rectangle((32, 32 + i * 2, 48, 48 + i * 2), fill=meta["accent"])
+        img = _pillow_frame(style, prompt, i, n, font, meta, topic)
         img.save(frames_dir / f"frame_{i:04d}.png")
+        img.close()
+    return n
+
+
+def render_pillow_visual(style: str, output: Path, prompt: str = "") -> int:
+    from PIL import ImageFont
+
+    reject_tmp_path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg = which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg binary not found on PATH")
+    meta = STYLE_COPY[style]
+    n = max(8, int(round(DURATION_SEC * FPS)))
+    font = ImageFont.load_default()
+    topic = (prompt.strip() or meta["title"])[:42]
+    cmd = [
+        ffmpeg,
+        "-nostdin",
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        FFMPEG_THREADS,
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "-s",
+        f"{WIDTH}x{HEIGHT}",
+        "-r",
+        str(FPS),
+        "-i",
+        "-",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+        "-threads",
+        FFMPEG_THREADS,
+        str(output),
+    ]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    assert proc.stdin is not None
+    try:
+        for i in range(n):
+            img = _pillow_frame(style, prompt, i, n, font, meta, topic)
+            proc.stdin.write(img.tobytes())
+            img.close()
+    except BrokenPipeError:
+        pass
+    finally:
+        proc.stdin.close()
+        stderr = proc.stderr.read().decode("utf-8", "replace") if proc.stderr else ""
+        if proc.stderr:
+            proc.stderr.close()
+        rc = proc.wait(timeout=60)
+    if rc != 0 or not output.is_file():
+        raise RuntimeError(f"ffmpeg encode failed: {stderr.strip()}")
     return n
 
 
@@ -443,20 +512,20 @@ def render(
     pf = preflight()
     backend = "pillow_svg_fallback"
     n = 0
+    visual = out_dir / "visual.mp4"
     if pf["playwright"]["available"]:
         try:
             n = capture_playwright_frames(Path(templates[style]), frames_dir)
             backend = "playwright"
+            encode_mp4(frames_dir, visual)
         except Exception as exc:
             pf["playwright"]["available"] = False
             pf["playwright"]["detail"] = f"capture failed, falling back: {exc}"
-            n = render_pillow_frames(style, frames_dir, prompt)
+            n = render_pillow_visual(style, visual, prompt)
             backend = "pillow_svg_fallback"
     else:
-        n = render_pillow_frames(style, frames_dir, prompt)
+        n = render_pillow_visual(style, visual, prompt)
         backend = "pillow_svg_fallback"
-    visual = out_dir / "visual.mp4"
-    encode_mp4(frames_dir, visual)
     output = out_dir / "render.mp4"
     audio_mode = ""
     if audio:

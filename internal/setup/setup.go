@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/fahmi0812/SSRAM7A/internal/menu"
 	"github.com/fahmi0812/SSRAM7A/internal/paths"
 	studiotemplates "github.com/fahmi0812/SSRAM7A/templates/studio"
 )
@@ -398,6 +399,8 @@ func FormatHuman(res *Result) string {
 	for _, s := range res.Sessions {
 		fmt.Fprintf(&b, "\n----- %s bootstrap -----\n%s\n----- end %s bootstrap -----\n", s.Role, s.BootstrapPrompt, s.Role)
 	}
+	b.WriteString("\n")
+	b.WriteString(menu.RenderSetupTree())
 	return b.String()
 }
 

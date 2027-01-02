@@ -7,7 +7,7 @@ description: Grok Bot @studiozxz 9:16 photorealistic microdrama, Omni Bahan, ant
 
 Grok Bot full-box only (`muse_eligible: false`). Serialized live-action photorealistic microdrama for `@studiozxz`. Global Full English. Catalog stays `1–6` / `1A–6C`. Do not add Menu `7`.
 
-Deep tables: `references/camera-and-prompt-vault.md`, `references/ugc-ads-and-second-brain.md`.
+Deep tables: `references/camera-and-prompt-vault.md`, `references/ugc-ads-and-second-brain.md`, `references/long-video.md`, `references/shorts-rules.md`.
 
 ## Format lock
 

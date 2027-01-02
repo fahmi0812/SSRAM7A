@@ -24,7 +24,11 @@ Then write one reusable formula: the shared hook shape, conflict type, twist tim
 
 Output about 20 original topic ideas. Each idea names a new situation. Each finished video carries one product, woven into the story rather than pasted on as an ad, plus an affiliate disclosure line.
 
-This is guidance for the bedah pass. It is not a new lint gate.
+Prefer benchmark accounts active in the last 30 days whose likes and comments are high versus followers. Dissect at least 10 hits each: first-3-s hook, conflict/reversal, length, product/price/sales.
+
+Story-commerce: conflict or reversal about every 30 s. Plan shots from the VO timeline (`ssram story-plan`). One product per video, part of the character's life. If the product does not fit the story, drop it. Scale a winning story type into a series.
+
+This is guidance for the bedah pass. It is not a new lint gate. Sources: `references/sources.md`.
 
 ## External Prompt Research (Optional)
 When the read-only `motionprompt` MCP (`dxstudiobiz-oss/awesome-ai-video-prompts`, MIT) is connected, use `search_prompts` and `get_prompt` to cross-check live-action prompt patterns across Muse, Veo 3.1, Seedance, and Kling 3.0 Omni. Keep lookups external — never vendor the prompt catalog into the repo.

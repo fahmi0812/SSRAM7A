@@ -7,6 +7,10 @@ description: Write still and outfit poses with picture-side, landmarks, and a 3-
 
 Use this when a locked character needs a still or an outfit shot. Write the pose in executable body facts. Do not copy a reference photo, a pose library, or another person's face.
 
+Character sheet first: near-frontal face, simple outfit and background, style fixed once. For turns, add a standing full-body anchor plus a side or back view.
+
+Character card: same person across views; the first reference is primary. Asset library: split hair, outfit, shoes, and pose; swap outfits from that library; check missing images and dead refs. Adults only. Ignore handheld props except a selfie phone. Sources: `references/sources.md`.
+
 All left and right are picture-left and picture-right, from the viewer's side of the frame.
 
 ## How to write one pose

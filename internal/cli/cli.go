@@ -1908,7 +1908,19 @@ func cmdSetup(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	if *asJSON {
-		return encodeJSON(stdout, res)
+		raw, err := json.Marshal(res)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		var payload map[string]any
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		payload["menu"] = menu.SetupTree
+		payload["menu_text"] = menu.RenderSetupTree()
+		return encodeJSON(stdout, payload)
 	}
 	fmt.Fprint(stdout, setup.FormatHuman(res))
 	return 0

@@ -12,6 +12,8 @@ Inspect rendered `.mp4` and audio streams with fail-closed `muse7agency studio v
 - Verify `ffprobe` / `ffmpeg` availability and enforce local `file,pipe` protocol whitelisting.
 - Reject missing/0-byte files, non-faststart (`moov` after `mdat`) MP4s, A/V drift `> 0.15s`, black windows `>= 0.5s`, frozen windows `>= 1.8s`, and out-of-band LUFS/true-peak levels.
 - Always generate a 6-tile contact sheet (`_sheet6.jpg`) and use `-threads 1` to keep RSS well below `235 MiB`.
+- Frame-sample QA after generation: face, outfit, action, transitions. Same-second compare against the source when remaking. Redo only the failed segment or dimension.
+- Scored review against a reference: 1-10 on type, spacing, color, layout, motion. Fix the lowest. Stop when every score is >= 8. Sources: `references/sources.md`.
 
 ## UGC & Affiliate Pre-Post QC (`studio qc`)
 Run the deterministic validator `muse7agency studio qc --manifest <qc.json> --json` (and optional `--qc-manifest <qc.json>` on `studio deliver`) for requests such as:
