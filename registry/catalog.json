@@ -29,7 +29,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-start/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 248
+      "bytes": 372
     },
     {
       "id": "ssram-make",
@@ -120,7 +120,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-check/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 231
+      "bytes": 375
     },
     {
       "id": "ssram-ship",
@@ -149,7 +149,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/ssram-ship/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 209
+      "bytes": 320
     },
     {
       "id": "ssram-update",
@@ -207,7 +207,7 @@
       "muse_eligible": false,
       "path": "packs/creator/skills/portrait-pose-spec/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 5209
+      "bytes": 5656
     },
     {
       "id": "ugc-review",
@@ -267,7 +267,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/komik-pilot/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 1269
+      "bytes": 1382
     },
     {
       "id": "remake-formula",
@@ -297,7 +297,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/remake-formula/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 219
+      "bytes": 1850
     },
     {
       "id": "clip-hook",
@@ -327,7 +327,7 @@
       "muse_eligible": true,
       "path": "packs/creator/skills/clip-hook/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 212
+      "bytes": 958
     },
     {
       "id": "tdd-discipline",
@@ -611,7 +611,7 @@
       "muse_eligible": false,
       "path": "packs/trend/skills/trend-bedah/SKILL.md",
       "source_plugin": "ssram7a-phase1",
-      "bytes": 1301
+      "bytes": 1789
     },
     {
       "id": "trend-ide",
@@ -3718,7 +3718,7 @@
       "muse_eligible": false,
       "path": "packs/creator/skills/html-motion-studio/SKILL.md",
       "source_plugin": "ssram7a-grokbot",
-      "bytes": 1573
+      "bytes": 2153
     },
     {
       "id": "google-video-studio",
@@ -3821,7 +3821,7 @@
       "muse_eligible": false,
       "path": "packs/creator/skills/microdrama-studio/SKILL.md",
       "source_plugin": "ssram7a-microdrama",
-      "bytes": 6017
+      "bytes": 6075
     }
   ],
   "synonyms": {

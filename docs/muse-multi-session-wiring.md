@@ -73,7 +73,7 @@ This Muse contract is independent of the current Grok Bot roster (Trend Scout, P
 **How `/setup <project_dir>` works:**
 
 1. Invoke `ssram setup <project_dir> --json`.
-2. Read `sessions[]` from the JSON payload.
+2. Read `sessions[]` from the JSON payload. Then show `menu_text`: level 0 is `BUAT KONTEN` and `SIAPKAN & CEK`, then deeper codes. Existing `1A-6C` stay valid.
 3. For each of `studio` and `scout`:
    - `action: "spawn"` when `existing_id` is empty — start a new Muse session with that role's `bootstrap_prompt`.
    - `action: "reuse"` when `existing_id` is already recorded — attach to that session and do not spawn a duplicate.

@@ -15,6 +15,14 @@ Grok Bot only. `Gratis Lokal` HTML/CSS/GSAP/Canvas motion graphics via `workers/
 
 Not the default photo slideshow. On grokbot, pick an engine explicitly: `ai-video` | `html-motion` | `motion-2d` | `photo-motion`.
 
+## Film path
+
+Quick mode: promo, explainer, data viz under about 3 minutes. Film mode: roadmap, script, style frame, animatic, then render.
+
+Approve the style frame at final quality before later frames. Approve the animatic before the full render. Every frame is a pure function of time. Motion starts in the first 2 s. Review on a contact sheet. Export 16:9, 9:16, and 1:1. Extra looks: claymation, paper collage, ink, pastel picture book. Named UI transitions live in `references/film-path.md`. Silent draft with caption timing before voice.
+
+Sources: `references/sources.md`.
+
 ## Render
 
 ```bash

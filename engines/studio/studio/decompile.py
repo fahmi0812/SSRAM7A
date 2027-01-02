@@ -64,17 +64,12 @@ def _ffprobe() -> str:
 
 
 def _run(cmd: Sequence[str], *, timeout: int = 60) -> subprocess.CompletedProcess:
-    env = os.environ.copy()
-    tmp = _ensure_tmpdir()
-    env["TMPDIR"] = str(tmp)
-    env["TMP"] = str(tmp)
-    env["TEMP"] = str(tmp)
     return subprocess.run(
         list(cmd),
         stdin=subprocess.DEVNULL,
         capture_output=True,
         timeout=timeout,
-        env=env,
+        env=_ffmpeg_env(),
     )
 
 
@@ -230,7 +225,17 @@ def detect_scene_cuts(path: Path, duration: float) -> List[float]:
     return cleaned
 
 
-def _decode_rgb_frame(path: Path, ts: float) -> bytes:
+def _ffmpeg_env() -> Dict[str, str]:
+    env = os.environ.copy()
+    tmp = _ensure_tmpdir()
+    env["TMPDIR"] = str(tmp)
+    env["TMP"] = str(tmp)
+    env["TEMP"] = str(tmp)
+    return env
+
+
+def _iter_scaled_rgb(path: Path, width: int, height: int):
+    """Yield rgb24 frames from one sequential decode. One ffmpeg process."""
     cmd = [
         _ffmpeg(),
         "-nostdin",
@@ -239,30 +244,81 @@ def _decode_rgb_frame(path: Path, ts: float) -> bytes:
         "error",
         "-threads",
         "1",
-        "-ss",
-        f"{max(0.0, ts):.3f}",
         "-i",
         str(path),
-        "-frames:v",
-        "1",
         "-vf",
-        "scale=32:32,format=rgb24",
+        f"scale={width}:{height},format=rgb24",
+        "-an",
         "-f",
         "rawvideo",
         "-",
     ]
-    res = _run(cmd, timeout=15)
-    if res.returncode != 0:
-        return b""
-    return res.stdout or b""
+    proc = subprocess.Popen(
+        cmd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        env=_ffmpeg_env(),
+    )
+    frame_size = width * height * 3
+    try:
+        assert proc.stdout is not None
+        while True:
+            buf = proc.stdout.read(frame_size)
+            if not buf or len(buf) < frame_size:
+                break
+            yield buf
+    finally:
+        if proc.stdout is not None:
+            proc.stdout.close()
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait(timeout=90)
+
+
+def _sample_times(duration: float, step: float) -> List[float]:
+    times: List[float] = []
+    t = 0.0
+    while t < duration - 0.05:
+        times.append(t)
+        t += step
+    return times
+
+
+def _frames_at_times(path: Path, times: Sequence[float], fps: float, width: int, height: int) -> List[bytes]:
+    wanted: Dict[int, List[int]] = {}
+    for i, ts in enumerate(times):
+        idx = int(max(0.0, ts) * fps + 1e-6)
+        wanted.setdefault(idx, []).append(i)
+    out = [b""] * len(times)
+    last = b""
+    if not times:
+        return out
+    max_idx = max(wanted)
+    for i, frame in enumerate(_iter_scaled_rgb(path, width, height)):
+        last = frame
+        slots = wanted.get(i)
+        if slots:
+            for slot in slots:
+                out[slot] = frame
+        if i >= max_idx:
+            break
+    if last:
+        for i, frame in enumerate(out):
+            if not frame:
+                out[i] = last
+    return out
 
 
 def _frame_diff_cuts(path: Path, duration: float, step: float = 0.25) -> List[float]:
     cuts = {0.0, round(max(duration, 0.0), 3)}
+    times = _sample_times(duration, step)
+    if not times:
+        return sorted(cuts)
+    fps = float(probe_video(path).get("fps") or 24.0)
+    frames = _frames_at_times(path, times, fps, 32, 32)
     prev = b""
-    t = 0.0
-    while t < duration - 0.05:
-        frame = _decode_rgb_frame(path, t)
+    for t, frame in zip(times, frames):
         if prev and frame and len(prev) == len(frame):
             diff = 0.0
             for i in range(len(frame)):
@@ -272,7 +328,6 @@ def _frame_diff_cuts(path: Path, duration: float, step: float = 0.25) -> List[fl
                 cuts.add(round(t, 3))
         if frame:
             prev = frame
-        t += step
     return sorted(cuts)
 
 
@@ -347,34 +402,7 @@ def detect_beats(envelope: Sequence[Dict[str, float]]) -> List[Dict[str, float]]
     return beats
 
 
-def _sample_shot_stats(path: Path, start: float, end: float) -> Dict[str, float]:
-    """Decode two tiny RGB frames and estimate brightness + motion energy."""
-    mid = start + max(0.04, (end - start) * 0.5)
-    frames: List[bytes] = []
-    for ts in (start + 0.02, mid):
-        cmd = [
-            _ffmpeg(),
-            "-nostdin",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-threads",
-            "1",
-            "-ss",
-            f"{max(0.0, ts):.3f}",
-            "-i",
-            str(path),
-            "-frames:v",
-            "1",
-            "-vf",
-            "scale=48:48,format=rgb24",
-            "-f",
-            "rawvideo",
-            "-",
-        ]
-        res = _run(cmd, timeout=20)
-        if res.returncode == 0 and res.stdout:
-            frames.append(res.stdout)
+def _stats_from_rgb_frames(frames: Sequence[bytes]) -> Dict[str, float]:
     brightness = 0.0
     motion = 0.0
     if frames:
@@ -392,6 +420,20 @@ def _sample_shot_stats(path: Path, start: float, end: float) -> Dict[str, float]
             diff += abs(a[i] - b[i])
         motion = diff / max(count, 1) / 255.0
     return {"brightness": round(brightness, 4), "motion_energy": round(motion, 4)}
+
+
+def _sample_shots_stats(path: Path, cuts: Sequence[float], fps: float) -> List[Dict[str, float]]:
+    times: List[float] = []
+    for i in range(len(cuts) - 1):
+        start, end = float(cuts[i]), float(cuts[i + 1])
+        mid = start + max(0.04, (end - start) * 0.5)
+        times.extend((start + 0.02, mid))
+    decoded = _frames_at_times(path, times, fps, 48, 48)
+    out: List[Dict[str, float]] = []
+    for i in range(0, len(decoded), 2):
+        pair = [f for f in decoded[i : i + 2] if f]
+        out.append(_stats_from_rgb_frames(pair))
+    return out
 
 
 def _cut_rhythm(shots: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
@@ -723,9 +765,10 @@ def decompile_video(
     duration = float(meta["duration"] or 0.0)
     cuts = detect_scene_cuts(video, duration)
     shots: List[Dict[str, Any]] = []
+    shot_stats = _sample_shots_stats(video, cuts, float(meta.get("fps") or 24.0))
     for i in range(len(cuts) - 1):
         start, end = float(cuts[i]), float(cuts[i + 1])
-        stats = _sample_shot_stats(video, start, end)
+        stats = shot_stats[i] if i < len(shot_stats) else {"brightness": 0.0, "motion_energy": 0.0}
         shots.append(
             {
                 "index": i + 1,

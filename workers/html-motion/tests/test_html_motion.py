@@ -99,9 +99,26 @@ class HtmlMotionTests(unittest.TestCase):
         self.assertTrue(Path(payload["output_path"]).is_file())
         self.assertIn(payload["capture_backend"], ("playwright", "pillow_svg_fallback"))
         frames = sorted((out / "frames").glob("frame_*.png"))
-        self.assertGreaterEqual(len(frames), 8)
-        hashes = {p.read_bytes() for p in frames}
-        self.assertEqual(len(hashes), len(frames), "captured frames must advance; identical frames freeze video_qa")
+        if frames:
+            self.assertGreaterEqual(len(frames), 8)
+            hashes = {p.read_bytes() for p in frames}
+        else:
+            raw = subprocess.run(
+                [
+                    "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-threads", "1",
+                    "-i", str(payload["visual_mp4"]), "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+                ],
+                capture_output=True,
+                check=True,
+            ).stdout
+            frame_size = 1080 * 1920 * 3
+            n = len(raw) // frame_size
+            self.assertGreaterEqual(n, 8)
+            hashes = {raw[i * frame_size:(i + 1) * frame_size] for i in range(n)}
+            self.assertEqual(len(hashes), n, "captured frames must advance; identical frames freeze video_qa")
+            frames = list(hashes)
+        if frames and hashes:
+            self.assertEqual(len(hashes), len(frames), "captured frames must advance; identical frames freeze video_qa")
         if payload["capture_backend"] != "playwright":
             self.assertTrue(payload["honest_fallback"])
 

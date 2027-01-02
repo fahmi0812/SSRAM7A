@@ -693,6 +693,13 @@ func TestSetupCLIScaffoldReuseAndJSON(t *testing.T) {
 	if first["project_name"] != "CLI Studio" {
 		t.Fatalf("project_name=%v", first["project_name"])
 	}
+	menuText, _ := first["menu_text"].(string)
+	if !strings.Contains(menuText, "1. BUAT KONTEN") || !strings.Contains(menuText, "2. SIAPKAN & CEK") {
+		t.Fatalf("setup json missing level-0 menus: %s", out)
+	}
+	if strings.Contains(menuText, "Menu 7") {
+		t.Fatal("setup must not introduce Menu 7")
+	}
 	sessions, _ := first["sessions"].([]any)
 	if len(sessions) != 2 {
 		t.Fatalf("sessions: %s", out)

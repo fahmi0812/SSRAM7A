@@ -130,6 +130,7 @@ func AllCodes() []string {
 }
 
 // Lookup finds a sub-mode by code (case-insensitive).
+// Catalog 1A-6C stay first; extra /setup tree leaves resolve after that.
 func Lookup(code string) (TopMode, SubMode, bool) {
 	want := strings.ToUpper(strings.TrimSpace(code))
 	for _, top := range Catalog {
@@ -138,6 +139,9 @@ func Lookup(code string) (TopMode, SubMode, bool) {
 				return top, sub, true
 			}
 		}
+	}
+	if node, ok := TreeLookup(want); ok && node.Code != "1" && node.Code != "2" && len(node.Children) == 0 {
+		return TopMode{Title: node.Skill}, SubMode{Code: node.Code, Title: node.Title}, true
 	}
 	return TopMode{}, SubMode{}, false
 }
@@ -291,6 +295,14 @@ func MakeModeFor(code string) string {
 	case '6':
 		return "sosmed"
 	}
+	switch {
+	case strings.HasPrefix(code, "MD"), strings.HasPrefix(code, "LV"), strings.HasPrefix(code, "SC"), strings.HasPrefix(code, "IP"):
+		return "ugc"
+	case strings.HasPrefix(code, "CF"):
+		return "kartun"
+	case strings.HasPrefix(code, "DT"):
+		return "remake"
+	}
 	return ""
 }
 
@@ -346,6 +358,8 @@ func RenderText(setup string, previewDir string) string {
 		b.WriteString(fmt.Sprintf("  %s: %s  [%s]\n", p.Label, p.Default, strings.Join(p.Options, " / ")))
 	}
 	b.WriteString("\nPre-render check: review script + shotlist, then ketik gas.\n")
+	b.WriteString("\n")
+	b.WriteString(RenderSetupTree())
 	return b.String()
 }
 
