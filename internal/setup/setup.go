@@ -13,16 +13,27 @@ import (
 )
 
 const (
-	bibleTemplateName = "BIBLE.template.md"
-	stateTemplateName = "STATE.template.json"
-	bibleFileName     = "BIBLE.md"
-	stateFileName     = "STATE.json"
+	bibleTemplateName              = "BIBLE.template.md"
+	stateTemplateName              = "STATE.template.json"
+	bibleVirtualIPTemplateName     = "BIBLE.virtual-ip.template.md"
+	stateVirtualIPTemplateName     = "STATE.virtual-ip.template.json"
+	bibleStoryCommerceTemplateName = "BIBLE.story-commerce.template.md"
+	stateStoryCommerceTemplateName = "STATE.story-commerce.template.json"
+	bibleFileName                  = "BIBLE.md"
+	stateFileName                  = "STATE.json"
+
+	ArchetypeMicrodrama    = "microdrama"
+	ArchetypeVirtualIP     = "virtual-ip"
+	ArchetypeStoryCommerce = "story-commerce"
 )
 
 // Options configures an idempotent project scaffold.
 type Options struct {
 	ProjectDir  string
 	ProjectName string
+	// Archetype selects the studio starter template: microdrama (default),
+	// virtual-ip, or story-commerce.
+	Archetype string
 	// Targets is the canonical social-target selection (see ParseTargets).
 	// nil means "not provided": stored STATE.json targets are preserved, or
 	// DefaultTargets applies without being written back.
@@ -41,6 +52,7 @@ type SessionPlan struct {
 type Result struct {
 	ProjectDir    string        `json:"project_dir"`
 	ProjectName   string        `json:"project_name"`
+	Archetype     string        `json:"archetype"`
 	CreatedFiles  []string      `json:"created_files"`
 	ExistingFiles []string      `json:"existing_files"`
 	Targets       []string      `json:"targets"`
@@ -55,12 +67,44 @@ type stateFile struct {
 	} `json:"sessions"`
 }
 
+// ParseArchetype validates and normalizes a studio archetype name.
+func ParseArchetype(raw string) (string, error) {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	s = strings.ReplaceAll(s, "_", "-")
+	switch s {
+	case "", ArchetypeMicrodrama:
+		return ArchetypeMicrodrama, nil
+	case ArchetypeVirtualIP, "virtualip", "persona":
+		return ArchetypeVirtualIP, nil
+	case ArchetypeStoryCommerce, "storycommerce", "story":
+		return ArchetypeStoryCommerce, nil
+	default:
+		return "", fmt.Errorf("unknown archetype %q (use microdrama|virtual-ip|story-commerce)", raw)
+	}
+}
+
+func templateNamesForArchetype(archetype string) (bibleTpl, stateTpl string) {
+	switch archetype {
+	case ArchetypeVirtualIP:
+		return bibleVirtualIPTemplateName, stateVirtualIPTemplateName
+	case ArchetypeStoryCommerce:
+		return bibleStoryCommerceTemplateName, stateStoryCommerceTemplateName
+	default:
+		return bibleTemplateName, stateTemplateName
+	}
+}
+
 // Run scaffolds project_dir and reports Studio/Scout spawn-or-reuse actions.
 func Run(opt Options) (*Result, error) {
 	dir := strings.TrimSpace(opt.ProjectDir)
 	if dir == "" {
 		return nil, fmt.Errorf("setup requires <project_dir>")
 	}
+	archetype, err := ParseArchetype(opt.Archetype)
+	if err != nil {
+		return nil, err
+	}
+	bibleTpl, stateTpl := templateNamesForArchetype(archetype)
 	// Validate targets before writing anything: invalid input must not
 	// leave a half-created scaffold behind.
 	var flagTargets []string
@@ -86,6 +130,7 @@ func Run(opt Options) (*Result, error) {
 	res := &Result{
 		ProjectDir:    abs,
 		ProjectName:   name,
+		Archetype:     archetype,
 		CreatedFiles:  []string{},
 		ExistingFiles: []string{},
 	}
@@ -108,7 +153,7 @@ func Run(opt Options) (*Result, error) {
 
 	biblePath := filepath.Join(abs, bibleFileName)
 	created, err := writeIfMissing(biblePath, func() ([]byte, error) {
-		raw, err := loadStudioTemplate(bibleTemplateName)
+		raw, err := loadStudioTemplate(bibleTpl)
 		if err != nil {
 			return nil, err
 		}
@@ -125,13 +170,13 @@ func Run(opt Options) (*Result, error) {
 
 	statePath := filepath.Join(abs, stateFileName)
 	created, err = writeIfMissing(statePath, func() ([]byte, error) {
-		raw, err := loadStudioTemplate(stateTemplateName)
+		raw, err := loadStudioTemplate(stateTpl)
 		if err != nil {
 			return nil, err
 		}
 		filled := strings.ReplaceAll(string(raw), "<project-slug>", slugify(name))
 		if !json.Valid([]byte(filled)) {
-			return nil, fmt.Errorf("STATE.template.json is not valid JSON")
+			return nil, fmt.Errorf("%s is not valid JSON", stateTpl)
 		}
 		if !strings.HasSuffix(filled, "\n") {
 			filled += "\n"
@@ -287,6 +332,26 @@ func loadStudioTemplate(name string) ([]byte, error) {
 			return nil, fmt.Errorf("embedded %s is empty", name)
 		}
 		return []byte(studiotemplates.State), nil
+	case bibleVirtualIPTemplateName:
+		if strings.TrimSpace(studiotemplates.BibleVirtualIP) == "" {
+			return nil, fmt.Errorf("embedded %s is empty", name)
+		}
+		return []byte(studiotemplates.BibleVirtualIP), nil
+	case stateVirtualIPTemplateName:
+		if strings.TrimSpace(studiotemplates.StateVirtualIP) == "" {
+			return nil, fmt.Errorf("embedded %s is empty", name)
+		}
+		return []byte(studiotemplates.StateVirtualIP), nil
+	case bibleStoryCommerceTemplateName:
+		if strings.TrimSpace(studiotemplates.BibleStoryCommerce) == "" {
+			return nil, fmt.Errorf("embedded %s is empty", name)
+		}
+		return []byte(studiotemplates.BibleStoryCommerce), nil
+	case stateStoryCommerceTemplateName:
+		if strings.TrimSpace(studiotemplates.StateStoryCommerce) == "" {
+			return nil, fmt.Errorf("embedded %s is empty", name)
+		}
+		return []byte(studiotemplates.StateStoryCommerce), nil
 	default:
 		return nil, fmt.Errorf("unknown studio template %q", name)
 	}
@@ -317,7 +382,7 @@ func slugify(name string) string {
 // FormatHuman renders the default CLI output.
 func FormatHuman(res *Result) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "ssram setup\nproject_dir: %s\nproject_name: %s\ntargets: %s (%s)\n\n", res.ProjectDir, res.ProjectName, strings.Join(res.Targets, ","), res.TargetsSource)
+	fmt.Fprintf(&b, "ssram setup\nproject_dir: %s\nproject_name: %s\narchetype: %s\ntargets: %s (%s)\n\n", res.ProjectDir, res.ProjectName, res.Archetype, strings.Join(res.Targets, ","), res.TargetsSource)
 	b.WriteString("created:\n")
 	writePathList(&b, res.CreatedFiles)
 	b.WriteString("existing:\n")

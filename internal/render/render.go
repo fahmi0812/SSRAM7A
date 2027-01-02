@@ -5,11 +5,13 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/fahmi0812/SSRAM7A/internal/aivideo"
@@ -51,6 +53,8 @@ type Options struct {
 	BrowserFinish         string
 	Combo                 string
 	Look                  string
+	Upscale               string
+	Loudnorm              bool
 }
 
 func FileSHA256(path string) (string, error) {
@@ -106,6 +110,10 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 	lookID, lookVF, lookErr := presets.ResolveRenderLook(opt.Combo, opt.Look)
 	if lookErr != nil {
 		return nil, lookErr
+	}
+	upscaleTarget, uerr := parseUpscaleTarget(opt.Upscale)
+	if uerr != nil {
+		return nil, uerr
 	}
 	project := absPath(opt.Project)
 	out := opt.Output
@@ -185,10 +193,37 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 	payload["output_path"] = out
 	payload["project"] = project
 
+	postProcessed := false
 	if lookVF != "" && asBool(payload["ok"]) {
 		if err := applyLookGrade(out, lookVF); err != nil {
 			return nil, err
 		}
+		postProcessed = true
+		payload["look_preset"] = lookID
+		payload["look_vf"] = lookVF
+		if strings.TrimSpace(opt.Combo) != "" {
+			payload["preset_combo"] = strings.TrimSpace(opt.Combo)
+		}
+	}
+	if upscaleTarget != "" && asBool(payload["ok"]) {
+		w, h, err := applyUpscale(out, upscaleTarget)
+		if err != nil {
+			return nil, err
+		}
+		postProcessed = true
+		payload["upscale_target"] = upscaleTarget
+		payload["upscale_width"] = w
+		payload["upscale_height"] = h
+	}
+	if opt.Loudnorm && asBool(payload["ok"]) {
+		if err := applyTwoPassLoudnorm(out); err != nil {
+			return nil, err
+		}
+		postProcessed = true
+		payload["loudnorm_applied"] = true
+		payload["loudnorm_target_lufs"] = -16.0
+	}
+	if postProcessed {
 		qa, qerr := studio.QAVideo(out)
 		if qerr != nil {
 			return nil, qerr
@@ -197,11 +232,6 @@ func Run(store *ledger.Store, opt Options) (map[string]any, error) {
 		payload["video_qa_ok"] = asBool(qa["video_qa_ok"]) || asBool(qa["ok"])
 		payload["anti_rewind_ok"] = asBool(qa["anti_rewind_ok"])
 		payload["ok"] = asBool(qa["ok"]) && asBool(payload["video_qa_ok"]) && asBool(payload["anti_rewind_ok"])
-		payload["look_preset"] = lookID
-		payload["look_vf"] = lookVF
-		if strings.TrimSpace(opt.Combo) != "" {
-			payload["preset_combo"] = strings.TrimSpace(opt.Combo)
-		}
 	}
 
 	videoOK := asBool(payload["video_qa_ok"])
@@ -540,6 +570,183 @@ func applyLookGrade(path, vf string) error {
 	return nil
 }
 
+func parseUpscaleTarget(raw string) (string, error) {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	switch s {
+	case "":
+		return "", nil
+	case "2k", "1440p":
+		return "2k", nil
+	default:
+		return "", fmt.Errorf("unknown --upscale target %q (use 2k)", raw)
+	}
+}
+
+func probeVideoDimensions(path string) (int, int, error) {
+	cmd := exec.Command("ffprobe",
+		"-v", "error",
+		"-select_streams", "v:0",
+		"-show_entries", "stream=width,height",
+		"-of", "csv=p=0:s=x",
+		path,
+	)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return 0, 0, fmt.Errorf("ffprobe dimensions: %v (%s)", err, string(out))
+	}
+	parts := strings.Split(strings.TrimSpace(string(out)), "x")
+	if len(parts) != 2 {
+		return 0, 0, fmt.Errorf("unexpected ffprobe dimensions: %q", strings.TrimSpace(string(out)))
+	}
+	w, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
+	h, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if err1 != nil || err2 != nil || w <= 0 || h <= 0 {
+		return 0, 0, fmt.Errorf("invalid ffprobe dimensions: %q", strings.TrimSpace(string(out)))
+	}
+	return w, h, nil
+}
+
+func replaceFileAtomic(tmpOut, dst string) error {
+	if err := os.Rename(tmpOut, dst); err != nil {
+		in, rerr := os.ReadFile(tmpOut)
+		_ = os.Remove(tmpOut)
+		if rerr != nil {
+			return err
+		}
+		if werr := os.WriteFile(dst, in, 0o644); werr != nil {
+			return werr
+		}
+	}
+	return nil
+}
+
+func applyUpscale(path, target string) (int, int, error) {
+	if target == "" {
+		return 0, 0, nil
+	}
+	if !strings.HasSuffix(strings.ToLower(path), ".mp4") {
+		return 0, 0, fmt.Errorf("upscale requires an mp4 output, got %s", path)
+	}
+	srcW, srcH, err := probeVideoDimensions(path)
+	if err != nil {
+		return 0, 0, err
+	}
+	dstW, dstH := 2560, 1440
+	if srcW < srcH {
+		dstW, dstH = 1440, 2560
+	}
+	tmpDir := filepath.Join(paths.DataDir(), "tmp")
+	_ = os.MkdirAll(tmpDir, 0o755)
+	tmpOut := filepath.Join(tmpDir, "upscale-"+filepath.Base(path))
+	env := append(os.Environ(), "TMPDIR="+tmpDir, "TMP="+tmpDir, "TEMP="+tmpDir, "SSRAM_DATA_DIR="+paths.DataDir())
+
+	if extCmd := strings.TrimSpace(os.Getenv("SSRAM_UPSCALER_CMD")); extCmd != "" {
+		cmd := exec.Command(extCmd, path, tmpOut, strconv.Itoa(dstW), strconv.Itoa(dstH))
+		cmd.Env = env
+		if out, err := cmd.CombinedOutput(); err != nil {
+			_ = os.Remove(tmpOut)
+			return 0, 0, fmt.Errorf("external upscaler %s: %v (%s)", extCmd, err, string(out))
+		}
+		if err := replaceFileAtomic(tmpOut, path); err != nil {
+			return 0, 0, err
+		}
+		return dstW, dstH, nil
+	}
+
+	vf := fmt.Sprintf("scale=%d:%d:flags=lanczos,unsharp=5:5:0.4:5:5:0.0", dstW, dstH)
+	cmd := exec.Command("ffmpeg",
+		"-nostdin", "-y", "-hide_banner", "-loglevel", "error",
+		"-threads", "1",
+		"-i", path,
+		"-vf", vf,
+		"-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+		"-c:a", "copy",
+		"-movflags", "+faststart",
+		"-threads", "1",
+		tmpOut,
+	)
+	cmd.Env = env
+	var buf bytes.Buffer
+	cmd.Stdout = &buf
+	cmd.Stderr = &buf
+	if err := cmd.Run(); err != nil {
+		_ = os.Remove(tmpOut)
+		return 0, 0, fmt.Errorf("upscale %s: %v (%s)", target, err, buf.String())
+	}
+	if err := replaceFileAtomic(tmpOut, path); err != nil {
+		return 0, 0, err
+	}
+	return dstW, dstH, nil
+}
+
+func applyTwoPassLoudnorm(path string) error {
+	if !strings.HasSuffix(strings.ToLower(path), ".mp4") {
+		return fmt.Errorf("loudnorm requires an mp4 output, got %s", path)
+	}
+	tmpDir := filepath.Join(paths.DataDir(), "tmp")
+	_ = os.MkdirAll(tmpDir, 0o755)
+	env := append(os.Environ(), "TMPDIR="+tmpDir, "TMP="+tmpDir, "TEMP="+tmpDir, "SSRAM_DATA_DIR="+paths.DataDir())
+
+	// Pass 1: measure true loudness stats.
+	p1 := exec.Command("ffmpeg",
+		"-nostdin", "-hide_banner",
+		"-threads", "1",
+		"-i", path,
+		"-vn",
+		"-af", "loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json",
+		"-f", "null", "-",
+	)
+	p1.Env = env
+	var p1Buf bytes.Buffer
+	p1.Stdout = &p1Buf
+	p1.Stderr = &p1Buf
+	if err := p1.Run(); err != nil {
+		return fmt.Errorf("loudnorm pass1: %v (%s)", err, p1Buf.String())
+	}
+	raw := p1Buf.Bytes()
+	start := bytes.LastIndex(raw, []byte("{"))
+	end := bytes.LastIndex(raw, []byte("}"))
+	af := "loudnorm=I=-16:TP=-1.5:LRA=11"
+	if start >= 0 && end > start {
+		var m map[string]string
+		if err := json.Unmarshal(raw[start:end+1], &m); err == nil {
+			mi := strings.TrimSpace(m["input_i"])
+			mtp := strings.TrimSpace(m["input_tp"])
+			mlra := strings.TrimSpace(m["input_lra"])
+			mth := strings.TrimSpace(m["input_thresh"])
+			off := strings.TrimSpace(m["target_offset"])
+			if mi != "" && mtp != "" && mlra != "" && mth != "" && off != "" && mi != "-inf" {
+				af = fmt.Sprintf(
+					"loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true",
+					mi, mtp, mlra, mth, off,
+				)
+			}
+		}
+	}
+
+	tmpOut := filepath.Join(tmpDir, "loudnorm-"+filepath.Base(path))
+	p2 := exec.Command("ffmpeg",
+		"-nostdin", "-y", "-hide_banner", "-loglevel", "error",
+		"-threads", "1",
+		"-i", path,
+		"-c:v", "copy",
+		"-c:a", "aac", "-ar", "48000", "-b:a", "192k",
+		"-af", af,
+		"-movflags", "+faststart",
+		"-threads", "1",
+		tmpOut,
+	)
+	p2.Env = env
+	var p2Buf bytes.Buffer
+	p2.Stdout = &p2Buf
+	p2.Stderr = &p2Buf
+	if err := p2.Run(); err != nil {
+		_ = os.Remove(tmpOut)
+		return fmt.Errorf("loudnorm pass2: %v (%s)", err, p2Buf.String())
+	}
+	return replaceFileAtomic(tmpOut, path)
+}
+
 func muxCopy(video, audio, out string) error {
 	_ = os.MkdirAll(filepath.Dir(out), 0o755)
 	cmd := exec.Command("ffmpeg",
@@ -565,7 +772,7 @@ func muxCopy(video, audio, out string) error {
 
 func writePlaceholderTone(path string, seconds float64) error {
 	_ = os.MkdirAll(filepath.Dir(path), 0o755)
-	cmd := exec.Command("python3", "-c", `
+	cmd := exec.Command(paths.PythonBin(), "-c", `
 import math, struct, sys, wave
 path, seconds = sys.argv[1], float(sys.argv[2])
 rate = 44100

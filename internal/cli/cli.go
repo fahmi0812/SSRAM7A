@@ -91,6 +91,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return cmdDecompile(rest, stdout, stderr)
 	case "fetch-ref":
 		return cmdFetchRef(rest, stdout, stderr)
+	case "story-plan":
+		return cmdStoryPlan(rest, stdout, stderr)
 	case "brain":
 		return cmdBrain(rest, stdout, stderr)
 	case "drama":
@@ -124,7 +126,7 @@ func normalizeVerb(first string, rest []string) (string, []string) {
 		return "ship", rest
 	case "update":
 		return "update", rest
-	case "install", "route", "pstack", "mcp", "motion", "comic", "render", "decompile", "fetch-ref", "brain", "drama", "preset", "setup", "help":
+	case "install", "route", "pstack", "mcp", "motion", "comic", "render", "decompile", "fetch-ref", "story-plan", "brain", "drama", "preset", "setup", "help":
 		return s, rest
 	}
 	return "", rest
@@ -146,13 +148,14 @@ Commands:
   mcp     <list|status|install <name|all>|verify> [--manifest <path>]
   motion  <lint|render|props>
   comic   <validate|prompts|placeholders|build|convert|check> --project <dir> [--style color|bw_line|manga_tone] [--json]
-  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--combo <id>] [--look <id>] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--pipeline] [--pick <id>] [--json]
+  render  --mode <komik|ugc|remake|clip|kartun> --project <dir> [--engine <ai-video|html-motion|motion-2d|photo-motion>] [--provider <elevenlabs|google-omni|google-veo|google-flow-free|google-browser>] [--browser-app <google-flow|google-vids>] [--browser-target <extension|vm>] [--browser-finish <hybrid|full-vids>] [--style <vox|kurzgesagt|fern|3b1b|launch>] [--combo <id>] [--look <id>] [--upscale 2k] [--loudnorm] [--run <id>] [--output <mp4>] [--audio <path>] [--ambience <path>] [--bgm <path>] [--subtitles <srt|ass>] [--word-timings <json|vtt|srt>] [--tighten-voice] [--procedural-bgm <lofi|tech|cinematic|upbeat>] [--bgm-bpm <int>] [--reference-audio <wav>] [--audio-mode <reference_audio|sync_for_platform|original_3layer>] [--source-url <url>] [--audio-title <title>] [--allow-placeholder-audio] [--pipeline] [--pick <id>] [--json]
   decompile <video> [--out <dir>] [--mode remake]
-  fetch-ref <url|local_video> [--out <dir>]
+  fetch-ref <url|local_video> [--out <dir>] [--silent-motion-ref]
+  story-plan --word-timings <json|srt|vtt|ass> [--out <dir>] [--product <sku>] [--subtheme <name>] [--aspect 9:16] [--json]
   brain   seed <visual|text|idea> [--only <axis>] [--keep axis=value] | move <add|show> | check <text> | refresh
   drama   lint <episode.json> [--json] | init <dir> [--brand studiozxz]
   preset  list [--layer looks|cameras|lighting|transitions|combos] [--genre <g>] [--json] | show <id> [--json] | suggest --genre <g> [--avoid <id1,id2>] [--json]
-  setup   <project_dir> [--name <project_name>] [--targets <1|2-9|nama,...>] [--json]
+  setup   <project_dir> [--name <project_name>] [--archetype <microdrama|virtual-ip|story-commerce>] [--targets <1|2-9|nama,...>] [--json]
 `)
 }
 
@@ -832,6 +835,8 @@ func cmdCheck(args []string, stdout, stderr io.Writer) int {
 	roles := pstack.MultiModelRoles("cursor")
 	report["pstack_roles"] = roles
 	report["pstack_muse_phases"] = pstack.Phases
+	report["python_bin"] = paths.PythonBin()
+	report["python_studio_deps"] = probePythonStudioDeps()
 	report["root"] = root
 
 	enc := json.NewEncoder(stdout)
@@ -900,6 +905,8 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 	style := fs.String("style", "", "html-motion style vox|kurzgesagt|fern|3b1b|launch")
 	combo := fs.String("combo", "", "preset combo id; applies the combo look ffmpeg_vf")
 	look := fs.String("look", "", "look preset id; overrides --combo default look")
+	upscale := fs.String("upscale", "", "optional local upscale target (2k)")
+	loudnorm := fs.Bool("loudnorm", false, "apply two-pass -16 LUFS loudnorm finishing before QA/receipt")
 	asJSON := fs.Bool("json", false, "JSON output")
 	pipelineOn := fs.Bool("pipeline", false, "write persona/ and queue/ under SSRAM_PIPELINE_DIR")
 	pickID := fs.String("pick", "", "pipeline pick id")
@@ -966,7 +973,7 @@ func cmdRender(args []string, stdout, stderr io.Writer) int {
 		SourceURL: *sourceURL, AudioTitle: *audioTitle, AudioRights: *audioRights,
 		Engine: *engine, Style: *style, Provider: resolvedProvider,
 		BrowserApp: browserOpt.App, BrowserTarget: browserOpt.Target, BrowserFinish: browserOpt.Finish,
-		Combo: *combo, Look: *look,
+		Combo: *combo, Look: *look, Upscale: *upscale, Loudnorm: *loudnorm,
 	})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -1052,7 +1059,7 @@ func cmdDecompile(args []string, stdout, stderr io.Writer) int {
 	if *mode != "" {
 		pyArgs = append(pyArgs, "--mode", *mode)
 	}
-	cmd := exec.Command("python3", pyArgs...)
+	cmd := exec.Command(paths.PythonBin(), pyArgs...)
 	cmd.Dir = paths.StudioHome()
 	tmp := filepath.Join(data, "tmp")
 	_ = os.MkdirAll(tmp, 0o755)
@@ -1084,10 +1091,25 @@ func cmdDecompile(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stdout, "decompiled %s\nVIDEO.md: %s\nstoryboard.json: %s\nDefault avoided: %s\nFresh angle/seed: %s\n",
 		video, filepath.Join(dest, "VIDEO.md"), filepath.Join(dest, "storyboard.json"), avoided, angle)
+	if tc, ok := payload["recommended_test_clip"].(map[string]any); ok && tc != nil {
+		fmt.Fprintf(stdout, "Recommended test clip: shot #%v (%vs–%vs, reason: %v)\n",
+			tc["shot_index"], tc["start"], tc["end"], tc["reason"])
+	}
 	if wav := filepath.Join(dest, "reference_audio.wav"); fileExists(wav) {
 		fmt.Fprintf(stdout, "reference_audio.wav: %s\n", wav)
 	}
 	return 0
+}
+
+func probePythonStudioDeps() map[string]bool {
+	deps := map[string]bool{"numpy": false, "PIL": false, "opentimelineio": false}
+	cmd := exec.Command(paths.PythonBin(), "-c", `import importlib.util, json; print(json.dumps({m: importlib.util.find_spec(m) is not None for m in ("numpy","PIL","opentimelineio")}))`)
+	out, err := cmd.Output()
+	if err != nil {
+		return deps
+	}
+	_ = json.Unmarshal(bytesTrim(out), &deps)
+	return deps
 }
 
 func fileExists(path string) bool {
@@ -1099,13 +1121,14 @@ func cmdFetchRef(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("fetch-ref", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	outDir := fs.String("out", "", "output directory")
+	silentMotionRef := fs.Bool("silent-motion-ref", false, "also emit audio-stripped motion_ref_silent.mp4")
 	fs.Bool("json", true, "JSON output")
 	flags, rest := splitFlags(args)
 	if err := fs.Parse(flags); err != nil {
 		return 2
 	}
 	if len(rest) == 0 {
-		fmt.Fprintln(stderr, "usage: ssram fetch-ref <url|local_video> [--out <dir>]")
+		fmt.Fprintln(stderr, "usage: ssram fetch-ref <url|local_video> [--out <dir>] [--silent-motion-ref]")
 		return 2
 	}
 	source := rest[0]
@@ -1124,7 +1147,10 @@ func cmdFetchRef(args []string, stdout, stderr io.Writer) int {
 		}
 		pyArgs = append(pyArgs, "--out", dest)
 	}
-	cmd := exec.Command("python3", pyArgs...)
+	if *silentMotionRef {
+		pyArgs = append(pyArgs, "--silent-motion-ref")
+	}
+	cmd := exec.Command(paths.PythonBin(), pyArgs...)
 	cmd.Dir = paths.StudioHome()
 	tmp := filepath.Join(data, "tmp")
 	_ = os.MkdirAll(tmp, 0o755)
@@ -1150,6 +1176,83 @@ func cmdFetchRef(args []string, stdout, stderr io.Writer) int {
 		_ = store.Close()
 	}
 	_ = encodeJSON(stdout, payload)
+	if runErr != nil {
+		return 1
+	}
+	if ok, _ := payload["ok"].(bool); !ok {
+		return 1
+	}
+	return 0
+}
+
+func cmdStoryPlan(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("story-plan", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	wordTimings := fs.String("word-timings", "", "path to JSON, SRT, VTT, or ASS timings")
+	outDir := fs.String("out", "", "output project directory")
+	product := fs.String("product", "", "single hero SKU name")
+	subtheme := fs.String("subtheme", "general-story", "story sub-theme label")
+	aspect := fs.String("aspect", "9:16", "aspect ratio")
+	asJSON := fs.Bool("json", false, "JSON output")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if strings.TrimSpace(*wordTimings) == "" {
+		fmt.Fprintln(stderr, "usage: ssram story-plan --word-timings <json|srt|vtt|ass> [--out <dir>] [--product <sku>] [--subtheme <name>] [--aspect 9:16] [--json]")
+		return 2
+	}
+	data, err := paths.EnsureData()
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	dest := strings.TrimSpace(*outDir)
+	if dest == "" {
+		dest = filepath.Join(data, "tmp", "story-plan")
+	}
+	if err := os.MkdirAll(dest, 0o755); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	script := filepath.Join(paths.StudioHome(), "studio", "story_commerce.py")
+	pyArgs := []string{
+		script,
+		"--word-timings", *wordTimings,
+		"--out", dest,
+		"--subtheme", *subtheme,
+		"--aspect", *aspect,
+		"--json",
+	}
+	if strings.TrimSpace(*product) != "" {
+		pyArgs = append(pyArgs, "--product", *product)
+	}
+	cmd := exec.Command(paths.PythonBin(), pyArgs...)
+	cmd.Dir = paths.StudioHome()
+	tmp := filepath.Join(data, "tmp")
+	_ = os.MkdirAll(tmp, 0o755)
+	cmd.Env = append(os.Environ(),
+		"PYTHONPATH="+paths.StudioHome(),
+		"SSRAM_DATA_DIR="+data,
+		"TMPDIR="+tmp,
+		"TMP="+tmp,
+		"TEMP="+tmp,
+	)
+	var stdoutBuf, stderrBuf strings.Builder
+	cmd.Stdout = &stdoutBuf
+	cmd.Stderr = &stderrBuf
+	runErr := cmd.Run()
+	payload := map[string]any{}
+	if jerr := json.Unmarshal(bytesTrim([]byte(stdoutBuf.String())), &payload); jerr != nil {
+		fmt.Fprintln(stderr, strings.TrimSpace(stderrBuf.String()+" "+stdoutBuf.String()))
+		return 1
+	}
+	if *asJSON {
+		_ = encodeJSON(stdout, payload)
+	} else {
+		fmt.Fprintf(stdout, "story-plan %s\nstoryboard.json: %v\nSTORY_PLAN.md: %v\nshots: %v (%.2fs) | single_product_ok=%v | hook_0_3s_ok=%v\n",
+			*subtheme, payload["storyboard"], payload["story_plan_md"], payload["shot_count"],
+			payload["duration_s"], payload["single_product_ok"], payload["hook_0_3s_ok"])
+	}
 	if runErr != nil {
 		return 1
 	}
@@ -1768,6 +1871,7 @@ func cmdSetup(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("setup", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	name := fs.String("name", "", "project name")
+	archetype := fs.String("archetype", "microdrama", "studio archetype: microdrama|virtual-ip|story-commerce")
 	targetsRaw := fs.String("targets", "", "target sosmed: 1=Semua (8 platform), 2-9, atau nama, mis. instagram,tiktok,seleverse")
 	asJSON := fs.Bool("json", false, "JSON output")
 	flags, rest := splitFlags(args)
@@ -1775,7 +1879,11 @@ func cmdSetup(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if len(rest) < 1 {
-		fmt.Fprintln(stderr, "usage: ssram setup <project_dir> [--name <project_name>] [--targets <1|2-9|nama,...>] [--json]")
+		fmt.Fprintln(stderr, "usage: ssram setup <project_dir> [--name <project_name>] [--archetype <microdrama|virtual-ip|story-commerce>] [--targets <1|2-9|nama,...>] [--json]")
+		return 2
+	}
+	if _, err := setup.ParseArchetype(*archetype); err != nil {
+		fmt.Fprintln(stderr, err)
 		return 2
 	}
 	// Validate --targets before setup.Run writes any files.
@@ -1794,7 +1902,7 @@ func cmdSetup(args []string, stdout, stderr io.Writer) int {
 		}
 		targets = parsed
 	}
-	res, err := setup.Run(setup.Options{ProjectDir: rest[0], ProjectName: *name, Targets: targets})
+	res, err := setup.Run(setup.Options{ProjectDir: rest[0], ProjectName: *name, Archetype: *archetype, Targets: targets})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1

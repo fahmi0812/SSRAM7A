@@ -212,6 +212,35 @@ def extract_reference_wav(video: Path, dest: Path) -> Path:
     return dest
 
 
+def extract_silent_motion_ref(video: Path, dest: Path) -> Path:
+    """Strip audio from a motion-reference clip using 1-thread stream copy."""
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        _ffmpeg(),
+        "-nostdin",
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-i",
+        str(video),
+        "-an",
+        "-c:v",
+        "copy",
+        "-movflags",
+        "+faststart",
+        str(dest),
+    ]
+    res = _run(cmd, timeout=90)
+    if res.returncode != 0 or not dest.is_file() or dest.stat().st_size <= 0:
+        err = (res.stderr or res.stdout or b"").decode("utf-8", "replace").strip()
+        raise RuntimeError(f"silent motion-ref extract failed: {err or 'empty mp4'}")
+    return dest
+
+
 def _yt_dlp() -> Optional[str]:
     return shutil.which("yt-dlp") or shutil.which("yt_dlp")
 
@@ -330,7 +359,12 @@ def _download_url(url: str, dest_dir: Path) -> Dict[str, Any]:
     return {"ok": True, "video": str(video), "info": info}
 
 
-def fetch_reference(source: str, out_dir: Optional[Path] = None) -> Dict[str, Any]:
+def fetch_reference(
+    source: str,
+    out_dir: Optional[Path] = None,
+    *,
+    silent_motion_ref: bool = False,
+) -> Dict[str, Any]:
     _ensure_tmpdir()
     source = str(source or "").strip()
     if not source:
@@ -388,6 +422,20 @@ def fetch_reference(source: str, out_dir: Optional[Path] = None) -> Dict[str, An
         except OSError:
             pass
 
+    silent_motion_ref_path = ""
+    if silent_motion_ref:
+        silent_dest = dest / "motion_ref_silent.mp4"
+        try:
+            extract_silent_motion_ref(video, silent_dest)
+            silent_motion_ref_path = str(silent_dest)
+        except Exception as exc:
+            return _fail(
+                str(exc),
+                code="silent_motion_ref_failed",
+                hint="Could not strip audio from motion reference video.",
+                extra={"source_url": source_url, "video": str(video)},
+            )
+
     title = str(info.get("track") or info.get("title") or media.get("title") or Path(source).stem)
     creator = str(info.get("uploader") or info.get("creator") or info.get("channel") or media.get("artist") or "")
     duration = float(info.get("duration") or media.get("duration_s") or 0.0)
@@ -399,6 +447,7 @@ def fetch_reference(source: str, out_dir: Optional[Path] = None) -> Dict[str, An
         "has_audio": has_audio,
         "audio_path": str(audio_path) if has_audio else "",
         "video_path": str(video),
+        "silent_motion_ref_path": silent_motion_ref_path,
         "sample_rate": AUDIO_RATE if has_audio else 0,
         "channels": AUDIO_CHANNELS if has_audio else 0,
     }
@@ -412,7 +461,7 @@ def fetch_reference(source: str, out_dir: Optional[Path] = None) -> Dict[str, An
         "tmpdir": str(_ensure_tmpdir()),
         **meta,
     }
-    if not has_audio:
+    if not has_audio and not silent_motion_ref:
         payload["ok"] = False
         payload["error"] = "reference video has no audio stream"
         payload["code"] = "no_audio"
@@ -424,11 +473,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="SSRAM viral reference fetcher")
     parser.add_argument("source", help="http(s) URL or local video path")
     parser.add_argument("--out", default="")
+    parser.add_argument("--silent-motion-ref", action="store_true", help="also emit audio-stripped motion_ref_silent.mp4")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     out = Path(args.out) if args.out else None
     try:
-        payload = fetch_reference(args.source, out)
+        payload = fetch_reference(args.source, out, silent_motion_ref=bool(args.silent_motion_ref))
     except Exception as exc:
         payload = _fail(str(exc), code="fetch_ref_failed")
     print(json.dumps(payload, indent=2 if args.json else None))

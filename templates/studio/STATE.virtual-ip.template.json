@@ -1,0 +1,46 @@
+{
+  "schema": "ssram.studio.state.v1",
+  "archetype": "virtual-ip",
+  "project_slug": "<project-slug>",
+  "brand_handle": "<brand-handle>",
+  "bible_path": "BIBLE.md",
+  "updated_at": null,
+  "active_episode": 1,
+  "status": "idle",
+  "targets": [],
+  "sessions": {
+    "scout": "",
+    "studio": ""
+  },
+  "persona": {
+    "id": "persona-main",
+    "original_adult_character": true,
+    "color_swatches": [
+      "#E2B79E",
+      "#1D1B1A",
+      "#F4EFEA",
+      "#3C4F4A",
+      "#B98B56"
+    ],
+    "sheet_5view": "episodes/ep01/refs/persona-sheet-5view.png",
+    "standing_anchor": "episodes/ep01/refs/persona-standing-anchor.png",
+    "video_id_ref": "episodes/ep01/refs/persona-video-id.mp4",
+    "default_combos": [
+      "candid-dv-persona",
+      "ccd-night-motion"
+    ]
+  },
+  "validation_7day": {
+    "daily_target": 2,
+    "pillars": [
+      "solo-diary",
+      "ootd-showcase",
+      "night-motion",
+      "weekend-arc"
+    ],
+    "winner_pillar": ""
+  },
+  "renders": [],
+  "last_completed_shot_id": null,
+  "notes": "Virtual IP ledger. Keep face locked; swap only outfit refs; attach bilingual AI disclosure on upload."
+}

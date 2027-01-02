@@ -198,6 +198,43 @@ func TestEmbeddedTemplatesFromAnyCwd(t *testing.T) {
 	}
 }
 
+func TestArchetypeScaffoldsAndValidation(t *testing.T) {
+	t.Setenv("SSRAM_ROOT", t.TempDir()) // force embedded templates
+	for _, tc := range []struct {
+		archetype  string
+		bibleCheck string
+		stateCheck string
+	}{
+		{ArchetypeVirtualIP, "5-View Turnaround", `"archetype": "virtual-ip"`},
+		{ArchetypeStoryCommerce, "ssram story-plan", `"archetype": "story-commerce"`},
+	} {
+		dir := filepath.Join(t.TempDir(), tc.archetype)
+		res, err := Run(Options{ProjectDir: dir, ProjectName: "Test " + tc.archetype, Archetype: tc.archetype})
+		if err != nil {
+			t.Fatalf("%s: %v", tc.archetype, err)
+		}
+		if res.Archetype != tc.archetype {
+			t.Fatalf("got archetype %q, want %q", res.Archetype, tc.archetype)
+		}
+		bible, err := os.ReadFile(filepath.Join(dir, "BIBLE.md"))
+		if err != nil || !strings.Contains(string(bible), tc.bibleCheck) {
+			t.Fatalf("%s BIBLE missing %q", tc.archetype, tc.bibleCheck)
+		}
+		state, err := os.ReadFile(filepath.Join(dir, "STATE.json"))
+		if err != nil || !strings.Contains(string(state), tc.stateCheck) {
+			t.Fatalf("%s STATE missing %q", tc.archetype, tc.stateCheck)
+		}
+	}
+
+	badDir := filepath.Join(t.TempDir(), "bad")
+	if _, err := Run(Options{ProjectDir: badDir, Archetype: "unknown-mode"}); err == nil {
+		t.Fatal("invalid archetype must fail")
+	}
+	if _, err := os.Stat(badDir); !os.IsNotExist(err) {
+		t.Fatal("invalid archetype must not create project directory")
+	}
+}
+
 func TestBrandLeakFreeGeneratedOutput(t *testing.T) {
 	t.Setenv("SSRAM_ROOT", repoRoot(t))
 	dir := filepath.Join(t.TempDir(), "generic")

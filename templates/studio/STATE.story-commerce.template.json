@@ -1,0 +1,40 @@
+{
+  "schema": "ssram.studio.state.v1",
+  "archetype": "story-commerce",
+  "project_slug": "<project-slug>",
+  "brand_handle": "<brand-handle>",
+  "bible_path": "BIBLE.md",
+  "updated_at": null,
+  "active_episode": 1,
+  "status": "idle",
+  "targets": [],
+  "sessions": {
+    "scout": "",
+    "studio": ""
+  },
+  "commerce": {
+    "hero_sku": "",
+    "single_product_lock": true,
+    "ai_disclosure_required": true,
+    "affiliate_disclosure_required": true
+  },
+  "validation_7day": {
+    "daily_target": 2,
+    "subthemes": [
+      "family-conflict",
+      "rural-legend",
+      "moral-twist",
+      "historical-mystery"
+    ],
+    "winner_subtheme": "",
+    "winner_sku": ""
+  },
+  "human_qa": {
+    "story_logic_ok": null,
+    "character_continuity_ok": null,
+    "organic_product_fit_ok": null
+  },
+  "renders": [],
+  "last_completed_shot_id": null,
+  "notes": "Audio-first story-commerce ledger. Generate voiceover first, then run ssram story-plan before rendering."
+}

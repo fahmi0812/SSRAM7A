@@ -11,3 +11,23 @@ var Bible string
 //
 //go:embed STATE.template.json
 var State string
+
+// BibleVirtualIP is the compiled-in Virtual IP persona BIBLE starter.
+//
+//go:embed BIBLE.virtual-ip.template.md
+var BibleVirtualIP string
+
+// StateVirtualIP is the compiled-in Virtual IP persona STATE starter.
+//
+//go:embed STATE.virtual-ip.template.json
+var StateVirtualIP string
+
+// BibleStoryCommerce is the compiled-in audio-first story-commerce BIBLE starter.
+//
+//go:embed BIBLE.story-commerce.template.md
+var BibleStoryCommerce string
+
+// StateStoryCommerce is the compiled-in audio-first story-commerce STATE starter.
+//
+//go:embed STATE.story-commerce.template.json
+var StateStoryCommerce string

@@ -582,6 +582,57 @@ def write_contact_sheet(video: Path, dest: Path, duration: float) -> Dict[str, A
     return {"path": str(dest), "index": str(index), "timestamps_sec": stamps, "fps": 2}
 
 
+RIGHTS_GUARD: Dict[str, bool] = {
+    "require_authorized_footage": True,
+    "original_virtual_character_only": True,
+    "forbid_unconsented_face_clone": True,
+}
+
+
+def select_test_clip(
+    shots: Sequence[Dict[str, Any]],
+    first_frame: Optional[Dict[str, Any]] = None,
+) -> Optional[Dict[str, Any]]:
+    """Pick the best representative test-clip shot before burning full-video quota."""
+    if not shots:
+        return None
+    ff = first_frame or {}
+    bad_first = bool(ff.get("black")) or bool(ff.get("blurred"))
+    best: Optional[Dict[str, Any]] = None
+    best_score = -1e9
+    for pos, shot in enumerate(shots):
+        idx = int(shot.get("index") or (pos + 1))
+        dur = float(shot.get("duration") or 0.0)
+        motion = float(shot.get("motion_energy") or 0.0)
+        score = motion
+        reasons: List[str] = []
+        if 1.5 <= dur <= 6.0:
+            score += 0.15
+            reasons.append("1.5-6.0s sweet-spot duration")
+        elif dur < 0.7:
+            score -= 0.25
+        elif dur > 12.0:
+            score -= 0.10
+        if idx == 1 and bad_first:
+            score -= 0.20
+        elif idx == 1:
+            reasons.append("clean opening frame")
+        if motion > 0:
+            reasons.append(f"motion_energy={motion:.3f}")
+        if score > best_score:
+            best_score = score
+            best = {
+                "shot_index": idx,
+                "start": round(float(shot.get("start") or 0.0), 3),
+                "end": round(float(shot.get("end") or 0.0), 3),
+                "duration": round(dur, 3),
+                "motion_energy": round(motion, 4),
+                "score": round(score, 4),
+                "reason": ", ".join(reasons) if reasons else "highest representative beat",
+            }
+    return best
+
+
 def render_video_md(
     video: Path,
     meta: Dict[str, Any],
@@ -590,6 +641,7 @@ def render_video_md(
     beats: Sequence[Dict[str, Any]],
     *,
     brain: Optional[Dict[str, Any]] = None,
+    test_clip: Optional[Dict[str, Any]] = None,
 ) -> str:
     lines = [
         f"# VIDEO decompile — {video.name}",
@@ -625,6 +677,18 @@ def render_video_md(
         lines.append("| ---: | ---: | :--- |")
         for beat in beats:
             lines.append(f"| {beat['t']:.3f} | {beat['rms']:.4f} | {beat.get('kind', 'peak')} |")
+    if test_clip:
+        lines.extend(
+            [
+                "",
+                "## Recommended test clip (generate first)",
+                "",
+                f"- Shot #{test_clip['shot_index']} ({test_clip['start']:.3f}s–{test_clip['end']:.3f}s, "
+                f"duration {test_clip['duration']:.3f}s, motion {test_clip['motion_energy']:.3f})",
+                f"- Why: {test_clip['reason']}",
+                "- Rights guard: authorized/self-shot/mannequin footage + original adult virtual character only; never clone real unconsented faces.",
+            ]
+        )
     if brain:
         lines.extend(
             [
@@ -685,13 +749,17 @@ def decompile_video(
     meta["first_frame"] = _first_frame_flags(video)
     sheet = write_contact_sheet(video, out_dir / "contact_sheet.jpg", duration)
     meta["contact_sheet"] = sheet["path"]
+    test_clip = select_test_clip(shots, meta["first_frame"])
+    rights_guard = dict(RIGHTS_GUARD)
     board = build_storyboard(meta, shots, brain=brain, mode=mode)
     board["duration"] = meta["duration"]
     board["fps"] = meta["fps"]
     board["aspect"] = meta["aspect"]
     board["first_frame"] = meta["first_frame"]
     board["contact_sheet"] = sheet
-    md = render_video_md(video, meta, shots, rhythm, beats, brain=brain)
+    board["recommended_test_clip"] = test_clip
+    board["rights_guard"] = rights_guard
+    md = render_video_md(video, meta, shots, rhythm, beats, brain=brain, test_clip=test_clip)
     video_md = out_dir / "VIDEO.md"
     storyboard = out_dir / "storyboard.json"
     video_md.write_text(md, encoding="utf-8")
@@ -710,6 +778,8 @@ def decompile_video(
         "aspect": meta.get("aspect"),
         "first_frame": meta.get("first_frame"),
         "contact_sheet": sheet,
+        "recommended_test_clip": test_clip,
+        "rights_guard": rights_guard,
         "has_audio": bool(meta.get("has_audio")),
         "reference_audio_path": reference_audio_path,
         "shots": shots,

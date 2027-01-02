@@ -77,10 +77,11 @@ A fresh clone already includes the Higgsfield Master KB playbooks, the Golden Go
 | `ssram ship` | `/kirim` | Export / deliver / backup |
 | `ssram update` | `/update` | Pull, rebuild, re-sync installed harnesses, refresh brain |
 | `ssram render` | | Official engine render + SQLite `render_receipt` |
-| `ssram decompile` | | Shot-by-shot reference decompile + anti-generic remake blueprint |
-| `ssram fetch-ref` | | Download or ingest a viral reference and extract `reference_audio.wav` |
-| `ssram preset` | | 5-layer look / camera / lighting / transition / combo library |
-| `ssram setup <project_dir>` | `/setup` | Idempotent studio scaffold + Studio/Scout spawn-or-reuse plan |
+| `ssram decompile` | | Shot-by-shot reference decompile + test-clip selector + rights guard |
+| `ssram fetch-ref` | | Download or ingest a viral reference (`reference_audio.wav` + `--silent-motion-ref`) |
+| `ssram story-plan` | | Audio-first story-commerce storyboard + ~30s twists + 3-point QA |
+| `ssram preset` | | 5-layer look / camera / lighting / transition / combo library (55 entries) |
+| `ssram setup <project_dir>` | `/setup` | Idempotent studio scaffold (`--archetype microdrama\|virtual-ip\|story-commerce`) |
 
 ```bash
 ssram start --setup picture --menu 3A --gas
@@ -90,8 +91,11 @@ ssram motion lint timeline.json
 ssram render --mode komik --project ./my-komik --audio ./my-komik/mix.wav --output ./my-komik/render.mp4 --json
 ssram render --engine ai-video --mode ugc --project ./ep1 --subtitles ./ep1/lines.srt --json
 ssram decompile ./reference.mp4 --out ./decompile --mode remake
-ssram fetch-ref ./reference.mp4 --out ./ref
-ssram render --mode remake --project ./decompile --audio ./vo.wav --word-timings ./words.json --tighten-voice --procedural-bgm lofi --json
+ssram fetch-ref ./reference.mp4 --silent-motion-ref --out ./ref
+ssram story-plan --word-timings ./vo.srt --product "Ketel Stainless 2L" --subtheme drama-keluarga --out ./ep1 --json
+ssram render --mode remake --project ./decompile --audio ./vo.wav --word-timings ./words.json --tighten-voice --procedural-bgm lofi --loudnorm --json
+ssram render --mode ugc --project ./my-ugc --combo ccd-night-motion --upscale 2k --loudnorm --json
+ssram setup ./my-vip --name my-vip --archetype virtual-ip --json
 ssram render --mode remake --project ./decompile --audio-mode reference_audio --reference-audio ./ref/reference_audio.wav --json
 ssram trend ide --niche tech --mode kartun --handoff --json
 ssram check
