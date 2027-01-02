@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from studio.decompile import RIGHTS_GUARD, decompile_video, select_test_clip
+from studio.decompile import RIGHTS_GUARD, select_test_clip
 from studio.fetch_ref import fetch_reference, probe_media
 
 
@@ -91,8 +91,27 @@ class TestDecompileAndMotionRef(unittest.TestCase):
         src = self.base / "sample_ref.mp4"
         _make_sample_mp4(src, with_audio=True, duration=3.0)
         out_dir = self.base / "out_decompile"
-        res = decompile_video(src, out_dir, mode="remake")
+        # Run as a subprocess so RSS is measured on the decompiler, not the test runner.
+        studio_root = Path(__file__).resolve().parent.parent
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(studio_root / "studio" / "decompile.py"),
+                str(src),
+                "--out",
+                str(out_dir),
+                "--mode",
+                "remake",
+                "--json",
+            ],
+            capture_output=True,
+            text=True,
+            env=os.environ.copy(),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        res = json.loads(proc.stdout)
         self.assertTrue(res["ok"], res)
+        self.assertLess(float(res.get("peak_rss_mib") or 0), 120.0)
         self.assertIsInstance(res.get("recommended_test_clip"), dict)
         self.assertEqual(res.get("rights_guard"), RIGHTS_GUARD)
         board = json.loads((out_dir / "storyboard.json").read_text(encoding="utf-8"))

@@ -89,6 +89,14 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 			if !strings.Contains(body, "Trend Scout") || !strings.Contains(body, "/workspace/ai-influencer/") {
 				t.Fatalf("grokbot AGENTS.md missing current bot wiring: %s", raw)
 			}
+			if strings.Contains(body, "SIAB Engineer") {
+				t.Fatalf("grokbot AGENTS.md still lists SIAB Engineer: %s", raw)
+			}
+			for _, bot := range []string{"Trend Scout", "Persona Studio", "Publisher", "Stack Engineer", "dr eggbot"} {
+				if !strings.Contains(body, bot) {
+					t.Fatalf("grokbot AGENTS.md missing bot %s: %s", bot, raw)
+				}
+			}
 			if _, err := os.Stat(filepath.Join(dir, "skills", "elevenlabs-creative-ssram", "SKILL.md")); err != nil {
 				t.Fatal("grokbot missing elevenlabs-creative-ssram")
 			}
@@ -121,6 +129,14 @@ func TestInstallAllHarnessesAndMuseBudget(t *testing.T) {
 			}
 			if !strings.Contains(string(cfg), "Trend Scout") || !strings.Contains(string(cfg), "/workspace/ai-influencer/") {
 				t.Fatalf("grokbot.json missing current bot wiring: %s", cfg)
+			}
+			if strings.Contains(string(cfg), "SIAB Engineer") {
+				t.Fatalf("grokbot.json still lists SIAB Engineer: %s", cfg)
+			}
+			for _, bot := range []string{"Trend Scout", "Persona Studio", "Publisher", "Stack Engineer", "dr eggbot"} {
+				if !strings.Contains(string(cfg), bot) {
+					t.Fatalf("grokbot.json missing bot %s: %s", bot, cfg)
+				}
 			}
 			for _, gate := range []string{"LOC-01", "ASSET-01", "PROMPT-01", "DRAMA-04"} {
 				if !strings.Contains(string(cfg), gate) {

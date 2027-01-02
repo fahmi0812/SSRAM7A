@@ -60,7 +60,7 @@ ssram setup ./my-studio --name my-studio --json
 
 Secrets stay in the environment. They never go into `BIBLE.md`, `STATE.json`, briefs, or session prompts.
 
-This Muse contract is independent of the current Grok Bot roster (Trend Scout, Persona Studio, Publisher, Stack Engineer, SIAB Engineer, dr eggbot).
+This Muse contract is independent of the current Grok Bot roster (Trend Scout, Persona Studio, Publisher, Stack Engineer, dr eggbot).
 
 ---
 
