@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"github.com/fahmi0812/SSRAM7A/internal/paths"
 )
 
 const mlInstallHint = "opt-in ML worker is not installed. Create a venv and install workers/bedah-ml/requirements.txt (see workers/bedah-ml/README.md). Deterministic Go bedah does not need this worker."
@@ -22,7 +24,7 @@ func workerPython() string {
 	if v := os.Getenv("SSRAM_BEDAH_PYTHON"); v != "" {
 		return v
 	}
-	return "python3"
+	return paths.PythonBin()
 }
 
 // ProbeWorker runs worker.py --probe. Missing ML libs still return ok.

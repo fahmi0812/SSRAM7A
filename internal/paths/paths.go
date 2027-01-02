@@ -152,6 +152,28 @@ func StudioHome() string {
 	return filepath.Join(Root(), "engines", "studio")
 }
 
+// PythonBin resolves the preferred Python interpreter for studio and worker scripts.
+// Order: $SSRAM_PYTHON -> <Root>/.venv -> <DataDir>/.venv -> "python3".
+func PythonBin() string {
+	if v := strings.TrimSpace(os.Getenv("SSRAM_PYTHON")); v != "" {
+		return v
+	}
+	rel := filepath.Join("bin", "python")
+	if runtime.GOOS == "windows" {
+		rel = filepath.Join("Scripts", "python.exe")
+	}
+	for _, base := range []string{Root(), DataDir()} {
+		if strings.TrimSpace(base) == "" {
+			continue
+		}
+		cand := filepath.Join(base, ".venv", rel)
+		if info, err := os.Stat(cand); err == nil && !info.IsDir() {
+			return cand
+		}
+	}
+	return "python3"
+}
+
 // EnsureData creates data, tmp, and preview cache directories.
 func EnsureData() (string, error) {
 	dir := DataDir()

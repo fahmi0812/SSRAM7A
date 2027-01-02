@@ -47,7 +47,7 @@ func Run(args ...string) (string, int, error) {
 	if !Available() {
 		return "", 1, fmt.Errorf("studio engine missing at %s", ctlPath())
 	}
-	cmd := exec.Command("python3", append([]string{ctlPath()}, args...)...)
+	cmd := exec.Command(paths.PythonBin(), append([]string{ctlPath()}, args...)...)
 	cmd.Dir = Home()
 	cmd.Env = env()
 	var buf bytes.Buffer

@@ -321,7 +321,7 @@ func runPython(timeout time.Duration, args ...string) (map[string]any, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "python3", append([]string{script}, args...)...)
+	cmd := exec.CommandContext(ctx, paths.PythonBin(), append([]string{script}, args...)...)
 	cmd.Dir = dir
 	cmd.Env = envWithTmp()
 	var buf bytes.Buffer

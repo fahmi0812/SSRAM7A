@@ -53,3 +53,42 @@ func TestSaveRootAndResolveFromUnrelatedDir(t *testing.T) {
 		t.Fatalf("expected stale saved root to return empty, got %q", got)
 	}
 }
+
+func TestPythonBinResolution(t *testing.T) {
+	root := t.TempDir()
+	data := t.TempDir()
+	t.Setenv("SSRAM_ROOT", root)
+	t.Setenv("SSRAM_DATA_DIR", data)
+	t.Setenv("SSRAM_PYTHON", "")
+
+	if got := PythonBin(); got != "python3" {
+		t.Fatalf("default PythonBin() = %q, want python3", got)
+	}
+
+	dataPy := filepath.Join(data, ".venv", "bin", "python")
+	if err := os.MkdirAll(filepath.Dir(dataPy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dataPy, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := PythonBin(); got != dataPy {
+		t.Fatalf("DataDir venv PythonBin() = %q, want %q", got, dataPy)
+	}
+
+	rootPy := filepath.Join(root, ".venv", "bin", "python")
+	if err := os.MkdirAll(filepath.Dir(rootPy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(rootPy, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := PythonBin(); got != rootPy {
+		t.Fatalf("Root venv PythonBin() = %q, want %q", got, rootPy)
+	}
+
+	t.Setenv("SSRAM_PYTHON", "/custom/python")
+	if got := PythonBin(); got != "/custom/python" {
+		t.Fatalf("SSRAM_PYTHON override = %q, want /custom/python", got)
+	}
+}

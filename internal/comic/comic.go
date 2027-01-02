@@ -22,7 +22,7 @@ func pythonBin() string {
 	if v := os.Getenv("SSRAM_COMIC_PYTHON"); v != "" {
 		return v
 	}
-	return "python3"
+	return paths.PythonBin()
 }
 
 // Run invokes workers/comic/comic.py and parses JSON stdout.

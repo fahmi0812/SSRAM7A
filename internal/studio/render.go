@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+
+	"github.com/fahmi0812/SSRAM7A/internal/paths"
 )
 
 // RenderAudio carries optional real-audio inputs for ssram render.
@@ -82,7 +84,7 @@ func RenderProject(mode, project, output string, audio RenderAudio) (map[string]
 	if audio.AudioRights != "" {
 		args = append(args, "--audio-rights", audio.AudioRights)
 	}
-	cmd := exec.Command("python3", args...)
+	cmd := exec.Command(paths.PythonBin(), args...)
 	cmd.Dir = Home()
 	cmd.Env = append(env(), "PYTHONPATH="+Home())
 	var buf bytes.Buffer
@@ -139,7 +141,7 @@ func AssembleProject(project, output string, audio RenderAudio) (map[string]any,
 	if audio.TightenVoice {
 		args = append(args, "--tighten-voice")
 	}
-	cmd := exec.Command("python3", args...)
+	cmd := exec.Command(paths.PythonBin(), args...)
 	cmd.Dir = Home()
 	cmd.Env = append(env(), "PYTHONPATH="+Home())
 	var buf bytes.Buffer
@@ -170,7 +172,7 @@ func AssembleProject(project, output string, audio RenderAudio) (map[string]any,
 // QAVideo runs video_qa + visual anti-rewind on an existing MP4.
 func QAVideo(output string) (map[string]any, error) {
 	script := filepath.Join(Home(), "studio", "ssram_render.py")
-	cmd := exec.Command("python3", script, "--mode", "komik", "--project", filepath.Dir(output), "--output", output, "--qa-only", "--json")
+	cmd := exec.Command(paths.PythonBin(), script, "--mode", "komik", "--project", filepath.Dir(output), "--output", output, "--qa-only", "--json")
 	cmd.Dir = Home()
 	cmd.Env = append(env(), "PYTHONPATH="+Home())
 	var buf bytes.Buffer

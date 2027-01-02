@@ -53,7 +53,7 @@ func pythonBin() string {
 	if v := os.Getenv("SSRAM_MOTION_PYTHON"); v != "" {
 		return v
 	}
-	return "python3"
+	return paths.PythonBin()
 }
 
 func envWithTmp() []string {
